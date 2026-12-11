@@ -16,28 +16,25 @@
 <meta property="og:type" content="article">
 <meta property="og:locale" content="zh_TW">
 <meta property="og:url" content="https://dev.missart.net/room-collaboration/">
-<meta property="og:image" content="https://dev.missart.net/room-collaboration/og-card.png?v=38c19ce7809b">
+<meta property="og:image" content="https://dev.missart.net/room-collaboration/og-card.png?v=34504d8fddba">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="把你的 AI Agent 放在聊天室讓它們自己交接。左側有 Art 的頭像與文章標題，右側是 Room 協作全貌圖。">
+<meta property="og:image:alt" content="把你的 AI Agent 放在聊天室讓它們自己交接。左側有 Art 的頭像與文章標題，右側是原文的實際部署全貌圖，顯示 openab-sb、Tailscale sidecar 與 Agent Pods。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="把你的 AI Agent 放在聊天室讓它們自己交接">
 <meta name="twitter:description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
-<meta name="twitter:image" content="https://dev.missart.net/room-collaboration/og-card.png?v=38c19ce7809b">
-<meta name="twitter:image:alt" content="把你的 AI Agent 放在聊天室讓它們自己交接。左側有 Art 的頭像與文章標題，右側是 Room 協作全貌圖。">
+<meta name="twitter:image" content="https://dev.missart.net/room-collaboration/og-card.png?v=34504d8fddba">
+<meta name="twitter:image:alt" content="把你的 AI Agent 放在聊天室讓它們自己交接。左側有 Art 的頭像與文章標題，右側是原文的實際部署全貌圖，顯示 openab-sb、Tailscale sidecar 與 Agent Pods。">
 <style>
-/* Diagram and status colors identify different roles within this article. */
+/* Diagram colors distinguish roles within the article. */
 :root{
-  --accent2:#0e9f8a; --accent3:#e85d3f;
-  --amber:#b7790a; --amber-bg:#fff6dd; --teal-bg:#e6f7f2; --violet-bg:#eef0ff; --pink-bg:#fdf2f8;
-}
-@media (prefers-color-scheme: dark){
-  :root{ --accent2:#2dd4bf; --accent3:#fb7a5e; --amber:#fbbf24; --amber-bg:#2a2110; --teal-bg:#0f2e2a; --violet-bg:#22264a; --pink-bg:#311e29; }
+  --accent2:var(--accent); --accent3:#ff8bae;
+  --amber:var(--signal); --amber-bg:#30233c; --cyan-bg:var(--accent-soft); --violet-bg:#2a2047; --pink-bg:#3b1d3e;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+body{margin:0;font-family:var(--sans);background:var(--page-bg);color:var(--ink);line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 a{color:var(--accent)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
 .mono{font-family:var(--mono);font-size:.86em}
@@ -53,7 +50,7 @@ header h1 em{font-style:normal;color:var(--accent)}
 .key-idea{margin-top:22px;background:var(--code-bg);color:var(--code-ink);border-radius:var(--radius);padding:20px 22px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
 .key-idea .big{font-size:28px}
 .key-idea p{margin:0;font-size:15.5px;line-height:1.7}
-.key-idea strong{color:#99f6e4}
+.key-idea strong{color:var(--signal)}
 /* tabs */
 .tabbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);padding:14px 0 10px;margin-top:22px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
@@ -76,8 +73,8 @@ h3{font-size:17px;margin:22px 0 8px}
 .flow-stage{margin-top:18px;background:var(--surface2);border:1px dashed var(--line);border-radius:16px;padding:16px;overflow:hidden}
 .map-legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;color:var(--muted);margin:0 2px 10px}
 .map-legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.map-legend .dot.agent{background:#6366f1}.map-legend .dot.doc{background:#d97706}
-.map-legend .dot.sys{background:#0e9f8a}.map-legend .dot.prog{background:#db2777}
+.map-legend .dot.agent{background:var(--violet)}.map-legend .dot.doc{background:var(--signal)}
+.map-legend .dot.sys{background:var(--accent)}.map-legend .dot.prog{background:var(--accent3)}
 .map-hint{flex:1 1 260px}
 .map-svg{width:100%;height:auto;display:block}
 .map-mobile{display:none}
@@ -89,27 +86,20 @@ h3{font-size:17px;margin:22px 0 8px}
 .gnode .ntag{font-size:10px;font-weight:800;letter-spacing:.1em;text-anchor:middle}
 .map-mobile .gnode .nt{font-size:17px}
 .map-mobile .gnode .ns{font-size:11px}
-.gnode.type-agent rect{fill:var(--violet-bg);stroke:#6366f1}
-.gnode.type-agent .ntag{fill:#0f766e}
-.gnode.type-doc rect{fill:var(--amber-bg);stroke:#d97706}
-.gnode.type-doc .ntag{fill:#b7790a}
-.gnode.type-sys rect{fill:var(--teal-bg);stroke:#0e9f8a}
-.gnode.type-sys .ntag{fill:#0b7c6c}
-.gnode.type-prog rect{fill:#fdf2f8;stroke:#db2777}
-.gnode.type-prog .ntag{fill:#be185d}
-@media(prefers-color-scheme:dark){
-  .gnode.type-agent .ntag{fill:#a5b4fc}
-  .gnode.type-doc .ntag{fill:#fbbf24}
-  .gnode.type-sys .ntag{fill:#2dd4bf}
-  .gnode.type-prog rect{fill:#33182a}
-  .gnode.type-prog .ntag{fill:#f9a8d4}
-}
+.gnode.type-agent rect{fill:var(--violet-bg);stroke:var(--violet)}
+.gnode.type-agent .ntag{fill:var(--violet)}
+.gnode.type-doc rect{fill:var(--amber-bg);stroke:var(--signal)}
+.gnode.type-doc .ntag{fill:var(--signal)}
+.gnode.type-sys rect{fill:var(--cyan-bg);stroke:var(--accent)}
+.gnode.type-sys .ntag{fill:var(--accent)}
+.gnode.type-prog rect{fill:var(--pink-bg);stroke:var(--accent3)}
+.gnode.type-prog .ntag{fill:var(--accent3)}
 .gnode.dim{opacity:.32}
 .gnode.on rect{stroke-width:3.5}
 .gnode .badge{opacity:0;transition:opacity .2s}
 .gnode.on .badge{opacity:1}
 .gnode .badge circle{fill:var(--accent);stroke:#fff;stroke-width:2}
-.gnode .badge text{fill:#fff;font-size:13px;font-weight:800;text-anchor:middle}
+.gnode .badge text{fill:var(--accent-ink);font-size:13px;font-weight:800;text-anchor:middle}
 .edge{opacity:.6;transition:opacity .25s}
 .edge path{fill:none;stroke:#9aa3b8;stroke-width:2}
 .edge text{font-size:12.5px;text-anchor:middle;fill:var(--muted);paint-order:stroke;stroke:var(--surface2);stroke-width:4px;stroke-linejoin:round}
@@ -133,7 +123,7 @@ h3{font-size:17px;margin:22px 0 8px}
 .steps .n{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:2px}
 .steps b{display:block}
 .steps span{color:var(--muted);font-size:14.5px}
-.explain{margin-top:16px;border-radius:14px;padding:16px 18px;background:var(--teal-bg);border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent)}
+.explain{margin-top:16px;border-radius:14px;padding:16px 18px;background:var(--cyan-bg);border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent)}
 .explain h4{margin:0 0 6px;font-size:15px}
 .explain p{margin:0;font-size:14.5px}
 .callout{border-radius:14px;padding:16px 18px;margin:14px 0;font-size:14.5px}
@@ -159,7 +149,7 @@ th{font-size:12.5px;color:var(--muted)}
 .layers-diagram{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
 @media(max-width:760px){.layers-diagram{grid-template-columns:1fr}}
 .layer-box{border-radius:16px;padding:18px;border:2px solid}
-.layer-box.inner{border-color:var(--accent2);background:var(--teal-bg)}
+.layer-box.inner{border-color:var(--accent2);background:var(--cyan-bg)}
 .layer-box.outer{border-color:var(--accent);background:var(--violet-bg)}
 .layer-box h4{margin:0 0 4px;font-size:16px}
 .layer-box ul{margin:8px 0 0;padding-left:18px;font-size:14px}
@@ -194,9 +184,9 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
 .deployment-scroll svg{display:block;width:100%;min-width:900px;height:auto}
 .deployment-figure figcaption{margin-top:8px;color:var(--muted);font-size:14px}
 .dg-boundary{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:7 5}
-.dg-pod{fill:var(--teal-bg);stroke:var(--accent);stroke-width:1.6;stroke-dasharray:7 5}
+.dg-pod{fill:var(--cyan-bg);stroke:var(--accent);stroke-width:1.6;stroke-dasharray:7 5}
 .dg-node,.dg-node-accent{fill:var(--surface);stroke:var(--muted);stroke-width:1.6}
-.dg-node-accent{stroke:var(--accent);stroke-width:2.2}
+.dg-node-accent{stroke:var(--violet);stroke-width:2.2}
 .dg-t{fill:var(--ink);font-size:17px;font-weight:700}
 .dg-s,.dg-bl,.dg-el2{fill:var(--muted);font-size:14px}
 .dg-bl,.dg-el{font-weight:700}
@@ -540,7 +530,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
       <svg class="arch-svg map-desktop" viewBox="0 0 980 830" role="img" aria-label="抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並透過 Host PTY 讀寫主機上的 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar">
         <defs>
           <marker id="archArrowD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"></path></marker>
-          <marker id="archToolArrowD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0e9f8a"></path></marker>
+          <marker id="archToolArrowD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path></marker>
           <marker id="archFileArrowD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"></path></marker>
         </defs>
         <!-- Muse 雲端 -->
@@ -550,7 +540,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <text class="a-sub" x="80" y="114">透過 MCP 發送與讀取 Room 訊息</text>
 
         <!-- Tailscale 說明 -->
-        <rect x="440" y="28" width="484" height="64" rx="12" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="1.5" stroke-dasharray="5 5"></rect>
+        <rect x="440" y="28" width="484" height="64" rx="12" style="fill:var(--cyan-bg);stroke:var(--accent2)" stroke-width="1.5" stroke-dasharray="5 5"></rect>
         <text class="a-title" x="464" y="54" style="font-size:14.5px">Tailscale 加密虛擬網路（tailnet）</text>
         <text class="a-sub" x="464" y="80">把雲端與內部主機放進同一虛擬內網 · 名稱示意 sb.tailnet.example</text>
 
@@ -565,7 +555,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <rect x="104" y="316" width="360" height="92" rx="14" style="fill:var(--pink-bg);stroke:#db2777" stroke-width="2.5"></rect>
         <text class="a-title" x="284" y="356" text-anchor="middle" style="font-size:20px">coding CLI 執行工具</text>
         <text class="a-sub" x="284" y="384" text-anchor="middle">收到 Room 點名後，開啟新工作階段執行</text>
-        <rect x="104" y="420" width="360" height="44" rx="12" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="1.5"></rect>
+        <rect x="104" y="420" width="360" height="44" rx="12" style="fill:var(--cyan-bg);stroke:var(--accent2)" stroke-width="1.5"></rect>
         <text class="a-sub" x="284" y="448" text-anchor="middle" style="font-size:14px;fill:var(--ink)">poller / watcher — 收件、確認、喚醒</text>
 
         <!-- openab-sb Pod -->
@@ -574,7 +564,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <rect x="596" y="316" width="280" height="78" rx="14" style="fill:var(--violet-bg);stroke:#6366f1" stroke-width="2"></rect>
         <text class="a-title" x="736" y="348" text-anchor="middle" style="font-size:17px">openab-sb container</text>
         <text class="a-sub" x="736" y="374" text-anchor="middle">Room 訊息中樞 · MCP / sbcli 接入</text>
-        <rect x="596" y="406" width="280" height="58" rx="14" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="2"></rect>
+        <rect x="596" y="406" width="280" height="58" rx="14" style="fill:var(--cyan-bg);stroke:var(--accent2)" stroke-width="2"></rect>
         <text class="a-title" x="736" y="432" text-anchor="middle" style="font-size:16px">Tailscale sidecar</text>
         <text class="a-sub" x="736" y="454" text-anchor="middle">同一個 Pod · tailnet 接入</text>
 
@@ -584,7 +574,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <text class="a-sub" x="868" y="572" text-anchor="end">主機目錄掛進執行者 container · 多位執行者共用</text>
 
         <!-- shared tools 節點 -->
-        <rect x="104" y="592" width="336" height="128" rx="14" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="2.5"></rect>
+        <rect x="104" y="592" width="336" height="128" rx="14" style="fill:var(--cyan-bg);stroke:var(--accent2)" stroke-width="2.5"></rect>
         <text class="a-title" x="272" y="632" text-anchor="middle" style="font-size:18px">shared tools（共用工具）</text>
         <text class="a-sub" x="272" y="660" text-anchor="middle">sbcli · room-watcher 腳本</text>
         <text class="a-sub" x="272" y="686" text-anchor="middle">同一份工具，掛給每位執行者用</text>
@@ -606,8 +596,8 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <text class="a-edge" x="530" y="400" text-anchor="middle">等點名 · DONE 回報</text>
 
         <!-- 連線：shared tools → 執行者 container（掛載 · 讀取執行） -->
-        <path d="M272,584 V488" fill="none" stroke="#0e9f8a" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#archToolArrowD)"></path>
-        <text class="a-edge-b" x="272" y="518" text-anchor="middle" style="fill:#0b7c6c">掛載 · 讀取執行</text>
+        <path d="M272,584 V488" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#archToolArrowD)"></path>
+        <text class="a-edge-b" x="272" y="518" text-anchor="middle" style="fill:var(--accent)">掛載 · 讀取執行</text>
 
         <!-- 連線：執行者 ↔ room-tasks（讀 task / 寫 result） -->
         <path d="M430,488 V512 H698 V584" fill="none" stroke="#d97706" stroke-width="2.5" marker-start="url(#archFileArrowD)" marker-end="url(#archFileArrowD)"></path>
@@ -639,7 +629,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <rect x="48" y="236" width="304" height="84" rx="14" style="fill:var(--violet-bg);stroke:#6366f1" stroke-width="2"></rect>
         <text class="a-title" x="200" y="270" text-anchor="middle" style="font-size:17px">openab-sb container</text>
         <text class="a-sub" x="200" y="296" text-anchor="middle">Room 訊息中樞 · MCP / sbcli 接入</text>
-        <rect x="48" y="334" width="304" height="62" rx="14" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="2"></rect>
+        <rect x="48" y="334" width="304" height="62" rx="14" style="fill:var(--cyan-bg);stroke:var(--accent2)" stroke-width="2"></rect>
         <text class="a-title" x="200" y="362" text-anchor="middle" style="font-size:16px">Tailscale sidecar</text>
         <text class="a-sub" x="200" y="384" text-anchor="middle">同一個 Pod · tailnet 接入</text>
 
@@ -652,7 +642,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <rect x="48" y="530" width="304" height="84" rx="14" style="fill:var(--pink-bg);stroke:#db2777" stroke-width="2.5"></rect>
         <text class="a-title" x="200" y="566" text-anchor="middle" style="font-size:19px">coding CLI 執行工具</text>
         <text class="a-sub" x="200" y="594" text-anchor="middle">收到點名後，開啟新工作階段執行</text>
-        <rect x="48" y="628" width="304" height="44" rx="12" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="1.5"></rect>
+        <rect x="48" y="628" width="304" height="44" rx="12" style="fill:var(--cyan-bg);stroke:var(--accent2)" stroke-width="1.5"></rect>
         <text class="a-sub" x="200" y="656" text-anchor="middle" style="font-size:14px;fill:var(--ink)">poller / watcher — 收件、確認、喚醒</text>
 
         <path d="M200,696 V744" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="6 5" marker-start="url(#archFileArrowM)" marker-end="url(#archFileArrowM)"></path>
@@ -663,7 +653,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <text class="a-layer" x="48" y="786">掛載 Volume</text>
         <text class="a-sub" x="352" y="786" text-anchor="end">多位執行者共用</text>
 
-        <rect x="48" y="806" width="304" height="104" rx="14" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="2.5"></rect>
+        <rect x="48" y="806" width="304" height="104" rx="14" style="fill:var(--cyan-bg);stroke:var(--accent2)" stroke-width="2.5"></rect>
         <text class="a-title" x="200" y="842" text-anchor="middle" style="font-size:17px">shared tools（共用工具）</text>
         <text class="a-sub" x="200" y="868" text-anchor="middle">sbcli · room-watcher 腳本</text>
         <text class="a-sub" x="200" y="890" text-anchor="middle">執行者讀取執行 · 同一份掛給每位用</text>
