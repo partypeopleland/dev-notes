@@ -4,45 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="/assets/art-avatar.png">
+<link rel="stylesheet" href="/assets/theme.css">
 <title>把你的 AI Agent放在聊天室讓它們自己交接 — dev notes</title>
 <meta name="description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
+<link rel="canonical" href="https://dev.missart.net/room-collaboration/">
+<meta name="author" content="Art">
+<meta property="og:site_name" content="Art 的 dev notes">
+<meta property="og:title" content="把你的 AI Agent 放在聊天室讓它們自己交接">
+<meta property="og:description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:url" content="https://dev.missart.net/room-collaboration/">
+<meta property="og:image" content="https://dev.missart.net/room-collaboration/og-card.png?v=38c19ce7809b">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="把你的 AI Agent 放在聊天室讓它們自己交接。左側有 Art 的頭像與文章標題，右側是 Room 協作全貌圖。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="把你的 AI Agent 放在聊天室讓它們自己交接">
+<meta name="twitter:description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
+<meta name="twitter:image" content="https://dev.missart.net/room-collaboration/og-card.png?v=38c19ce7809b">
+<meta name="twitter:image:alt" content="把你的 AI Agent 放在聊天室讓它們自己交接。左側有 Art 的頭像與文章標題，右側是 Room 協作全貌圖。">
 <style>
+/* Diagram and status colors identify different roles within this article. */
 :root{
-  --bg:#f6f7fb; --surface:#ffffff; --surface2:#eef1f8; --line:#dde2ef;
-  --ink:#161a2e; --muted:#5b637d; --accent:#0f766e; --accent2:#0e9f8a; --accent3:#e85d3f;
+  --accent2:#0e9f8a; --accent3:#e85d3f;
   --amber:#b7790a; --amber-bg:#fff6dd; --teal-bg:#e6f7f2; --violet-bg:#eef0ff; --pink-bg:#fdf2f8;
-  --radius:18px; --shadow:0 10px 30px rgba(22,26,46,.08);
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0f1220; --surface:#171b30; --surface2:#1e2340; --line:#2b3257; --ink:#eef0ff; --muted:#a5abC6; --accent:#2dd4bf; --accent2:#2dd4bf; --accent3:#fb7a5e; --amber:#fbbf24; --amber-bg:#2a2110; --teal-bg:#0f2e2a; --violet-bg:#22264a; --pink-bg:#33182a; --shadow:0 10px 30px rgba(0,0,0,.35);}
+  :root{ --accent2:#2dd4bf; --accent3:#fb7a5e; --amber:#fbbf24; --amber-bg:#2a2110; --teal-bg:#0f2e2a; --violet-bg:#22264a; --pink-bg:#311e29; }
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;font-family:"Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink);line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 a{color:var(--accent)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
-.mono{font-family:"JetBrains Mono",monospace;font-size:.86em}
+.mono{font-family:var(--mono);font-size:.86em}
 /* header */
 header{padding:42px 0 8px}
-.eyebrow{display:inline-flex;gap:8px;align-items:center;background:var(--violet-bg);color:var(--accent);font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;letter-spacing:.02em}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;letter-spacing:.02em}
 header h1{font-size:clamp(30px,5.5vw,48px);line-height:1.15;margin:18px 0 12px;font-weight:900;letter-spacing:-.02em}
 header h1 em{font-style:normal;color:var(--accent)}
 .lede{font-size:17px;color:var(--muted);max-width:760px;margin:0}
-.meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.meta-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px}
 .chip{font-size:12.5px;background:var(--surface);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:var(--muted)}
 .chip b{color:var(--ink)}
-.key-idea{margin-top:22px;background:var(--ink);color:#fff;border-radius:var(--radius);padding:20px 22px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
-@media(prefers-color-scheme:dark){.key-idea{background:#23284d}}
+.key-idea{margin-top:22px;background:var(--code-bg);color:var(--code-ink);border-radius:var(--radius);padding:20px 22px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
 .key-idea .big{font-size:28px}
 .key-idea p{margin:0;font-size:15.5px;line-height:1.7}
-.key-idea strong{color:#a5b4fc}
-@media(prefers-color-scheme:dark){.key-idea strong{color:#c7d2fe}}
+.key-idea strong{color:#99f6e4}
 /* tabs */
 .tabbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);padding:14px 0 10px;margin-top:22px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 .tab-btn{min-height:44px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font-weight:700;font-size:14.5px;cursor:pointer;font-family:inherit}
-.tab-btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab-btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .tab-panel{display:none;padding-top:8px}
 .tab-panel.active{display:block}
 section.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:16px 0;box-shadow:var(--shadow)}
@@ -98,7 +114,7 @@ h3{font-size:17px;margin:22px 0 8px}
 .edge path{fill:none;stroke:#9aa3b8;stroke-width:2}
 .edge text{font-size:12.5px;text-anchor:middle;fill:var(--muted);paint-order:stroke;stroke:var(--surface2);stroke-width:4px;stroke-linejoin:round}
 .edge .etype{font-weight:800;fill:var(--ink)}
-.edge .ename{font-family:"JetBrains Mono",monospace;font-size:11.5px}
+.edge .ename{font-family:var(--mono);font-size:11.5px}
 .map-mobile .edge text{font-size:12px}
 .map-mobile .edge .ename{font-size:11px}
 .edge.dim{opacity:.18}
@@ -114,7 +130,7 @@ h3{font-size:17px;margin:22px 0 8px}
 .steps{margin:16px 0 0;padding:0;list-style:none;counter-reset:s}
 .steps li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .steps li:first-child{border-top:none}
-.steps .n{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:2px}
+.steps .n{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:2px}
 .steps b{display:block}
 .steps span{color:var(--muted);font-size:14.5px}
 .explain{margin-top:16px;border-radius:14px;padding:16px 18px;background:var(--teal-bg);border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent)}
@@ -135,7 +151,7 @@ h3{font-size:17px;margin:22px 0 8px}
 .mini{background:var(--surface2);border-radius:14px;padding:16px}
 .mini h4{margin:0 0 6px;font-size:15px}
 .mini p{margin:0;color:var(--muted);font-size:14px}
-pre{background:#12142a;color:#dbe2ff;border-radius:12px;padding:14px 16px;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12.5px;color:var(--muted)}
@@ -206,6 +222,10 @@ summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:
   <h1>把你的 <em>AI Agent</em>放在聊天室讓它們自己交接</h1>
   <p class="lede">用一個輕量的訊息頻道（Room）負責叫人，用檔案負責交接。內層長輪詢等新訊息，外層定時巡檢，符合條件才用指令列啟動 Agent。</p>
   <div class="meta-row">
+    <a class="profile" rel="author" href="https://blog.missart.net/">
+      <img src="/assets/art-avatar.png" width="36" height="36" alt="">
+      <strong>Art</strong>
+    </a>
     <span class="chip"><b>openab-sb</b></span>
   </div>
   <div class="key-idea"><div class="big">💡</div><p><strong>一句話版本：</strong>喚醒一位 Agent，就是「在頻道裡點名它，並給它一份文件」。它醒來後先讀文件、做完把結果寫回文件，再回頻道說一聲「做完了，東西在那裡」——如此而已，不多也不少。</p></div>

@@ -5,34 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>dev notes｜art 的技術隨筆</title>
 <meta name="description" content="art 的技術筆記，記錄實際用過的工具和做法。">
+<link rel="icon" type="image/png" href="/assets/art-avatar.png">
+<link rel="stylesheet" href="/assets/theme.css">
 <style>
-  :root {
-    color-scheme: light dark;
-    --bg: #f4f6f5;
-    --surface: #ffffff;
-    --ink: #1a1d1c;
-    --muted: #5b6663;
-    --line: #dde3e0;
-    --accent: #0f766e;
-    --accent-soft: #e6f4f1;
-    --shadow: 0 10px 30px rgba(26, 29, 28, .08);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #111613;
-      --surface: #1b1e1c;
-      --ink: #edf2ef;
-      --muted: #a8b3af;
-      --line: #2e3532;
-      --accent: #2dd4bf;
-      --accent-soft: #0f2e2a;
-      --shadow: 0 10px 30px rgba(0, 0, 0, .35);
-    }
-  }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh;
-    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    font-family: var(--sans);
     background: var(--bg); color: var(--ink); line-height: 1.75;
     -webkit-text-size-adjust: 100%;
   }
@@ -50,6 +29,8 @@
   nav.top .links a:hover { color: var(--accent); }
 
   header.hero { padding: 40px 0 8px; }
+  .hero .profile { gap: 16px; }
+  .hero .profile img { width: clamp(54px, 15vw, 72px); height: auto; }
   h1 {
     font-size: clamp(26px, 6vw, 36px); line-height: 1.45; margin: 0;
     letter-spacing: 0; font-weight: 800; max-width: 560px;
@@ -62,7 +43,7 @@
   main h2 { font-size: 16px; margin: 0 0 12px; color: var(--muted); }
   .card {
     display: block; background: var(--surface); border: 1px solid var(--line);
-    border-radius: 20px; padding: 26px; text-decoration: none; color: inherit;
+    border-radius: var(--radius); padding: 26px; text-decoration: none; color: inherit;
     box-shadow: var(--shadow); transition: border-color .15s ease, transform .15s ease;
   }
   .card:hover, .card:focus-visible { border-color: var(--accent); transform: translateY(-2px); outline: none; }
@@ -102,8 +83,13 @@
   </nav>
 
   <header class="hero">
-    <h1>art 的技術隨筆</h1>
-    <p>隨手寫寫，免得下次又忘記。</p>
+    <div class="profile">
+      <img src="/assets/art-avatar.png" width="72" height="72" alt="Art 的頭像">
+      <div>
+        <h1>art 的技術隨筆</h1>
+        <p>隨手寫寫，免得下次又忘記。</p>
+      </div>
+    </div>
   </header>
 
   <main id="articles">

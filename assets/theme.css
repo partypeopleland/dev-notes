@@ -1,0 +1,53 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --surface2: #fcfbf8;
+  --ink: #1a1e1c;
+  --muted: #6b7280;
+  --line: #e6e1d8;
+  --accent: #0f766e;
+  --accent-soft: #e6f4f1;
+  --accent-ink: #ffffff;
+  --code-bg: #1b1e1c;
+  --code-ink: #edf2ef;
+  --radius: 16px;
+  --shadow: 0 10px 30px rgb(26 30 28 / .08);
+  --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121413;
+    --surface: #1b1e1c;
+    --surface2: #222623;
+    --ink: #edf2ef;
+    --muted: #9aa3a0;
+    --line: #2e332f;
+    --accent: #2dd4bf;
+    --accent-soft: #12332f;
+    --accent-ink: #0b1512;
+    --shadow: 0 10px 30px rgb(0 0 0 / .35);
+  }
+}
+
+.profile {
+  display: inline-flex;
+  align-items: center;
+  gap: .75rem;
+  width: fit-content;
+  color: inherit;
+  text-decoration: none;
+}
+
+.profile img {
+  flex: none;
+  border-radius: 50%;
+  background: #e6f4f1;
+  border: 1px solid var(--line);
+}
+
+.profile:hover {
+  color: var(--accent);
+}
