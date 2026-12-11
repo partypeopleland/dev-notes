@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dev notes｜art 的技術隨筆</title>
+<meta name="description" content="art 的技術筆記，記錄實際用過的工具和做法。">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f6f5;
+    --surface: #ffffff;
+    --ink: #1a1d1c;
+    --muted: #5b6663;
+    --line: #dde3e0;
+    --accent: #0f766e;
+    --accent-soft: #e6f4f1;
+    --shadow: 0 10px 30px rgba(26, 29, 28, .08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111613;
+      --surface: #1b1e1c;
+      --ink: #edf2ef;
+      --muted: #a8b3af;
+      --line: #2e3532;
+      --accent: #2dd4bf;
+      --accent-soft: #0f2e2a;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.75;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px 64px; }
+
+  nav.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 20px 0; font-size: 15px;
+  }
+  nav.top .brand { font-weight: 900; font-size: 18px; color: var(--ink); text-decoration: none; letter-spacing: .01em; }
+  nav.top .brand span { color: var(--accent); }
+  nav.top .links { display: flex; gap: 20px; }
+  nav.top .links a { color: var(--muted); text-decoration: none; font-weight: 700; }
+  nav.top .links a:hover { color: var(--accent); }
+
+  header.hero { padding: 40px 0 8px; }
+  h1 {
+    font-size: clamp(26px, 6vw, 36px); line-height: 1.45; margin: 0;
+    letter-spacing: 0; font-weight: 800; max-width: 560px;
+  }
+  header.hero p {
+    margin: 10px 0 0; font-size: 16px; color: var(--muted);
+  }
+
+  main { margin: 36px 0 0; max-width: 640px; }
+  main h2 { font-size: 16px; margin: 0 0 12px; color: var(--muted); }
+  .card {
+    display: block; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 20px; padding: 26px; text-decoration: none; color: inherit;
+    box-shadow: var(--shadow); transition: border-color .15s ease, transform .15s ease;
+  }
+  .card:hover, .card:focus-visible { border-color: var(--accent); transform: translateY(-2px); outline: none; }
+  .card:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
+  .card h3 { font-size: 23px; line-height: 1.35; margin: 0 0 10px; }
+  .card p { font-size: 15.5px; color: var(--muted); margin: 0 0 18px; }
+  .card .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
+  .card .meta time { font-variant-numeric: tabular-nums; }
+  .tag { font-size: 12.5px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 4px 10px; font-weight: 700; }
+  .card .read { margin-left: auto; font-weight: 800; color: var(--accent); white-space: nowrap; }
+
+  footer {
+    margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line);
+    font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 20px;
+  }
+  footer a { text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 0 18px 56px; }
+    header.hero { padding-top: 28px; }
+    .card { padding: 22px 20px; }
+    .card h3 { font-size: 21px; }
+    .card .read { margin-left: 0; }
+    nav.top .links a { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top">
+    <a class="brand" href="/">dev <span>notes</span></a>
+    <div class="links">
+      <a href="#articles">文章</a>
+      <a href="https://blog.missart.net/">blog.missart.net</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <h1>art 的技術隨筆</h1>
+    <p>隨手寫寫，免得下次又忘記。</p>
+  </header>
+
+  <main id="articles">
+    <h2>文章</h2>
+    <a class="card" href="/room-collaboration/">
+      <h3>Room 協作機制<br>用一個頻道，喚醒另一位 Agent</h3>
+      <p>用 Room 頻道通知其他 AI 助手，用檔案交接任務，再透過指令列喚醒執行者。文內附互動流程圖。</p>
+      <div class="meta">
+        <time datetime="2026-12-11">2026-12-11</time>
+        <span class="tag">Room</span>
+        <span class="tag">OpenAB</span>
+        <span class="tag">AI 協作</span>
+        <span class="read">閱讀筆記 →</span>
+      </div>
+    </a>
+  </main>
+
+  <footer>
+    <span>Art</span>
+    <a href="https://blog.missart.net/">blog.missart.net</a>
+    <a href="https://github.com/partypeopleland/dev-notes">GitHub：dev-notes</a>
+  </footer>
+</div>
+</body>
+</html>

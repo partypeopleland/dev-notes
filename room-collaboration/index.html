@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Room 協作機制 — 用一個頻道，喚醒另一位 Agent — dev notes</title>
+<meta name="description" content="用一個輕量的訊息頻道負責叫人、用檔案負責交接、用指令列負責即時喚醒——一套已實際運作的標準做法。走自己的頻道也行、用 Discord 也行，重點是自己可以選、也可以換。">
+<style>
+:root{
+  --bg:#f6f7fb; --surface:#ffffff; --surface2:#eef1f8; --line:#dde2ef;
+  --ink:#161a2e; --muted:#5b637d; --accent:#0f766e; --accent2:#0e9f8a; --accent3:#e85d3f;
+  --amber:#b7790a; --amber-bg:#fff6dd; --teal-bg:#e6f7f2; --violet-bg:#eef0ff; --pink-bg:#fdf2f8;
+  --radius:18px; --shadow:0 10px 30px rgba(22,26,46,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0f1220; --surface:#171b30; --surface2:#1e2340; --line:#2b3257; --ink:#eef0ff; --muted:#a5abC6; --accent:#2dd4bf; --accent2:#2dd4bf; --accent3:#fb7a5e; --amber:#fbbf24; --amber-bg:#2a2110; --teal-bg:#0f2e2a; --violet-bg:#22264a; --pink-bg:#33182a; --shadow:0 10px 30px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
+.mono{font-family:"JetBrains Mono",monospace;font-size:.86em}
+/* header */
+header{padding:42px 0 8px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;background:var(--violet-bg);color:var(--accent);font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;letter-spacing:.02em}
+header h1{font-size:clamp(30px,5.5vw,48px);line-height:1.15;margin:18px 0 12px;font-weight:900;letter-spacing:-.02em}
+header h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:17px;color:var(--muted);max-width:760px;margin:0}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:12.5px;background:var(--surface);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:var(--muted)}
+.chip b{color:var(--ink)}
+.key-idea{margin-top:22px;background:var(--ink);color:#fff;border-radius:var(--radius);padding:20px 22px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+@media(prefers-color-scheme:dark){.key-idea{background:#23284d}}
+.key-idea .big{font-size:28px}
+.key-idea p{margin:0;font-size:15.5px;line-height:1.7}
+.key-idea strong{color:#a5b4fc}
+@media(prefers-color-scheme:dark){.key-idea strong{color:#c7d2fe}}
+/* tabs */
+.tabbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);padding:14px 0 10px;margin-top:22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab-btn{min-height:44px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font-weight:700;font-size:14.5px;cursor:pointer;font-family:inherit}
+.tab-btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab-panel{display:none;padding-top:8px}
+.tab-panel.active{display:block}
+section.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:16px 0;box-shadow:var(--shadow)}
+h2{font-size:24px;line-height:1.3;margin:4px 0 8px}
+h3{font-size:17px;margin:22px 0 8px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:15px}
+.label{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+/* scenario buttons */
+.scen-label{font-weight:800;font-size:14px;margin:18px 0 8px}
+.scen-btns{display:flex;flex-wrap:wrap;gap:8px}
+.scen-btn{min-height:44px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;text-align:left}
+.scen-btn small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.scen-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--violet-bg);box-shadow:inset 0 0 0 1px var(--accent)}
+/* scenario overview map — fixed entity nodes, flow on labelled edges */
+.flow-stage{margin-top:18px;background:var(--surface2);border:1px dashed var(--line);border-radius:16px;padding:16px;overflow:hidden}
+.map-legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;color:var(--muted);margin:0 2px 10px}
+.map-legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.map-legend .dot.agent{background:#6366f1}.map-legend .dot.doc{background:#d97706}
+.map-legend .dot.sys{background:#0e9f8a}.map-legend .dot.prog{background:#db2777}
+.map-hint{flex:1 1 260px}
+.map-svg{width:100%;height:auto;display:block}
+.map-mobile{display:none}
+@media(max-width:700px){.map-desktop{display:none}.map-mobile{display:block}.flow-stage{padding:8px}section.card{padding:18px}}
+.gnode{transition:opacity .25s}
+.gnode rect{stroke-width:2}
+.gnode .nt{font-size:19px;font-weight:800;fill:var(--ink);text-anchor:middle}
+.gnode .ns{font-size:12px;fill:var(--muted);text-anchor:middle}
+.gnode .ntag{font-size:10px;font-weight:800;letter-spacing:.1em;text-anchor:middle}
+.map-mobile .gnode .nt{font-size:17px}
+.map-mobile .gnode .ns{font-size:11px}
+.gnode.type-agent rect{fill:var(--violet-bg);stroke:#6366f1}
+.gnode.type-agent .ntag{fill:#0f766e}
+.gnode.type-doc rect{fill:var(--amber-bg);stroke:#d97706}
+.gnode.type-doc .ntag{fill:#b7790a}
+.gnode.type-sys rect{fill:var(--teal-bg);stroke:#0e9f8a}
+.gnode.type-sys .ntag{fill:#0b7c6c}
+.gnode.type-prog rect{fill:#fdf2f8;stroke:#db2777}
+.gnode.type-prog .ntag{fill:#be185d}
+@media(prefers-color-scheme:dark){
+  .gnode.type-agent .ntag{fill:#a5b4fc}
+  .gnode.type-doc .ntag{fill:#fbbf24}
+  .gnode.type-sys .ntag{fill:#2dd4bf}
+  .gnode.type-prog rect{fill:#33182a}
+  .gnode.type-prog .ntag{fill:#f9a8d4}
+}
+.gnode.dim{opacity:.32}
+.gnode.on rect{stroke-width:3.5}
+.gnode .badge{opacity:0;transition:opacity .2s}
+.gnode.on .badge{opacity:1}
+.gnode .badge circle{fill:var(--accent);stroke:#fff;stroke-width:2}
+.gnode .badge text{fill:#fff;font-size:13px;font-weight:800;text-anchor:middle}
+.edge{opacity:.6;transition:opacity .25s}
+.edge path{fill:none;stroke:#9aa3b8;stroke-width:2}
+.edge text{font-size:12.5px;text-anchor:middle;fill:var(--muted);paint-order:stroke;stroke:var(--surface2);stroke-width:4px;stroke-linejoin:round}
+.edge .etype{font-weight:800;fill:var(--ink)}
+.edge .ename{font-family:"JetBrains Mono",monospace;font-size:11.5px}
+.map-mobile .edge text{font-size:12px}
+.map-mobile .edge .ename{font-size:11px}
+.edge.dim{opacity:.18}
+.edge.on{opacity:1}
+.edge.on path{stroke:var(--accent);stroke-width:3.5}
+.edge.on .etype{fill:var(--accent)}
+.edge.on .ename{fill:var(--ink);font-weight:600}
+.anno{display:none}
+.anno.show{display:block}
+.anno rect{fill:var(--amber-bg);stroke:var(--amber);stroke-width:1.5}
+.anno text{font-size:13px;font-weight:800;fill:var(--ink);text-anchor:middle}
+.arrow-row{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:center;font-weight:700;font-size:14px;color:var(--ink);line-height:1.65}
+.steps{margin:16px 0 0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:none}
+.steps .n{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:2px}
+.steps b{display:block}
+.steps span{color:var(--muted);font-size:14.5px}
+.explain{margin-top:16px;border-radius:14px;padding:16px 18px;background:var(--teal-bg);border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent)}
+.explain h4{margin:0 0 6px;font-size:15px}
+.explain p{margin:0;font-size:14.5px}
+.callout{border-radius:14px;padding:16px 18px;margin:14px 0;font-size:14.5px}
+.callout.amber{background:var(--amber-bg);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent)}
+.callout.violet{background:var(--violet-bg)}
+.callout p{margin:0}
+.scene-figure{margin:20px 0}
+.scene-figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line)}
+.scene-figure figcaption{margin-top:10px;font-size:14.5px;line-height:1.7;color:var(--muted)}
+.scene-figure figcaption b{color:var(--text)}
+/* generic grids */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
+.mini{background:var(--surface2);border-radius:14px;padding:16px}
+.mini h4{margin:0 0 6px;font-size:15px}
+.mini p{margin:0;color:var(--muted);font-size:14px}
+pre{background:#12142a;color:#dbe2ff;border-radius:12px;padding:14px 16px;overflow-x:auto;font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--muted)}
+/* inner outer diagram */
+.layers-diagram{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:760px){.layers-diagram{grid-template-columns:1fr}}
+.layer-box{border-radius:16px;padding:18px;border:2px solid}
+.layer-box.inner{border-color:var(--accent2);background:var(--teal-bg)}
+.layer-box.outer{border-color:var(--accent);background:var(--violet-bg)}
+.layer-box h4{margin:0 0 4px;font-size:16px}
+.layer-box ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.loop{text-align:center;font-weight:800;font-size:13px;padding:8px;background:var(--surface);border-radius:999px;margin-top:10px;border:1px solid var(--line)}
+/* abstract architecture — parallel pods in K3s */
+.arch-stage{margin-top:16px;background:var(--surface2);border:1px dashed var(--line);border-radius:16px;padding:14px}
+@media(max-width:700px){.arch-stage{padding:8px}}
+.arch-svg{width:100%;height:auto;display:block}
+.arch-svg.map-mobile{display:none}
+@media(max-width:700px){.arch-svg.map-desktop{display:none}.arch-svg.map-mobile{display:block}}
+.arch-svg text{fill:var(--ink)}
+.arch-svg .a-layer{font-size:16px;font-weight:900}
+.arch-svg .a-title{font-size:16px;font-weight:800}
+.arch-svg .a-sub{font-size:12.5px;fill:var(--muted)}
+.arch-svg .a-edge{font-size:12.5px;fill:var(--muted);paint-order:stroke;stroke:var(--surface2);stroke-width:4px;stroke-linejoin:round}
+.arch-svg .a-edge-b{font-size:13px;font-weight:800;fill:var(--accent);paint-order:stroke;stroke:var(--surface2);stroke-width:4px;stroke-linejoin:round}
+.arch-svg .a-num{fill:#fff;font-size:14px;font-weight:900;text-anchor:middle}
+.arch-mobile .a-layer{font-size:15.5px}
+.arch-mobile .a-title{font-size:15.5px}
+.arch-mobile .a-sub{font-size:12.5px}
+.arch-mobile .a-edge{font-size:12px}
+.arch-mobile .a-edge-b{font-size:12.5px}
+.intro{max-width:760px;margin:26px 0 4px}
+.intro h2{font-size:20px;margin:0 0 10px}
+.intro p{margin:0 0 12px;font-size:16.5px;line-height:1.85}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:28px 0 8px}
+.toc-note{font-size:13.5px;color:var(--muted)}
+details{background:var(--surface2);border-radius:12px;padding:14px 16px;margin:10px 0}
+summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav style="max-width:1080px;margin:0 auto;padding:18px 20px 0;display:flex;justify-content:space-between;font-size:14px;"><a href="/" style="font-weight:700;text-decoration:none;">dev notes</a><span><a href="/">文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></span></nav>
+<header>
+  <span class="eyebrow">dev notes · 標準做法</span>
+  <h1>用一個「頻道」<br>喚醒另一位 <em>AI Agent</em></h1>
+  <p class="lede">我手上有好幾位 AI 助手，各自都很會做事，但要叫她們互相配合，我就得自己在中間傳話。這篇把一套已實際運作的做法寫成標準做法：用一個輕量的訊息頻道（Room）負責叫人、用檔案負責交接、用指令列負責即時喚醒。頻道、檔案、喚醒都在自己的環境裡，走自己的頻道也行、用 Discord 也行，重點是自己可以選、也可以換，不會被綁在一種做法上。</p>
+  <div class="meta-row">
+    <span class="chip">主題：<b>Room 協作與喚醒機制</b></span>
+    <span class="chip">型態：<b>協調者逐一派工</b></span>
+    <span class="chip">依賴：<b>不需要聊天平台</b></span>
+    <span class="chip">示意：<b>主機名稱、位址與路徑皆為示意</b></span>
+  </div>
+  <div class="key-idea"><div class="big">💡</div><p><strong>一句話版本：</strong>喚醒一位 Agent，就是「在頻道裡點名它，並給它一份文件」。它醒來後先讀文件、做完把結果寫回文件，再回頻道說一聲「做完了，東西在那裡」——如此而已，不多也不少。</p></div>
+</header>
+
+<section class="intro">
+  <h2>引言</h2>
+  <p>openab-sb 這個工具是 OpenAB 做的 Switchboard，簡單說就是一個中繼站，讓不同 agent 可以互相傳訊息。它自己不做決定，只負責把話轉給對的人。</p>
+  <p>透過它，所有 agent 都可以在同一個聊天室（ROOM）裡面互相溝通。以前要叫她們互相配合，我得自己在中間傳話，來來回回都是我在跑腿；現在協調者在頻道裡點名、交接文件，執行者被喚醒、做完再回頻道報一聲，叫人、交接、喚醒都在同一個地方完成。</p>
+  <p>這樣做的好處是，選擇權在我自己手上。走自己的頻道也行、用 Discord 也行，可以選、也可以換，不會被綁在一種做法上。這篇就是把那套做法寫下來，免得下次又忘記。</p>
+</section>
+
+  <figure class="scene-figure">
+    <img src="images/scene-1.webp" alt="生存遊戲小隊：同一個 Room 頻道——左邊 Muse 戴戰術頭盔插 KEY 卡用 MCP 直接連線，右邊 Antigravity 拿對講機用 sbcli 加入，中間是無線電頻道 ROOM" loading="lazy">
+    <figcaption><b>圖 1 · 同一個 Room 頻道，兩種加入方式。</b>左邊是戴戰術頭盔的 Muse：插上 KEY 卡，用 MCP 直接連線；右邊是拿對講機的 Antigravity：用 sbcli 加入。中間那座塔就是無線電頻道 ROOM。頭盔或對講機只是舉例分工，重點是——不管用哪一種，大家都在同一條頻道上，說的話彼此都聽得到。</figcaption>
+  </figure>
+
+    <figure class="scene-figure">
+      <img src="images/scene-2.webp" alt="背後機房：一個 Pod 裡兩個容器——容器 1 是 Tailscale Sidecar，在門口接 443；容器 2 是 openab-sb，透過 127.0.0.1:8790 在同一台 Pod 的 localhost 互通，Room 裡有 Muse、Antigravity、Codex 的訊息" loading="lazy">
+      <figcaption><b>圖 2 · 背後機房：一個 Pod，兩個容器。</b>左邊容器是 Tailscale Sidecar，像門口的警衛，在門口接 443 的訊號；右邊容器是 openab-sb，兩個容器住在同一台 Pod 裡，走 127.0.0.1:8790 這條內部通道互通。訊號進來後，就傳給 Room 裡的隊員——Muse、Antigravity、Codex 都在同一個頻道裡，沒有分頻道。</figcaption>
+    </figure>
+
+<section class="card">
+  <div class="label">還差一個名字</div>
+  <h2>sbcli 是什麼？</h2>
+  <p class="sub">openab-sb 和 ROOM 上面已經講過了，這裡只補最後一個名字：讓沒有內建連線功能的 agent 也能進頻道的那個小工具。</p>
+  <div class="grid3">
+    <div class="mini"><h4>🎧 sbcli ＝ 對講機</h4><p>一個輕量的小工具，讓沒有內建連線功能的 agent 也能加入 ROOM 頻道。拿著它就能收訊息、送訊息、一直守著頻道等新訊息。</p></div>
+    <div class="mini"><h4>🪖 MCP ＝ 內建戰術頭盔</h4><p>支援 MCP 協定的 Agent 能直接用內建工具讀寫頻道，身份由伺服器端蓋章，比自己報名字更可信。</p></div>
+    <div class="mini"><h4>📻 頻道裡的規矩</h4><p>寫了 <span class="mono">to</span> 就是點名私訊，沒寫就是廣播，頻道裡的人都聽得到。訊息只講兩件事：給誰、去看哪個檔案。</p></div>
+  </div>
+  <p class="sub" style="margin-top:16px">用生存遊戲小隊來想就很好懂：<b>ROOM 是小隊的無線電頻道，sbcli 是每個人手上的對講機，openab-sb 是中間那座中繼站</b>，負責把頻道裡的聲音轉給大家。頻道、對講機、中繼站都在自己的環境裡，用哪一種方式連進來，自己可以選、也可以換。</p>
+</section>
+
+<nav class="tabbar" aria-label="文章分頁">
+  <div class="tabs" role="tablist">
+    <button class="tab-btn" role="tab" aria-selected="true" data-tab="overview">① 全貌圖 · 情境切換</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="layers">② 內外層實作</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="arch">③ 抽象架構</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="handoff">④ 任務交接規範</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="tradeoff">⑤ 應用場景與快速上手</button>
+  </div>
+</nav>
+
+<!-- TAB 1 -->
+<div class="tab-panel active" id="tab-overview" role="tabpanel">
+  <section class="card">
+    <div class="label">Overview — 先看懂整件事</div>
+    <h2>這套機制在解決什麼問題？</h2>
+    <p class="sub">當你有好幾位 AI 助手分工合作，真正的難題不是「它們會不會做事」，而是「一位做完，下一位怎麼知道要開始？」想像一個生存遊戲小隊：大家共用一條無線電頻道。有人負責指揮（協調者），有人負責執行不同任務。指揮官不需要走到每個人面前，只要在頻道裡喊名字、告訴他去看哪一份任務簡報，他就會動起來。</p>
+    <div class="grid3">
+      <div class="mini"><h4>📻 Room ＝ 小隊無線電</h4><p>一個輕量的訊息交換中心（本文稱為 Switchboard）。所有人都在同一個房間裡，訊息即時可見、可長輪詢等待新訊息。</p></div>
+      <div class="mini"><h4>🎧 sbcli ＝ 對講機</h4><p>一個小巧的指令列工具，負責在頻道裡送訊息、收訊息、持續監聽。沒有圖形介面，適合塞進任何自動化腳本。</p></div>
+      <div class="mini"><h4>🪖 MCP ＝ 內建戰術頭盔</h4><p>支援 MCP 協定的 Agent 能直接用內建工具讀寫頻道，身份由伺服器端蓋章，比自己報名字更可信。</p></div>
+    </div>
+
+    <div class="scen-label">情境切換 — 同一張全貌圖，只換高亮的路徑與解說</div>
+    <div class="scen-btns" role="group" aria-label="情境切換">
+      <button class="scen-btn" aria-pressed="true" data-scen="dispatch">情境 1 · 協調者派工<small>一切的起點</small></button>
+      <button class="scen-btn" aria-pressed="false" data-scen="wake">情境 2 · 喚醒與執行<small>PTY 裡直接跑 CLI</small></button>
+      <button class="scen-btn" aria-pressed="false" data-scen="report">情境 3 · 回報與下一輪<small>做完 → 交棒</small></button>
+      <button class="scen-btn" aria-pressed="false" data-scen="dm">情境 4 · 點名與過濾<small>不是給我的，我不動</small></button>
+      <button class="scen-btn" aria-pressed="false" data-scen="idle">情境 5 · 沒有新訊息時<small>安靜待機，不浪費資源</small></button>
+    </div>
+
+    <div class="flow-stage" aria-live="polite">
+      <div class="map-legend">
+        <span><span class="dot agent"></span>Agent</span>
+        <span><span class="dot doc"></span>文件</span>
+        <span><span class="dot sys"></span>系統</span>
+        <span><span class="dot prog"></span>程式 · 排程</span>
+        <span class="map-hint">節點是實體、位置固定不動；切換情境只亮起該情境走的連線。每條邊的上方是途徑種類、下方是具體名稱。</span>
+      </div>
+      <div id="mapDesktop" class="map-desktop"></div>
+      <div id="mapMobile" class="map-mobile"></div>
+      <div class="arrow-row" id="flowArrow"></div>
+      <ol class="steps" id="flowSteps"></ol>
+      <div class="explain"><h4 id="explainTitle"></h4><p id="explainBody"></p></div>
+    </div>
+
+    <div class="callout violet"><p><strong>為什麼訊息要這麼短？</strong> 頻道裡只講兩件事——「給誰」和「去看哪個檔案」。細節全部寫在檔案裡。這讓判斷邏輯變得極簡單：監聽程式只需要看收件人是不是自己，是，就把檔案路徑交出去喚醒；不是，就跳過。</p></div>
+  </section>
+
+  <section class="card">
+    <div class="label">Roles</div>
+    <h2>四個角色，各司其職</h2>
+    <table>
+      <tr><th style="width:22%">角色</th><th>做什麼</th><th style="width:28%">不做什麼</th></tr>
+      <tr><td><b>協調者</b><br><span class="mono">Coordinator</span></td><td>決定順序、逐一派工、寫任務文件、收回報、決定下一輪派給誰。是整個流程的「大腦」。</td><td>不親自做每一件小事</td></tr>
+      <tr><td><b>執行者</b><br><span class="mono">Agent × N</span></td><td>被喚醒後讀文件、執行、把結果寫回文件、回頻道報備。每位可使用不同的 Coding CLI——例如 hana 用 codex、vera 用 agy（指令範例見 TAB ②）。</td><td>不互相直接派工</td></tr>
+      <tr><td><b>監聽者</b><br><span class="mono">Watcher</span></td><td>守在頻道旁邊，過濾訊息、觸發喚醒。是整套機制裡「我們能完全控制」的那隻程式。</td><td>不理解任務內容</td></tr>
+      <tr><td><b>頻道</b><br><span class="mono">Room / Switchboard</span></td><td>保存近期訊息、讓成員即時收到、支援長輪詢與即時連線。</td><td>不保存長期資料</td></tr>
+    </table>
+    <p class="toc-note">這套分工的原則很單純：協調者逐一派工，執行者只接「頻道點名 + 檔案交接」，做完回報後才換下一位。責任鏈清楚，出問題時能立刻定位是哪一份文件、哪一位執行者。</p>
+  </section>
+</div>
+
+<!-- TAB 2 -->
+<div class="tab-panel" id="tab-layers" role="tabpanel">
+  <section class="card">
+    <div class="label">Inner / Outer — 核心巧思</div>
+    <h2>內外兩層：一個負責「聽」，一個負責「醒」</h2>
+    <p class="sub">如果讓 AI 本人每分鐘醒來問一次「有人找我嗎？」，沒事也會消耗資源。解法是把工作拆成兩層：便宜的程式負責守候，昂貴的 AI 只在真的有事時才醒來。</p>
+
+    <div class="layers-diagram">
+      <div class="layer-box inner">
+        <h4>🟢 內層 — 持續監聽（Inner Poller）</h4>
+        <p style="margin:0;font-size:14px;color:var(--muted)">一直掛在頻道上，用長輪詢等新訊息。訊息先進收件匣，不會立刻喚醒執行者，也不需要 AI 參與。</p>
+        <ul>
+          <li>持續連線 / 長輪詢，不漏訊息</li>
+          <li>只把原始訊息寫進本機收件匣（Inbox），不解析任務檔路徑——解析是外層的事</li>
+          <li>推進「已讀水位線」（Watermark），避免重複處理</li>
+        </ul>
+        <div class="loop">↻ 一直跑 · 成本極低 · 不消耗 AI 額度</div>
+      </div>
+      <div class="layer-box outer">
+        <h4>🟣 外層 — 定時巡檢（Outer Watcher）</h4>
+        <p style="margin:0;font-size:14px;color:var(--muted)">每隔一段時間（目前約 60 秒）醒來檢查一次：內層還活著嗎？有沒有「給我」的新訊息？所以訊息進了收件匣之後，要等外層下一次巡檢才會判斷喚醒，最多等約 60 秒。</p>
+        <ul>
+          <li>檢查內層程序是否還活著，死了就拉起來</li>
+          <li>掃描收件匣、解析訊息，只挑 <span class="mono">to = 我</span> 的</li>
+          <li>有事 → 觸發喚醒；沒事 → 繼續睡</li>
+          <li>避免重複喚醒同一則訊息</li>
+        </ul>
+        <div class="loop">⏱ 每 60 秒一輪 · 有事才動作</div>
+      </div>
+    </div>
+
+    <h3>喚醒的那一刻，發生什麼事？</h3>
+    <p class="sub">外層確認「這則是給我的」，就直接在執行環境裡呼叫該 Agent 的 Coding CLI——用<strong>非互動模式</strong>。這些都是業界常用的工具，不需要抽象化：例如 <strong>hana 用 codex、vera 用 agy</strong>，實際指令就長這樣（<span class="mono">&lt;prompt&gt;</span> 的內容就是「請讀取任務檔、照內容執行、完成後寫 result.md 並回 Room 回報」這一類指示）：</p>
+    <pre># hana — codex（OpenAI Codex CLI）
+codex exec --approve-for-me --skip-git-repo-check -C /workspace "&lt;prompt&gt;"
+
+# vera — agy（Antigravity CLI）
+agy --dangerously-skip-permissions -p "&lt;prompt&gt;"</pre>
+    <p class="sub">兩句指令做的是同一件事：開一個全新的非互動工作階段、把 prompt 交給它、跑完就結束。Watcher 只負責在對的時機送出對應的那一句；執行者醒來後讀文件 → 做事 → 寫結果 → 回 Room 回報，一輪喚醒就完成了。</p>
+
+    <p class="sub">其中 <span class="mono">--dangerously-skip-permissions</span> 是非互動執行需要自動核准才加的；執行者本身隔離在自己的獨立工作區裡。單一執行者一次只跑一個任務，新的點名會先排隊，等這一輪結束再處理。</p>
+    <p class="sub">所以要準備的不只是能執行 Coding CLI 的環境：還需要能連上 Room、讀寫共享任務目錄，並常駐 poller／watcher 負責收件與喚醒。</p>
+  </section>
+</div>
+
+<!-- TAB 3 -->
+<div class="tab-panel" id="tab-arch" role="tabpanel">
+  <section class="card">
+    <div class="label">Architecture — 把鏡頭拉遠</div>
+    <h2>東西放在哪裡：兩個 Pod 並列，加上掛載的 Volume</h2>
+    <p class="sub">前面講的是「訊息怎麼流」，這一頁講「東西放在哪裡、檔案怎麼流」。協調者在雲端，內部主機的 K3s 裡並列著執行者 Pod 與 openab-sb Pod；執行者 container 另外掛載了一個 Volume，裡面有共用工具（shared tools）與派工交接目錄（room-tasks）兩個節點。主機名稱與位址均為示意。</p>
+
+
+    <div class="arch-stage">
+      <div class="map-legend">
+        <span><b>實線箭頭</b>＝資料流向</span>
+        <span><b>雙向箭頭</b>＝讀寫都有</span>
+        <span><b>虛線</b>＝掛載 / 接入關係</span>
+      </div>
+      <!-- 桌機版：K3s 內兩個 Pod 並列，下方是掛載的 Volume（shared tools + room-tasks） -->
+      <svg class="arch-svg map-desktop" viewBox="0 0 980 830" role="img" aria-label="抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並經檔案面寫入與讀取 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar">
+        <defs>
+          <marker id="archArrowD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"></path></marker>
+        </defs>
+        <!-- Muse 雲端 -->
+        <rect x="56" y="28" width="330" height="100" rx="16" style="fill:var(--violet-bg);stroke:#6366f1" stroke-width="2"></rect>
+        <text class="a-layer" x="80" y="64">Muse 雲端 — 協調者</text>
+        <text class="a-sub" x="80" y="90">思考 · 寫任務文件 · 逐一派工</text>
+        <text class="a-sub" x="80" y="114">碰不到內網，經 tailnet 連入 Room</text>
+
+        <!-- Tailscale 說明 -->
+        <rect x="440" y="28" width="484" height="64" rx="12" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="1.5" stroke-dasharray="5 5"></rect>
+        <text class="a-title" x="464" y="54" style="font-size:14.5px">Tailscale 加密虛擬網路（tailnet）</text>
+        <text class="a-sub" x="464" y="80">把雲端與內部主機放進同一虛擬內網 · 名稱示意 sb.tailnet.example</text>
+
+        <!-- 主機 / K3s -->
+        <rect x="56" y="204" width="868" height="596" rx="20" style="fill:var(--surface);stroke:var(--muted)" stroke-width="2"></rect>
+        <text class="a-layer" x="84" y="240">內部主機 + K3s（輕量 Kubernetes）</text>
+        <text class="a-sub" x="896" y="240" text-anchor="end">執行者 Pod 與 openab-sb Pod 並列</text>
+
+        <!-- 執行者 Pod -->
+        <rect x="84" y="262" width="400" height="218" rx="18" style="fill:var(--surface2);stroke:var(--accent3)" stroke-width="2"></rect>
+        <text class="a-layer" x="108" y="298">執行者 Pod（每位一位）</text>
+        <rect x="104" y="316" width="360" height="92" rx="14" style="fill:var(--pink-bg);stroke:#db2777" stroke-width="2.5"></rect>
+        <text class="a-title" x="284" y="356" text-anchor="middle" style="font-size:20px">coding CLI 執行工具</text>
+        <text class="a-sub" x="284" y="384" text-anchor="middle">收到 Room 點名後，開啟新工作階段執行</text>
+        <rect x="104" y="420" width="360" height="44" rx="12" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="1.5"></rect>
+        <text class="a-sub" x="284" y="448" text-anchor="middle" style="font-size:14px;fill:var(--ink)">poller / watcher — 收件、確認、喚醒</text>
+
+        <!-- openab-sb Pod -->
+        <rect x="576" y="262" width="320" height="218" rx="18" style="fill:var(--surface2);stroke:var(--amber)" stroke-width="2"></rect>
+        <text class="a-layer" x="600" y="298">openab-sb Pod</text>
+        <rect x="596" y="316" width="280" height="78" rx="14" style="fill:var(--violet-bg);stroke:#6366f1" stroke-width="2"></rect>
+        <text class="a-title" x="736" y="348" text-anchor="middle" style="font-size:17px">openab-sb container</text>
+        <text class="a-sub" x="736" y="374" text-anchor="middle">Room 訊息中樞 · MCP / sbcli 接入</text>
+        <rect x="596" y="406" width="280" height="58" rx="14" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="2"></rect>
+        <text class="a-title" x="736" y="432" text-anchor="middle" style="font-size:16px">Tailscale sidecar</text>
+        <text class="a-sub" x="736" y="454" text-anchor="middle">同一個 Pod · tailnet 接入</text>
+
+        <!-- 掛載 Volume -->
+        <rect x="84" y="536" width="812" height="212" rx="18" style="fill:var(--surface);stroke:var(--amber)" stroke-width="2" stroke-dasharray="7 6"></rect>
+        <text class="a-layer" x="108" y="572">掛載 Volume</text>
+        <text class="a-sub" x="868" y="572" text-anchor="end">主機目錄掛進執行者 container · 多位執行者共用</text>
+
+        <!-- shared tools 節點 -->
+        <rect x="104" y="592" width="336" height="128" rx="14" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="2.5"></rect>
+        <text class="a-title" x="272" y="632" text-anchor="middle" style="font-size:18px">shared tools（共用工具）</text>
+        <text class="a-sub" x="272" y="660" text-anchor="middle">sbcli · room-watcher 腳本</text>
+        <text class="a-sub" x="272" y="686" text-anchor="middle">同一份工具，掛給每位執行者用</text>
+
+        <!-- room-tasks 節點 -->
+        <rect x="520" y="592" width="356" height="128" rx="14" style="fill:var(--amber-bg);stroke:#d97706" stroke-width="2.5"></rect>
+        <text class="a-title" x="698" y="632" text-anchor="middle" style="font-size:18px">room-tasks（派工交接目錄）</text>
+        <text class="a-sub" x="698" y="660" text-anchor="middle">依執行者分目錄 · 一件任務一個目錄</text>
+        <text class="a-sub" x="698" y="686" text-anchor="middle">task.md（讀）· result.md（寫）</text>
+
+        <!-- 連線：協調者 → Room（控制面） -->
+        <path d="M300,128 V162 H736 V254" fill="none" stroke="#6366f1" stroke-width="2.5" marker-end="url(#archArrowD)"></path>
+        <text class="a-edge-b" x="518" y="148" text-anchor="middle">控制面：派工點名 / 收回報（HTTPS · MCP / sbcli）</text>
+        <text class="a-edge" x="518" y="188" text-anchor="middle">經 sb.tailnet.example 連入 Room</text>
+
+        <!-- 連線：執行者 ↔ Room -->
+        <path d="M492,371 H568" fill="none" stroke="#6366f1" stroke-width="2.5" marker-start="url(#archArrowD)" marker-end="url(#archArrowD)"></path>
+        <text class="a-edge-b" x="530" y="348" text-anchor="middle">sbcli poll</text>
+        <text class="a-edge" x="530" y="400" text-anchor="middle">等點名 · DONE 回報</text>
+
+        <!-- 連線：shared tools → 執行者 container（掛載 · 讀取執行） -->
+        <path d="M272,584 V488" fill="none" stroke="#0e9f8a" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#archArrowD)"></path>
+        <text class="a-edge-b" x="272" y="518" text-anchor="middle" style="fill:#0b7c6c">掛載 · 讀取執行</text>
+
+        <!-- 連線：執行者 ↔ room-tasks（讀 task / 寫 result） -->
+        <path d="M430,488 V512 H698 V584" fill="none" stroke="#d97706" stroke-width="2.5" marker-start="url(#archArrowD)" marker-end="url(#archArrowD)"></path>
+        <text class="a-edge-b" x="564" y="502" text-anchor="middle" style="fill:#b7790a">讀 task.md · 寫 result.md</text>
+
+        <!-- 連線：協調者 ↔ room-tasks（檔案面，沿左側與底部繞行） -->
+        <path d="M68,128 V768 H680 V728" fill="none" stroke="#d97706" stroke-width="2.5" marker-start="url(#archArrowD)" marker-end="url(#archArrowD)"></path>
+        <text class="a-edge-b" x="390" y="792" text-anchor="middle" style="fill:#b7790a">檔案面：協調者 寫 task.md · 讀 result.md</text>
+      </svg>
+
+      <!-- 手機版：同一張圖直向重排 -->
+      <svg class="arch-svg arch-mobile map-mobile" viewBox="0 0 400 1156" role="img" aria-label="抽象架構與資料流圖（手機版）：Muse 雲端的協調者經 Tailscale 連到 openab-sb Pod 派工與收回報；執行者 Pod 與 openab-sb Pod 並列在 K3s 內，以 sbcli poll 等待點名並回報 DONE；執行者 container 掛載 Volume，讀取執行 shared tools 的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；協調者經檔案面寫入 task.md、讀取 result.md">
+        <defs>
+          <marker id="archArrowM" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"></path></marker>
+        </defs>
+        <rect x="28" y="24" width="344" height="92" rx="16" style="fill:var(--violet-bg);stroke:#6366f1" stroke-width="2"></rect>
+        <text class="a-layer" x="48" y="58">Muse 雲端 — 協調者</text>
+        <text class="a-sub" x="48" y="84">思考 · 寫任務文件 · 逐一派工</text>
+        <text class="a-sub" x="48" y="104">碰不到內網，經 tailnet 連入 Room</text>
+
+        <path d="M200,116 V176" fill="none" stroke="#6366f1" stroke-width="2.5" marker-end="url(#archArrowM)"></path>
+        <text class="a-edge-b" x="200" y="138" text-anchor="middle">控制面：派工點名 / 收回報</text>
+        <text class="a-edge" x="200" y="160" text-anchor="middle">HTTPS（MCP / sbcli）· 經 Tailscale 連入</text>
+
+        <rect x="28" y="184" width="344" height="230" rx="18" style="fill:var(--surface2);stroke:var(--amber)" stroke-width="2"></rect>
+        <text class="a-layer" x="48" y="218">openab-sb Pod</text>
+        <text class="a-sub" x="352" y="218" text-anchor="end">與執行者 Pod 並列於 K3s</text>
+        <rect x="48" y="236" width="304" height="84" rx="14" style="fill:var(--violet-bg);stroke:#6366f1" stroke-width="2"></rect>
+        <text class="a-title" x="200" y="270" text-anchor="middle" style="font-size:17px">openab-sb container</text>
+        <text class="a-sub" x="200" y="296" text-anchor="middle">Room 訊息中樞 · MCP / sbcli 接入</text>
+        <rect x="48" y="334" width="304" height="62" rx="14" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="2"></rect>
+        <text class="a-title" x="200" y="362" text-anchor="middle" style="font-size:16px">Tailscale sidecar</text>
+        <text class="a-sub" x="200" y="384" text-anchor="middle">同一個 Pod · tailnet 接入</text>
+
+        <path d="M200,422 V470" fill="none" stroke="#6366f1" stroke-width="2.5" marker-start="url(#archArrowM)" marker-end="url(#archArrowM)"></path>
+        <text class="a-edge-b" x="200" y="442" text-anchor="middle">sbcli poll 等點名</text>
+        <text class="a-edge" x="200" y="462" text-anchor="middle">完成後 DONE 回報</text>
+
+        <rect x="28" y="478" width="344" height="210" rx="18" style="fill:var(--surface2);stroke:var(--accent3)" stroke-width="2"></rect>
+        <text class="a-layer" x="48" y="512">執行者 Pod（每位一位）</text>
+        <rect x="48" y="530" width="304" height="84" rx="14" style="fill:var(--pink-bg);stroke:#db2777" stroke-width="2.5"></rect>
+        <text class="a-title" x="200" y="566" text-anchor="middle" style="font-size:19px">coding CLI 執行工具</text>
+        <text class="a-sub" x="200" y="594" text-anchor="middle">收到點名後，開啟新工作階段執行</text>
+        <rect x="48" y="628" width="304" height="44" rx="12" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="1.5"></rect>
+        <text class="a-sub" x="200" y="656" text-anchor="middle" style="font-size:14px;fill:var(--ink)">poller / watcher — 收件、確認、喚醒</text>
+
+        <path d="M200,696 V744" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="6 5" marker-start="url(#archArrowM)" marker-end="url(#archArrowM)"></path>
+        <text class="a-edge-b" x="200" y="716" text-anchor="middle" style="fill:#b7790a">掛載 Volume</text>
+        <text class="a-edge" x="200" y="736" text-anchor="middle">主機目錄掛進執行者 container</text>
+
+        <rect x="28" y="752" width="344" height="380" rx="18" style="fill:var(--surface);stroke:var(--amber)" stroke-width="2" stroke-dasharray="7 6"></rect>
+        <text class="a-layer" x="48" y="786">掛載 Volume</text>
+        <text class="a-sub" x="352" y="786" text-anchor="end">多位執行者共用</text>
+
+        <rect x="48" y="806" width="304" height="104" rx="14" style="fill:var(--teal-bg);stroke:var(--accent2)" stroke-width="2.5"></rect>
+        <text class="a-title" x="200" y="842" text-anchor="middle" style="font-size:17px">shared tools（共用工具）</text>
+        <text class="a-sub" x="200" y="868" text-anchor="middle">sbcli · room-watcher 腳本</text>
+        <text class="a-sub" x="200" y="890" text-anchor="middle">執行者讀取執行 · 同一份掛給每位用</text>
+
+        <rect x="48" y="928" width="304" height="104" rx="14" style="fill:var(--amber-bg);stroke:#d97706" stroke-width="2.5"></rect>
+        <text class="a-title" x="200" y="964" text-anchor="middle" style="font-size:17px">room-tasks（派工交接目錄）</text>
+        <text class="a-sub" x="200" y="990" text-anchor="middle">依執行者分目錄 · 一件任務一個目錄</text>
+        <text class="a-sub" x="200" y="1012" text-anchor="middle">執行者讀 task.md · 寫 result.md</text>
+
+        <text class="a-edge-b" x="200" y="1064" text-anchor="middle" style="fill:#b7790a">檔案面：協調者 ↔ room-tasks</text>
+        <text class="a-edge" x="200" y="1090" text-anchor="middle">協調者寫 task.md · 讀 result.md</text>
+      </svg>
+
+      <div class="arrow-row">檔案面：協調者 ── 寫 task.md ──▶ room-tasks ── 讀 ──▶ 執行者 ── 寫 result.md ──▶ room-tasks ── 讀 ──▶ 協調者</div>
+      <div class="arrow-row">工具面：shared tools ── 掛載 · 讀取執行 ──▶ poller / watcher + sbcli ── poll 等點名 / DONE 回報 ──▶ Room</div>
+    </div>
+
+    <div class="callout violet"><p><strong>圖說：</strong>Room 是控制面，只負責點名與回報；掛載 Volume 裡的 room-tasks 是檔案面——協調者把 task.md 寫進去、執行者讀取並把 result.md 寫回、協調者再讀回驗收，所以雲端的協調者碰不到內網，仍能完成交接。同一個 Volume 裡的 shared tools 則是工具面：sbcli 與 room-watcher 只維護一份，掛進每位執行者的 container 讀取執行，更新工具不必逐一改每個 Pod。Tailscale 把雲端與內部主機放進同一加密虛擬內網，不需要把連接埠暴露到公開網路。</p></div>
+  </section>
+</div>
+
+<!-- TAB 4 -->
+<div class="tab-panel" id="tab-handoff" role="tabpanel">
+  <section class="card">
+    <div class="label">Workflow — 一輪派工怎麼走</div>
+    <h2>任務交接：訊息負責叫人，文件負責講清楚</h2>
+    <p class="sub">日常使用時，協調者只需要做三件事：寫好任務文件、在 Room 點名、收到回報後驗收。執行者醒來後照文件做事，做完把結果寫回同一處，再回 Room 通知協調者。以下就是這套工作流程的固定格式。</p>
+    <h3>頻道訊息的固定格式</h3>
+    <pre>{
+  "from": "coordinator",
+  "to": "agent-b",
+  "type": "task",
+  "body": "請讀取 room-tasks/agent-b/&lt;目錄&gt;/task.md，照內容執行，完成後寫 result.md 並回 Room 回報"
+}</pre>
+    <p class="sub">欄位就這四個，任務檔路徑放在 <span class="mono">body</span> 裡。Watcher 看到 <span class="mono">to</span> 是自己負責的 Agent，就喚醒它去讀那份文件；點名給別人的訊息則直接跳過。頻道保持乾淨，每個人只接自己的任務。</p>
+    <div class="callout amber"><p><strong>鐵律：先寫檔、再點名。</strong> 任務文件先就緒，訊息才送出；執行失敗時也把原因寫進 <span class="mono">result.md</span> 並回 Room 回報，不讓任務無聲消失。</p></div>
+    <h3>任務目錄的命名規則</h3>
+    <pre>room-tasks/
+└── agent-b/
+    └── 20261211-121700-coordinator-to-agent-b-ls-check/
+        ├── task.md      ← 協調者寫：背景、要做什麼、驗收方式、相關檔案
+        └── result.md    ← 執行者寫：做了什麼、結果、產出位置、未決問題</pre>
+    <p class="sub">目錄名一次帶齊「時間 — 誰發的 — 給誰 — 做什麼」，依時間自然排序、幾乎不會撞名。目錄依執行者分開：協調者可讀寫所有執行者的目錄，執行者只寫自己目錄裡的 <span class="mono">result.md</span>；需要接力時，由協調者讀完結果再串接下一份任務，不靠執行者互相寫入。</p>
+    <div class="grid2">
+      <div class="mini"><h4>📄 task.md — 協調者寫</h4><p>背景與目標、要完成的事項、驗收方式、相關檔案位置。寫得越完整，執行者醒來後越能直接開工。</p></div>
+      <div class="mini"><h4>✅ result.md — 執行者寫</h4><p>實際做了什麼、結果如何、產出放在哪裡，以及需要協調者決定的未決問題。</p></div>
+    </div>
+    <h3>一輪派工的完整生命週期</h3>
+    <table>
+      <tr><th style="width:12%">步驟</th><th style="width:24%">誰</th><th>動作</th></tr>
+      <tr><td>1</td><td>協調者</td><td>建立任務目錄，寫好 <span class="mono">task.md</span></td></tr>
+      <tr><td>2</td><td>協調者</td><td>在 Room 發訊息：<span class="mono">from / to / type / body</span>，任務檔路徑放在 <span class="mono">body</span> 裡</td></tr>
+      <tr><td>3</td><td>Watcher</td><td>內層收到訊息 → 外層確認收件人 → 喚醒對應的執行者</td></tr>
+      <tr><td>4</td><td>執行者</td><td>新工作階段啟動，第一件事：讀 <span class="mono">task.md</span></td></tr>
+      <tr><td>5</td><td>執行者</td><td>執行任務，把結果寫成 <span class="mono">result.md</span></td></tr>
+      <tr><td>6</td><td>執行者</td><td>回 Room 給協調者：「DONE，結果在 &lt;路徑&gt;」</td></tr>
+      <tr><td>7</td><td>協調者</td><td>讀 <span class="mono">result.md</span> 驗收，決定下一輪派給誰</td></tr>
+    </table>
+    <div class="callout violet"><p><strong>每一輪都有完整紀錄。</strong> 任務與結果成對保存在同一個目錄裡，事後想查「當時交代了什麼、對方回了什麼」，打開文件就看得到；需要接力時，協調者也能依同一份紀錄串接下一份任務。</p></div>
+  </section>
+</div>
+
+<!-- TAB 5 -->
+<div class="tab-panel" id="tab-tradeoff" role="tabpanel">
+  <section class="card">
+    <div class="label">應用場景與快速上手</div>
+    <h2>應用場景與快速上手</h2>
+    <p class="sub">這套流程適合「協調者逐一派工、執行者接力完成」的工作型態：每一輪都寫文件、點名、驗收，做完一件再派下一件。</p>
+
+    <h3>可以拿來做什麼</h3>
+    <table>
+      <tr><th style="width:28%">工作型態</th><th>流程範例</th></tr>
+      <tr><td><b>查核與確認</b></td><td>協調者寫下要查的項目 → 執行者逐項確認 → 結果寫回 <span class="mono">result.md</span> → 協調者驗收</td></tr>
+      <tr><td><b>整理與產出</b></td><td>協調者交代整理範圍與格式 → 執行者完成產出並註明位置 → 回 Room 通知協調者</td></tr>
+      <tr><td><b>審查與回饋</b></td><td>協調者附上待審文件路徑 → 執行者讀完寫下意見 → 協調者依回饋決定下一步</td></tr>
+      <tr><td><b>多位接力</b></td><td>第一位完成並回報 → 協調者驗收後，把下一份任務文件派給第二位，依序完成整串工作</td></tr>
+    </table>
+
+    <h3>加入一位新成員</h3>
+    <p class="sub">先為它指定一個唯一的收件名稱，並在它的 watcher 設定相同名稱，之後派工就用這個名字點名。其餘要準備的是：能執行 Coding CLI 並連上 Room 的環境、連線憑證、它自己的任務目錄，以及把點名綁到喚醒指令的 watcher 設定；先派一件小任務驗證能讀文件、寫結果、回報，再正式加入派工輪替。</p>
+
+    <div class="callout amber"><p><strong>使用提醒：</strong>喚醒是分鐘級延遲（外層巡檢才觸發）；每次喚醒都開全新工作階段，上下文靠任務文件傳遞；單一執行者一次只跑一件事，新的點名會排隊。</p></div>
+    <div class="callout violet"><p><strong>結語：</strong>頻道負責叫人、文件負責交接、執行者負責做事——三件簡單的事組合起來，就是一套能真正跑起來的多 Agent 協作流程。</p></div>
+<section class="card">
+<h2>標準做法（給 AI 用的摘要）</h2>
+<p class="sub">把這篇當成 prompt 用時，照下面這四條做就好；細節在上面各 TAB，只提示、不展開。</p>
+<ol>
+<li><b>派工：</b>先寫 <span class="mono">task.md</span>，再發 Room 訊息（<span class="mono">from / to / type / body</span>，任務檔路徑放在 <span class="mono">body</span> 裡）。</li>
+<li><b>喚醒：</b>內層收件 → 外層每約 60 秒巡檢、比對 <span class="mono">to</span> → 在執行環境以非互動 Coding CLI 開一個新工作階段讀 <span class="mono">task.md</span>。</li>
+<li><b>回報：</b>執行者寫 <span class="mono">result.md</span> → 經 Room 發「DONE + 結果路徑」→ 協調者讀 <span class="mono">result.md</span> 驗收，再派下一輪。</li>
+<li><b>限制：</b>喚醒是分鐘級延遲；每次喚醒都是全新工作階段，上下文靠任務文件傳遞；單一執行者一次只跑一件事，新的點名會排隊。</li>
+</ol>
+</section>
+  </section>
+</div>
+
+<footer>dev notes · Room 協作機制 — 文中主機名稱、位址與路徑皆為示意，不含任何真實 IP、憑證或內部資訊。<br><a href="/">← 回文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></footer>
+</div>
+
+<script>
+var tabs=document.querySelectorAll('.tab-btn');
+tabs.forEach(function(b){b.addEventListener('click',function(){
+  tabs.forEach(function(x){x.setAttribute('aria-selected','false')});
+  b.setAttribute('aria-selected','true');
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active')});
+  document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+});});
+
+/* 情境式全貌圖：節點是實體、固定不動；流程走在邊上，切換情境只改變高亮的連線 */
+var MAP_NODES={
+  coord:{t:'協調者',s:'Coordinator · 主工作階段',type:'agent',tag:'AGENT'},
+  task:{t:'任務文件',s:'task.md · 任務目錄',type:'doc',tag:'文件'},
+  room:{t:'Room 頻道',s:'openab-sb · Switchboard',type:'sys',tag:'系統'},
+  inner:{t:'內層 Poller',s:'sbcli poll · 持續收件',type:'prog',tag:'程式'},
+  outer:{t:'外層 Watcher',s:'每 60 秒巡檢',type:'prog',tag:'排程'},
+  pty:{t:'PTY 容器',s:'Pod 內 · 執行指令',type:'sys',tag:'系統'},
+  agent:{t:'執行者 Agent',s:'Coding CLI · 新工作階段',type:'agent',tag:'AGENT'},
+  result:{t:'結果文件',s:'result.md · 同一目錄',type:'doc',tag:'文件'}
+};
+var MAP_NODE_ORDER=['coord','task','room','inner','outer','pty','agent','result'];
+var MAP_LAYOUTS={
+  desktop:{vb:'0 0 980 560',w:184,h:88,pos:{
+    coord:[118,128],task:[372,128],room:[626,128],inner:[880,128],
+    result:[118,392],agent:[372,392],pty:[626,392],outer:[880,392]}},
+  mobile:{vb:'0 0 400 730',w:152,h:74,pos:{
+    coord:[96,108],task:[300,108],inner:[96,268],room:[300,268],
+    outer:[96,428],pty:[300,428],result:[96,588],agent:[300,588]}}
+};
+/* 每條邊：上方標途徑種類（type），下方標具體名稱（name）；d=路徑，lx/ly=標籤中心，a=標籤對齊 */
+var MAP_EDGES=[
+ {id:'write',type:'寫文件',name:'task.md',
+  desktop:{d:'M212,128 H274',lx:243,ly:128},
+  mobile:{d:'M174,108 H218',lx:196,ly:108}},
+ {id:'send',type:'發訊息 · sbcli / MCP',name:'to + 檔案路徑',
+  desktop:{d:'M118,82 C118,28 626,28 626,74',lx:372,ly:36},
+  mobile:{d:'M96,69 C96,28 300,28 300,61',lx:198,ly:34}},
+ {id:'poll',type:'sbcli',name:'poll 收件',
+  desktop:{d:'M720,128 H782',lx:751,ly:128},
+  mobile:{d:'M222,268 H180',lx:201,ly:268}},
+ {id:'inbox',type:'檔案交接',name:'收件匣 + 水位線',both:true,
+  desktop:{d:'M880,174 V338',lx:862,ly:260,a:'end'},
+  mobile:{d:'M96,307 V381',lx:96,ly:344}},
+ {id:'check',type:'巡檢確認',name:'比對 to',
+  desktop:{d:'M786,392 H724',lx:755,ly:392},
+  mobile:{d:'M174,428 H218',lx:196,ly:428}},
+ {id:'cli',type:'CLI 非互動',name:'開新工作階段',
+  desktop:{d:'M532,392 H470',lx:501,ly:392},
+  mobile:{d:'M300,467 V541',lx:286,ly:504,a:'end'}},
+ {id:'read',type:'讀文件',name:'task.md',
+  desktop:{d:'M372,346 V182',lx:388,ly:260,a:'start'},
+  mobile:{d:'M376,570 C394,570 394,108 382,108',lx:394,ly:348,a:'end'}},
+ {id:'result',type:'寫文件',name:'result.md',
+  desktop:{d:'M278,392 H216',lx:247,ly:392},
+  mobile:{d:'M222,588 H180',lx:201,ly:588}},
+ {id:'report',type:'發訊息 · sbcli / MCP',name:'DONE + 結果路徑',
+  desktop:{d:'M432,346 C500,298 562,238 602,180',lx:548,ly:248},
+  mobile:{d:'M252,549 C212,524 198,478 198,408 C198,348 226,318 258,312',lx:198,ly:478}},
+ {id:'notify',type:'經 Room 回報協調者',name:'DONE + 結果路徑 · to: 協調者',
+  desktop:{d:'M560,172 V200 Q560,215 545,215 H392 Q372,196 352,215 H180 Q165,215 165,200 V176',lx:260,ly:215},
+  mobile:{d:'M275,231 V203 Q275,188 260,188 H125 Q110,188 110,173 V149',lx:180,ly:188}},
+ {id:'verify',type:'讀文件',name:'result.md',
+  desktop:{d:'M118,182 V338',lx:134,ly:260,a:'start'},
+  mobile:{d:'M16,108 C2,108 2,588 16,588',lx:12,ly:348,a:'start'}},
+ {id:'wait',type:'sbcli',name:'poll 待機',
+  desktop:{d:'M848,82 C848,42 912,42 912,74',lx:880,ly:50},
+  mobile:{d:'M70,229 C70,198 122,198 122,221',lx:96,ly:194}},
+ {id:'patrol',type:'排程',name:'每 60 秒巡檢',
+  desktop:{d:'M848,438 C848,478 912,478 912,446',lx:880,ly:492},
+  mobile:{d:'M70,467 C70,498 122,498 122,475',lx:96,ly:514}}
+];
+var MAP_ANNOS=[
+ {id:'dm',text:'to ≠ 我 → 跳過，不喚醒 ✕',desktop:[755,474,212],mobile:[196,486,196]},
+ {id:'idle',text:'無新訊息 → 不喚醒任何 Agent',desktop:[490,520,248],mobile:[200,684,228]}
+];
+function buildMap(elId,key){
+  var L=MAP_LAYOUTS[key];
+  var s='<svg class="map-svg" viewBox="'+L.vb+'" role="img" aria-label="Room 協作全貌圖：協調者、任務文件、Room 頻道、內層 Poller、外層 Watcher、PTY 容器、執行者 Agent 與結果文件之間的連線">';
+  s+='<defs>'
+    +'<marker id="arrowDim-'+key+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3b8"></path></marker>'
+    +'<marker id="arrowOn-'+key+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"></path></marker>'
+    +'</defs>';
+  MAP_EDGES.forEach(function(e){
+    var g=e[key];
+    s+='<g class="edge" data-edge="'+e.id+'" data-map="'+key+'"'+(e.both?' data-both="1"':'')+'>'
+      +'<path d="'+g.d+'" marker-end="url(#arrowDim-'+key+')"'+(e.both?' marker-start="url(#arrowDim-'+key+')"':'')+'></path>'
+      +'</g>';
+  });
+  MAP_NODE_ORDER.forEach(function(id){
+    var n=MAP_NODES[id],p=L.pos[id],x=p[0]-L.w/2,y=p[1]-L.h/2;
+    s+='<g class="gnode type-'+n.type+'" data-node="'+id+'">'
+      +'<rect x="'+x+'" y="'+y+'" width="'+L.w+'" height="'+L.h+'" rx="16"></rect>'
+      +'<text class="ntag" x="'+p[0]+'" y="'+(p[1]-L.h/2+20)+'">'+n.tag+'</text>'
+      +'<text class="nt" x="'+p[0]+'" y="'+(p[1]+4)+'">'+n.t+'</text>'
+      +'<text class="ns" x="'+p[0]+'" y="'+(p[1]+L.h/2-12)+'">'+n.s+'</text>'
+      +'<g class="badge"><circle cx="'+(x+L.w-4)+'" cy="'+(y+4)+'" r="13"></circle>'
+      +'<text class="badge-num" x="'+(x+L.w-4)+'" y="'+(y+9)+'"></text></g>'
+      +'</g>';
+  });
+  MAP_EDGES.forEach(function(e){
+    var g=e[key];
+    var anchor=g.a?(' style="text-anchor:'+g.a+'"'):'';
+    s+='<g class="edge" data-edge="'+e.id+'" data-map="'+key+'">'
+      +'<text class="etype" x="'+g.lx+'" y="'+(g.ly-8)+'"'+anchor+'>'+e.type+'</text>'
+      +'<text class="ename" x="'+g.lx+'" y="'+(g.ly+18)+'"'+anchor+'>'+e.name+'</text>'
+      +'</g>';
+  });
+  MAP_ANNOS.forEach(function(a){
+    var p=a[key];
+    s+='<g class="anno" data-anno="'+a.id+'"><rect x="'+(p[0]-p[2]/2)+'" y="'+(p[1]-17)+'" width="'+p[2]+'" height="34" rx="17"></rect>'
+      +'<text x="'+p[0]+'" y="'+(p[1]+5)+'">'+a.text+'</text></g>';
+  });
+  s+='</svg>';
+  document.getElementById(elId).innerHTML=s;
+}
+buildMap('mapDesktop','desktop');
+buildMap('mapMobile','mobile');
+
+var SCEN={
+ dispatch:{nodes:['coord','task','room'],edges:['write','send'],
+  arrow:'協調者 ── 寫文件 ──▶ 任務文件 ── 發訊息 ──▶ Room',
+  steps:[
+   ['協調者先寫文件，不先喊人','建立一個專屬任務目錄，寫好 task.md：背景、要做的事、驗收方式，一次講清楚。'],
+   ['目錄命名帶齊四個資訊','時間、發起人、收件人、任務簡稱——依時間排序，幾乎不會撞名。'],
+   ['最後才在 Room 發一則短訊息','內容只有兩樣：to（給誰）與檔案路徑。頻道保持乾淨，細節留在文件。']],
+  title:'解說 · 情境 1：派工的順序是「先文件，後訊息」',
+  body:'圖上亮起兩條邊：協調者經「寫文件」產生任務文件，再經「發訊息（sbcli / MCP）」把 to + 檔案路徑送進 Room。文件先就緒，訊息只是「去看文件」的通知——執行者醒來的第一秒，就有完整的任務可以讀，不需要來回追問。'},
+ wake:{nodes:['room','inner','outer','pty','agent','task'],edges:['poll','inbox','check','cli','read'],
+  arrow:'Room ──▶ 內層收件 ──▶ 外層確認 ──▶ PTY 執行 CLI ──▶ 新工作階段讀文件',
+  steps:[
+   ['內層 Poller 立刻收到','sbcli 長輪詢讓訊息一進 Room 就落地到收件匣，並推進已讀水位線。'],
+   ['外層 Watcher 下一輪確認','巡檢時比對 to 欄位，是自己負責的 Agent 才觸發喚醒（最多等約 60 秒）。'],
+   ['在 PTY 容器直接跑 CLI','例如 hana 跑 codex exec --approve-for-me …、vera 跑 agy --dangerously-skip-permissions -p …，非互動模式 + 自動授權，開一個全新的工作階段（完整指令見 TAB ②）。'],
+   ['新工作階段讀文件開工','執行者經「讀文件」從 task.md 取得全部上下文，開始執行——不需要任何人與它對話。']],
+  title:'解說 · 情境 2：喚醒 = 開一個新工作階段處理一份文件',
+  body:'這是整套機制的核心。喚醒不是「把話塞進一個正在跑的對話」，而是「用指令列開一個新的執行者，把文件交給它」。簡單、即時，而且不依賴任何聊天平台的轉接。'},
+ report:{nodes:['agent','result','room','coord'],edges:['result','report','notify','verify'],
+  arrow:'新工作階段 ── 寫文件 ──▶ 結果文件 ── 經 Room 回報 ──▶ 協調者 ── 讀文件 ──▶ 結果文件',
+  steps:[
+   ['新工作階段把成果寫回同一目錄','result.md 與 task.md 放在一起：做了什麼、結果如何、產出在哪，一目了然。'],
+   ['執行者經 Room 發一則短訊息','用 sbcli / MCP 送出「DONE + 結果路徑」，收件人寫明 to: 協調者——只給結論與位置，不貼長文。'],
+   ['Room 把回報送到協調者','協調者是收到 Room 的通知之後，才知道任務已完成、結果文件在哪裡。'],
+   ['協調者讀 result.md 驗收','依通知裡的路徑去讀結果文件，確認品質與完整性後，決定下一件任務派給誰，開啟下一輪（回到情境 1）。']],
+  title:'解說 · 情境 3：先經 Room 通知，協調者才去讀結果',
+  body:'圖上亮起四條邊，順序不能跳：執行者先寫好 result.md，再經 Room 把「DONE + 結果路徑」回報給協調者；協調者收到通知後，才沿「讀文件」那條線去讀 result.md 驗收。一位做完、回報、才換下一位，責任鏈清楚，任何一輪出問題，都能立刻定位是哪一份文件、哪一位執行者。'},
+ dm:{nodes:['room','inner','outer'],edges:['poll','inbox'],
+  arrow:'Room ──▶ 內層收件 ──▶ 外層比對 to ──▶ 符合才喚醒／不符合跳過',
+  steps:[
+   ['訊息公開存在，但只有收件人會動','Room 裡所有人都看得到訊息流，但每個 Watcher 只認自己的名字。'],
+   ['不是給我的 → 跳過','外層 Watcher 比對 to 欄位，不符就直接忽略：不喚醒、不消耗任何資源（圖上 CLI 那條邊不會亮）。'],
+   ['是給我的 → 才喚醒','過濾邏輯只有一行判斷，這也是訊息格式要極簡的原因。']],
+  title:'解說 · 情境 4：點名制讓「私訊」自然成立',
+  body:'不需要真的私訊管道：公開頻道 + 收件人過濾，就能達到「只叫醒該醒的人」。其他成員頂多知道「有件事在進行」，不會誤觸、不會搶做。'},
+ idle:{nodes:['inner','outer'],edges:['wait','inbox','patrol'],
+  arrow:'內層 Poller 長輪詢待機 ──▶ 外層 Watcher 巡檢 ──▶ 無新訊息，不喚醒任何人',
+  steps:[
+   ['內層持續掛著，但幾乎不耗資源','長輪詢是「等伺服器有消息才回應」，沒有訊息時就是安靜等待。'],
+   ['外層巡檢：沒有給我的訊息','掃一眼收件匣、確認內層還活著，沒有新任務就直接結束這一輪。'],
+   ['AI 本人完全不醒來','沒有任何一位 Agent 被喚醒，不消耗對話額度——這正是分內外兩層的意義。']],
+  title:'解說 · 情境 5：安靜，是一種設計',
+  body:'大多數時間，系統裡什麼事都沒有。一套好的協作機制，必須在「沒事時夠便宜」，才敢讓它全天候開著待命。內外兩層的分工，就是為了讓待機成本趨近於零。'}
+};
+function renderScen(key){
+  var s=SCEN[key];
+  document.querySelectorAll('.gnode').forEach(function(el){
+    var idx=s.nodes.indexOf(el.dataset.node);
+    el.classList.toggle('on',idx>=0);
+    el.classList.toggle('dim',idx<0);
+    el.querySelector('.badge-num').textContent=idx>=0?(idx+1):'';
+  });
+  document.querySelectorAll('.edge').forEach(function(el){
+    var on=s.edges.indexOf(el.dataset.edge)>=0;
+    el.classList.toggle('on',on);
+    el.classList.toggle('dim',!on);
+    var marker='url(#arrow'+(on?'On':'Dim')+'-'+el.dataset.map+')';
+    var path=el.querySelector('path');
+    if(path){
+      path.setAttribute('marker-end',marker);
+      if(el.dataset.both)path.setAttribute('marker-start',marker);
+    }
+  });
+  document.querySelectorAll('.anno').forEach(function(el){
+    el.classList.toggle('show',el.dataset.anno===key);
+  });
+  document.getElementById('flowArrow').textContent=s.arrow;
+  var sh='';
+  s.steps.forEach(function(st,i){sh+='<li><span class="n">'+(i+1)+'</span><div><b>'+st[0]+'</b><span>'+st[1]+'</span></div></li>';});
+  document.getElementById('flowSteps').innerHTML=sh;
+  document.getElementById('explainTitle').textContent=s.title;
+  document.getElementById('explainBody').textContent=s.body;
+}
+document.querySelectorAll('.scen-btn').forEach(function(b){b.addEventListener('click',function(){
+  document.querySelectorAll('.scen-btn').forEach(function(x){x.setAttribute('aria-pressed','false')});
+  b.setAttribute('aria-pressed','true'); renderScen(b.dataset.scen);
+});});
+renderScen('dispatch');
+</script>
+</body>
+</html>
