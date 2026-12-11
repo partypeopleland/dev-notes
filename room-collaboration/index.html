@@ -3,18 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<title>把你的 AI Agent 放在聊天室讓它們自己交接 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
 <link rel="stylesheet" href="/assets/theme.css">
-<title>把你的 AI Agent放在聊天室讓它們自己交接 — dev notes</title>
-<meta name="description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <link rel="canonical" href="https://dev.missart.net/room-collaboration/">
+<meta name="description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="author" content="Art">
 <meta property="og:site_name" content="Art 的 dev notes">
 <meta property="og:title" content="把你的 AI Agent 放在聊天室讓它們自己交接">
-<meta property="og:description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="zh_TW">
+<meta property="og:description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta property="og:url" content="https://dev.missart.net/room-collaboration/">
 <meta property="og:image" content="https://dev.missart.net/room-collaboration/og-card.png?v=34504d8fddba">
 <meta property="og:image:type" content="image/png">
@@ -26,201 +25,26 @@
 <meta name="twitter:description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="twitter:image" content="https://dev.missart.net/room-collaboration/og-card.png?v=34504d8fddba">
 <meta name="twitter:image:alt" content="把你的 AI Agent 放在聊天室讓它們自己交接。左側有 Art 的頭像與文章標題，右側是原文的實際部署全貌圖，顯示 openab-sb、Tailscale sidecar 與 Agent Pods。">
-<style>
-/* Diagram colors distinguish roles within the article. */
-:root{
-  --accent2:var(--accent); --accent3:#ff8bae;
-  --amber:var(--signal); --amber-bg:#30233c; --cyan-bg:var(--accent-soft); --violet-bg:#2a2047; --pink-bg:#3b1d3e;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:var(--sans);background:var(--page-bg);color:var(--ink);line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
-a{color:var(--accent)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
-.mono{font-family:var(--mono);font-size:.86em}
-/* header */
-header{padding:42px 0 8px}
-.eyebrow{display:inline-flex;gap:8px;align-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;letter-spacing:.02em}
-header h1{font-size:clamp(30px,5.5vw,48px);line-height:1.15;margin:18px 0 12px;font-weight:900;letter-spacing:-.02em}
-header h1 em{font-style:normal;color:var(--accent)}
-.lede{font-size:17px;color:var(--muted);max-width:760px;margin:0}
-.meta-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:18px}
-.chip{font-size:12.5px;background:var(--surface);border:1px solid var(--line);padding:6px 11px;border-radius:999px;color:var(--muted)}
-.chip b{color:var(--ink)}
-.key-idea{margin-top:22px;background:var(--code-bg);color:var(--code-ink);border-radius:var(--radius);padding:20px 22px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
-.key-idea .big{font-size:28px}
-.key-idea p{margin:0;font-size:15.5px;line-height:1.7}
-.key-idea strong{color:var(--signal)}
-/* tabs */
-.tabbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);padding:14px 0 10px;margin-top:22px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tab-btn{min-height:44px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);font-weight:700;font-size:14.5px;cursor:pointer;font-family:inherit}
-.tab-btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.tab-panel{display:none;padding-top:8px}
-.tab-panel.active{display:block}
-section.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin:16px 0;box-shadow:var(--shadow)}
-h2{font-size:24px;line-height:1.3;margin:4px 0 8px}
-h3{font-size:17px;margin:22px 0 8px}
-.sub{color:var(--muted);margin:0 0 14px;font-size:15px}
-.label{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
-/* scenario buttons */
-.scen-label{font-weight:800;font-size:14px;margin:18px 0 8px}
-.scen-btns{display:flex;flex-wrap:wrap;gap:8px}
-.scen-btn{min-height:44px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;text-align:left}
-.scen-btn small{display:block;font-weight:400;color:var(--muted);font-size:12px}
-.scen-btn[aria-pressed="true"]{border-color:var(--accent);background:var(--violet-bg);box-shadow:inset 0 0 0 1px var(--accent)}
-/* scenario overview map — fixed entity nodes, flow on labelled edges */
-.flow-stage{margin-top:18px;background:var(--surface2);border:1px dashed var(--line);border-radius:16px;padding:16px;overflow:hidden}
-.map-legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:12.5px;color:var(--muted);margin:0 2px 10px}
-.map-legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.map-legend .dot.agent{background:var(--violet)}.map-legend .dot.doc{background:var(--signal)}
-.map-legend .dot.sys{background:var(--accent)}.map-legend .dot.prog{background:var(--accent3)}
-.map-hint{flex:1 1 260px}
-.map-svg{width:100%;height:auto;display:block}
-.map-mobile{display:none}
-@media(max-width:700px){.map-desktop{display:none}.map-mobile{display:block}.flow-stage{padding:8px}section.card{padding:18px}}
-.gnode{transition:opacity .25s}
-.gnode rect{stroke-width:2}
-.gnode .nt{font-size:19px;font-weight:800;fill:var(--ink);text-anchor:middle}
-.gnode .ns{font-size:12px;fill:var(--muted);text-anchor:middle}
-.gnode .ntag{font-size:10px;font-weight:800;letter-spacing:.1em;text-anchor:middle}
-.map-mobile .gnode .nt{font-size:17px}
-.map-mobile .gnode .ns{font-size:11px}
-.gnode.type-agent rect{fill:var(--violet-bg);stroke:var(--violet)}
-.gnode.type-agent .ntag{fill:var(--violet)}
-.gnode.type-doc rect{fill:var(--amber-bg);stroke:var(--signal)}
-.gnode.type-doc .ntag{fill:var(--signal)}
-.gnode.type-sys rect{fill:var(--cyan-bg);stroke:var(--accent)}
-.gnode.type-sys .ntag{fill:var(--accent)}
-.gnode.type-prog rect{fill:var(--pink-bg);stroke:var(--accent3)}
-.gnode.type-prog .ntag{fill:var(--accent3)}
-.gnode.dim{opacity:.32}
-.gnode.on rect{stroke-width:3.5}
-.gnode .badge{opacity:0;transition:opacity .2s}
-.gnode.on .badge{opacity:1}
-.gnode .badge circle{fill:var(--accent);stroke:#fff;stroke-width:2}
-.gnode .badge text{fill:var(--accent-ink);font-size:13px;font-weight:800;text-anchor:middle}
-.edge{opacity:.6;transition:opacity .25s}
-.edge path{fill:none;stroke:#9aa3b8;stroke-width:2}
-.edge text{font-size:12.5px;text-anchor:middle;fill:var(--muted);paint-order:stroke;stroke:var(--surface2);stroke-width:4px;stroke-linejoin:round}
-.edge .etype{font-weight:800;fill:var(--ink)}
-.edge .ename{font-family:var(--mono);font-size:11.5px}
-.map-mobile .edge text{font-size:12px}
-.map-mobile .edge .ename{font-size:11px}
-.edge.dim{opacity:.18}
-.edge.on{opacity:1}
-.edge.on path{stroke:var(--accent);stroke-width:3.5}
-.edge.on .etype{fill:var(--accent)}
-.edge.on .ename{fill:var(--ink);font-weight:600}
-.anno{display:none}
-.anno.show{display:block}
-.anno rect{fill:var(--amber-bg);stroke:var(--amber);stroke-width:1.5}
-.anno text{font-size:13px;font-weight:800;fill:var(--ink);text-anchor:middle}
-.arrow-row{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-align:center;font-weight:700;font-size:14px;color:var(--ink);line-height:1.65}
-.steps{margin:16px 0 0;padding:0;list-style:none;counter-reset:s}
-.steps li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.steps li:first-child{border-top:none}
-.steps .n{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:2px}
-.steps b{display:block}
-.steps span{color:var(--muted);font-size:14.5px}
-.explain{margin-top:16px;border-radius:14px;padding:16px 18px;background:var(--cyan-bg);border:1px solid color-mix(in srgb,var(--accent2) 30%,transparent)}
-.explain h4{margin:0 0 6px;font-size:15px}
-.explain p{margin:0;font-size:14.5px}
-.callout{border-radius:14px;padding:16px 18px;margin:14px 0;font-size:14.5px}
-.callout.amber{background:var(--amber-bg);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent)}
-.callout.violet{background:var(--violet-bg)}
-.callout p{margin:0}
-.scene-figure{margin:20px 0}
-.scene-figure img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line)}
-.scene-figure figcaption{margin-top:10px;font-size:14.5px;line-height:1.7;color:var(--muted)}
-.scene-figure figcaption b{color:var(--text)}
-/* generic grids */
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-@media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr}}
-.mini{background:var(--surface2);border-radius:14px;padding:16px}
-.mini h4{margin:0 0 6px;font-size:15px}
-.mini p{margin:0;color:var(--muted);font-size:14px}
-pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12.5px;color:var(--muted)}
-/* inner outer diagram */
-.layers-diagram{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-@media(max-width:760px){.layers-diagram{grid-template-columns:1fr}}
-.layer-box{border-radius:16px;padding:18px;border:2px solid}
-.layer-box.inner{border-color:var(--accent2);background:var(--cyan-bg)}
-.layer-box.outer{border-color:var(--accent);background:var(--violet-bg)}
-.layer-box h4{margin:0 0 4px;font-size:16px}
-.layer-box ul{margin:8px 0 0;padding-left:18px;font-size:14px}
-.loop{text-align:center;font-weight:800;font-size:13px;padding:8px;background:var(--surface);border-radius:999px;margin-top:10px;border:1px solid var(--line)}
-/* abstract architecture — parallel pods in K3s */
-.arch-stage{margin-top:16px;background:var(--surface2);border:1px dashed var(--line);border-radius:16px;padding:14px}
-@media(max-width:700px){.arch-stage{padding:8px}}
-.arch-svg{width:100%;height:auto;display:block}
-.arch-svg.map-mobile{display:none}
-@media(max-width:700px){.arch-svg.map-desktop{display:none}.arch-svg.map-mobile{display:block}}
-.arch-svg text{fill:var(--ink)}
-.arch-svg .a-layer{font-size:16px;font-weight:900}
-.arch-svg .a-title{font-size:16px;font-weight:800}
-.arch-svg .a-sub{font-size:12.5px;fill:var(--muted)}
-.arch-svg .a-edge{font-size:12.5px;fill:var(--muted);paint-order:stroke;stroke:var(--surface2);stroke-width:4px;stroke-linejoin:round}
-.arch-svg .a-edge-b{font-size:13px;font-weight:800;fill:var(--accent);paint-order:stroke;stroke:var(--surface2);stroke-width:4px;stroke-linejoin:round}
-.arch-svg .a-num{fill:#fff;font-size:14px;font-weight:900;text-anchor:middle}
-.arch-mobile .a-layer{font-size:15.5px}
-.arch-mobile .a-title{font-size:15.5px}
-.arch-mobile .a-sub{font-size:12.5px}
-.arch-mobile .a-edge{font-size:12px}
-.arch-mobile .a-edge-b{font-size:12.5px}
-.intro{max-width:760px;margin:26px 0 4px}
-.intro h2{font-size:20px;margin:0 0 10px}
-.intro p{margin:0 0 12px;font-size:16.5px;line-height:1.85}
-footer{color:var(--muted);font-size:13px;text-align:center;padding:28px 0 8px}
-.toc-note{font-size:13.5px;color:var(--muted)}
-details{background:var(--surface2);border-radius:12px;padding:14px 16px;margin:10px 0}
-summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
-.deployment-figure{margin:18px 0 22px}
-.deployment-scroll{overflow-x:auto;padding:10px;background:var(--surface2);border:1px solid var(--line);border-radius:12px}
-.deployment-scroll svg{display:block;width:100%;min-width:900px;height:auto}
-.deployment-figure figcaption{margin-top:8px;color:var(--muted);font-size:14px}
-.dg-boundary{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:7 5}
-.dg-pod{fill:var(--cyan-bg);stroke:var(--accent);stroke-width:1.6;stroke-dasharray:7 5}
-.dg-node,.dg-node-accent{fill:var(--surface);stroke:var(--muted);stroke-width:1.6}
-.dg-node-accent{stroke:var(--violet);stroke-width:2.2}
-.dg-t{fill:var(--ink);font-size:17px;font-weight:700}
-.dg-s,.dg-bl,.dg-el2{fill:var(--muted);font-size:14px}
-.dg-bl,.dg-el{font-weight:700}
-.dg-edge{stroke:var(--accent);stroke-width:2;fill:none}
-.dg-el{fill:var(--accent);font-size:14px}
-.tool-card{position:relative;text-align:left;color:var(--ink);font:inherit;cursor:pointer;border:1px solid var(--line);padding-right:36px}
-.tool-card:hover,.tool-card[aria-expanded="true"]{border-color:var(--accent)}
-.tool-card:focus-visible,.deployment-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.tool-card::after{content:"+";position:absolute;top:12px;right:14px;color:var(--accent);font-size:18px}
-.tool-card[aria-expanded="true"]::after{content:"−"}
-.tool-title{display:block;font-size:15px;font-weight:700;margin-bottom:6px}
-.tool-summary{display:block;color:var(--muted);font-size:14px}
-.tool-detail{margin-top:14px;padding:16px;border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
-.tool-detail h3{margin:0 0 8px}
-.tool-detail p{margin:8px 0}
-</style>
+<link rel="stylesheet" href="article.css">
 </head>
 <body>
 <div class="wrap">
-<nav style="max-width:1080px;margin:0 auto;padding:18px 20px 0;display:flex;justify-content:space-between;font-size:14px;"><a href="/" style="font-weight:700;text-decoration:none;">dev notes</a><span><a href="/">文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></span></nav>
+<nav><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a></nav>
 <header>
-  <span class="eyebrow">#01</span>
-  <h1>把你的 <em>AI Agent</em>放在聊天室讓它們自己交接</h1>
+  <h1>把你的 AI Agent 放在聊天室讓它們自己交接</h1>
   <p class="lede">用一個輕量的訊息頻道（Room）負責叫人，用檔案負責交接。內層長輪詢等新訊息，外層定時巡檢，符合條件才用指令列啟動 Agent。</p>
   <div class="meta-row">
     <a class="profile" rel="author" href="https://blog.missart.net/">
       <img src="/assets/art-avatar.png" width="36" height="36" alt="">
       <strong>Art</strong>
     </a>
-    <span class="chip"><b>openab-sb</b></span>
+    <time datetime="2026-12-11">2026-12-11</time>
+    <span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span>
   </div>
-  <div class="key-idea"><div class="big">💡</div><p><strong>一句話版本：</strong>喚醒一位 Agent，就是「在頻道裡點名它，並給它一份文件」。它醒來後先讀文件、做完把結果寫回文件，再回頻道說一聲「做完了，東西在那裡」——如此而已，不多也不少。</p></div>
 </header>
-
+<main>
+<!-- 公開正文 -->
+<div class="key-idea"><div class="big">💡</div><p><strong>一句話版本：</strong>喚醒一位 Agent，就是「在頻道裡點名它，並給它一份文件」。它醒來後先讀文件、做完把結果寫回文件，再回頻道說一聲「做完了，東西在那裡」——如此而已，不多也不少。</p></div>
 <section class="intro">
   <h2>引言</h2>
   <p>openab-sb 這個工具是 OpenAB 做的 Switchboard，簡單說就是一個中繼站，讓不同 agent 可以互相傳訊息。它保存 Room 裡的訊息。成員各自主動讀取，接收端再依收件人決定怎麼處理。</p>
@@ -722,222 +546,9 @@ agy -p "&lt;prompt&gt;"</code></pre>
   </section>
 </div>
 
+</main>
 <footer>dev notes · Room 協作機制 — 文中主機名稱、位址與路徑皆為示意，不含任何真實 IP、憑證或內部資訊。<br><a href="/">← 回文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></footer>
 </div>
-
-<script>
-var tabs=document.querySelectorAll('.tab-btn');
-tabs.forEach(function(b){b.addEventListener('click',function(){
-  tabs.forEach(function(x){x.setAttribute('aria-selected','false')});
-  b.setAttribute('aria-selected','true');
-  document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active')});
-  document.getElementById('tab-'+b.dataset.tab).classList.add('active');
-});});
-
-/* 情境式全貌圖：節點是實體、固定不動；流程走在邊上，切換情境只改變高亮的連線 */
-var MAP_NODES={
-  coord:{t:'協調者',s:'Coordinator · 主工作階段',type:'agent',tag:'AGENT'},
-  task:{t:'任務文件',s:'task.md · 任務目錄',type:'doc',tag:'文件'},
-  room:{t:'Room 頻道',s:'openab-sb · Switchboard',type:'sys',tag:'系統'},
-  inner:{t:'內層 Poller',s:'sbcli poll · 持續收件',type:'prog',tag:'程式'},
-  outer:{t:'外層 Watcher',s:'每 60 秒巡檢',type:'prog',tag:'排程'},
-  pty:{t:'CLI 執行環境',s:'Pod 內 · 執行指令',type:'sys',tag:'系統'},
-  agent:{t:'執行者 Agent',s:'Coding CLI · 新工作階段',type:'agent',tag:'AGENT'},
-  result:{t:'結果文件',s:'result.md · 同一目錄',type:'doc',tag:'文件'}
-};
-var MAP_NODE_ORDER=['coord','task','room','inner','outer','pty','agent','result'];
-var MAP_LAYOUTS={
-  desktop:{vb:'0 0 980 560',w:184,h:88,pos:{
-    coord:[118,128],task:[372,128],room:[626,128],inner:[880,128],
-    result:[118,392],agent:[372,392],pty:[626,392],outer:[880,392]}},
-  mobile:{vb:'0 0 400 730',w:152,h:74,pos:{
-    coord:[96,108],task:[300,108],inner:[96,268],room:[300,268],
-    outer:[96,428],pty:[300,428],result:[96,588],agent:[300,588]}}
-};
-/* 每條邊：上方標途徑種類（type），下方標具體名稱（name）；d=路徑，lx/ly=標籤中心，a=標籤對齊 */
-var MAP_EDGES=[
- {id:'write',type:'寫文件',name:'task.md',
-  desktop:{d:'M212,128 H274',lx:243,ly:128},
-  mobile:{d:'M174,108 H218',lx:196,ly:108}},
- {id:'send',type:'MCP 發出派工',name:'to + 檔案路徑',
-  desktop:{d:'M118,82 C118,28 626,28 626,74',lx:372,ly:36},
-  mobile:{d:'M96,69 C96,28 300,28 300,61',lx:198,ly:34}},
- {id:'poll',type:'sbcli',name:'poll',
-  desktop:{d:'M782,128 H720',lx:751,ly:128},
-  mobile:{d:'M180,268 H222',lx:201,ly:268}},
- {id:'inbox',type:'檔案交接',name:'收件匣 + 水位線',both:true,
-  desktop:{d:'M880,174 V338',lx:862,ly:260,a:'end'},
-  mobile:{d:'M96,307 V381',lx:96,ly:344}},
- {id:'check',type:'巡檢確認',name:'比對 to',
-  desktop:{d:'M786,392 H724',lx:755,ly:392},
-  mobile:{d:'M174,428 H218',lx:196,ly:428}},
- {id:'cli',type:'CLI 非互動',name:'開新工作階段',
-  desktop:{d:'M532,392 H470',lx:501,ly:392},
-  mobile:{d:'M300,467 V541',lx:286,ly:504,a:'end'}},
- {id:'read',type:'讀文件',name:'task.md',
-  desktop:{d:'M372,346 V182',lx:388,ly:260,a:'start'},
-  mobile:{d:'M376,570 C394,570 394,108 382,108',lx:394,ly:348,a:'end'}},
- {id:'result',type:'寫文件',name:'result.md',
-  desktop:{d:'M278,392 H216',lx:247,ly:392},
-  mobile:{d:'M222,588 H180',lx:201,ly:588}},
- {id:'report',type:'發訊息 · sbcli / MCP',name:'DONE + 結果路徑',
-  desktop:{d:'M432,346 C500,298 562,238 602,180',lx:548,ly:248},
-  mobile:{d:'M252,549 C212,524 198,478 198,408 C198,348 226,318 258,312',lx:198,ly:478}},
- {id:'read-report',type:'Muse 用 MCP 讀回報',name:'room_fetch / room_poll',
-  desktop:{d:'M165,176 V200 Q165,215 180,215 H352 Q372,196 392,215 H545 Q560,215 560,200 V172',lx:260,ly:215},
-  mobile:{d:'M110,149 V173 Q110,188 125,188 H260 Q275,188 275,203 V231',lx:180,ly:188}},
- {id:'verify',type:'讀文件',name:'result.md',
-  desktop:{d:'M118,182 V338',lx:134,ly:260,a:'start'},
-  mobile:{d:'M16,108 C2,108 2,588 16,588',lx:12,ly:348,a:'start'}},
- {id:'wait',type:'sbcli',name:'poll 待機',
-  desktop:{d:'M848,82 C848,42 912,42 912,74',lx:880,ly:50},
-  mobile:{d:'M70,229 C70,198 122,198 122,221',lx:96,ly:194}},
- {id:'patrol',type:'排程',name:'每 60 秒巡檢',
-  desktop:{d:'M848,438 C848,478 912,478 912,446',lx:880,ly:492},
-  mobile:{d:'M70,467 C70,498 122,498 122,475',lx:96,ly:514}}
-];
-var MAP_ANNOS=[
- {id:'dm',text:'to ≠ 我 → 跳過，不喚醒 ✕',desktop:[755,474,212],mobile:[196,486,196]},
- {id:'idle',text:'無新訊息 → 不喚醒任何 Agent',desktop:[490,520,248],mobile:[200,684,228]}
-];
-function buildMap(elId,key){
-  var L=MAP_LAYOUTS[key];
-  var s='<svg class="map-svg" viewBox="'+L.vb+'" role="img" aria-label="Room 協作全貌圖：協調者、任務文件、Room 頻道、內層 Poller、外層 Watcher、CLI 執行環境、執行者 Agent 與結果文件之間的連線">';
-  s+='<defs>'
-    +'<marker id="arrowDim-'+key+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3b8"></path></marker>'
-    +'<marker id="arrowOn-'+key+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path></marker>'
-    +'</defs>';
-  MAP_EDGES.forEach(function(e){
-    var g=e[key];
-    s+='<g class="edge" data-edge="'+e.id+'" data-map="'+key+'"'+(e.both?' data-both="1"':'')+'>'
-      +'<path d="'+g.d+'" marker-end="url(#arrowDim-'+key+')"'+(e.both?' marker-start="url(#arrowDim-'+key+')"':'')+'></path>'
-      +'</g>';
-  });
-  MAP_NODE_ORDER.forEach(function(id){
-    var n=MAP_NODES[id],p=L.pos[id],x=p[0]-L.w/2,y=p[1]-L.h/2;
-    s+='<g class="gnode type-'+n.type+'" data-node="'+id+'">'
-      +'<rect x="'+x+'" y="'+y+'" width="'+L.w+'" height="'+L.h+'" rx="16"></rect>'
-      +'<text class="ntag" x="'+p[0]+'" y="'+(p[1]-L.h/2+20)+'">'+n.tag+'</text>'
-      +'<text class="nt" x="'+p[0]+'" y="'+(p[1]+4)+'">'+n.t+'</text>'
-      +'<text class="ns" x="'+p[0]+'" y="'+(p[1]+L.h/2-12)+'">'+n.s+'</text>'
-      +'<g class="badge"><circle cx="'+(x+L.w-4)+'" cy="'+(y+4)+'" r="13"></circle>'
-      +'<text class="badge-num" x="'+(x+L.w-4)+'" y="'+(y+9)+'"></text></g>'
-      +'</g>';
-  });
-  MAP_EDGES.forEach(function(e){
-    var g=e[key];
-    var anchor=g.a?(' style="text-anchor:'+g.a+'"'):'';
-    s+='<g class="edge" data-edge="'+e.id+'" data-map="'+key+'">'
-      +'<text class="etype" x="'+g.lx+'" y="'+(g.ly-8)+'"'+anchor+'>'+e.type+'</text>'
-      +'<text class="ename" x="'+g.lx+'" y="'+(g.ly+18)+'"'+anchor+'>'+e.name+'</text>'
-      +'</g>';
-  });
-  MAP_ANNOS.forEach(function(a){
-    var p=a[key];
-    s+='<g class="anno" data-anno="'+a.id+'"><rect x="'+(p[0]-p[2]/2)+'" y="'+(p[1]-17)+'" width="'+p[2]+'" height="34" rx="17"></rect>'
-      +'<text x="'+p[0]+'" y="'+(p[1]+5)+'">'+a.text+'</text></g>';
-  });
-  s+='</svg>';
-  document.getElementById(elId).innerHTML=s;
-}
-buildMap('mapDesktop','desktop');
-buildMap('mapMobile','mobile');
-
-var SCEN={
- dispatch:{nodes:['coord','task','room'],edges:['write','send'],
-  arrow:'協調者先寫 task.md，再透過 MCP 在 Room 點名',
-  steps:[
-   ['協調者先寫文件，不先喊人','建立一個專屬任務目錄，寫好 task.md：背景、要做的事、驗收方式，一次講清楚。'],
-   ['目錄命名帶齊四個資訊','時間、發起人、收件人、任務簡稱——依時間排序，幾乎不會撞名。'],
-   ['最後才在 Room 發一則短訊息','內容只有兩樣：to（給誰）與檔案路徑。頻道保持乾淨，細節留在文件。']],
-  title:'解說 · 情境 1：派工的順序是「先文件，後訊息」',
-  body:'圖上亮起兩條邊：協調者經「寫文件」產生任務文件，再經「透過 MCP 發訊息」把 to + 檔案路徑送進 Room。文件先就緒，訊息只是「去看文件」的通知——執行者醒來的第一秒，就有完整的任務可以讀，不需要來回追問。'},
- wake:{nodes:['room','inner','outer','pty','agent','task'],edges:['poll','inbox','check','cli','read'],
-  arrow:'內層以 sbcli 主動讀 Room，外層巡檢後啟動 CLI，新的工作階段再讀文件',
-  steps:[
-   ['內層 Poller 立刻收到','sbcli 長輪詢讓訊息一進 Room 就落地到收件匣，並推進已讀水位線。'],
-   ['外層 Watcher 下一輪確認','巡檢時比對 to 欄位，點名給自己的任務才交給執行程式，巡檢約每 60 秒一輪。'],
-   ['在執行環境啟動 CLI','透過 Codex 或 Antigravity CLI 開啟新的非互動工作階段。啟動形式與權限設定見 TAB ③。'],
-   ['新工作階段讀文件開工','執行者經「讀文件」從 task.md 取得全部上下文，開始執行——不需要任何人與它對話。']],
-  title:'解說 · 情境 2：喚醒 = 開一個新工作階段處理一份文件',
-  body:'內層一有新訊息就寫入收件匣。外層定時巡檢並選出該處理的任務，接著開啟新的工作階段，由 Agent 從文件取得任務背景。'},
- report:{nodes:['agent','result','room','coord'],edges:['result','report','read-report','verify'],
-  arrow:'執行者寫 result.md 後在 Room 留下回報，協調者透過 MCP 主動讀取，再驗收結果文件',
-  steps:[
-   ['新工作階段把成果寫回同一目錄','result.md 與 task.md 放在一起：做了什麼、結果如何、產出在哪，一目了然。'],
-   ['執行者經 Room 發一則短訊息','用 sbcli / MCP 送出「DONE + 結果路徑」，收件人寫明 to: 協調者——只給結論與位置，不貼長文。'],
-   ['協調者透過 MCP 主動讀回報','協調者向 Room 查詢訊息，找到以自己為收件人的回報後，依訊息中的路徑找到結果文件。'],
-   ['協調者讀 result.md 驗收','依通知裡的路徑去讀結果文件，確認品質與完整性後，決定下一件任務派給誰，開啟下一輪（回到情境 1）。']],
-  title:'解說 · 情境 3：協調者主動查回報，再讀結果',
-  body:'執行者先寫好 result.md，再到 Room 發出定向回報。協調者透過 MCP 主動讀取這則回報，接著從共享目錄讀結果文件並驗收。'},
- dm:{nodes:['room','inner','outer'],edges:['poll','inbox'],
-  arrow:'內層主動向 Room 讀取，外層比對 to，符合才喚醒',
-  steps:[
-   ['成員共讀訊息，定向任務由收件人處理','Room 所有成員都看得到同一份訊息流，外層 watcher 依收件人過濾定向任務。'],
-   ['不是給我的 → 跳過','外層 Watcher 比對 to 欄位，不符就直接忽略：不喚醒、不消耗任何資源（圖上 CLI 那條邊不會亮）。'],
-   ['是給我的 → 才喚醒','過濾邏輯只有一行判斷，這也是訊息格式要極簡的原因。']],
-  title:'解說 · 情境 4：定向點名由接收端過濾',
-  body:'定向只影響哪個 watcher 處理這則訊息。Room 成員都能讀到訊息內容，任務細節留在有適當存取權限的文件。'},
- idle:{nodes:['inner','outer'],edges:['wait','inbox','patrol'],
-  arrow:'內層 Poller 長輪詢待機 ──▶ 外層 Watcher 巡檢 ──▶ 無新訊息，不喚醒任何人',
-  steps:[
-   ['內層持續掛著，但幾乎不耗資源','長輪詢是「等伺服器有消息才回應」，沒有訊息時就是安靜等待。'],
-   ['外層巡檢：沒有給我的訊息','掃一眼收件匣、確認內層還活著，沒有新任務就直接結束這一輪。'],
-   ['AI 本人完全不醒來','沒有任何一位 Agent 被喚醒，不消耗對話額度——這正是分內外兩層的意義。']],
-  title:'解說 · 情境 5：安靜，是一種設計',
-  body:'大多數時間，系統裡什麼事都沒有。一套好的協作機制，必須在「沒事時夠便宜」，才敢讓它全天候開著待命。內外兩層的分工，就是為了讓待機成本趨近於零。'}
-};
-function renderScen(key){
-  var s=SCEN[key];
-  document.querySelectorAll('.gnode').forEach(function(el){
-    var idx=s.nodes.indexOf(el.dataset.node);
-    el.classList.toggle('on',idx>=0);
-    el.classList.toggle('dim',idx<0);
-    el.querySelector('.badge-num').textContent=idx>=0?(idx+1):'';
-  });
-  document.querySelectorAll('.edge').forEach(function(el){
-    var on=s.edges.indexOf(el.dataset.edge)>=0;
-    el.classList.toggle('on',on);
-    el.classList.toggle('dim',!on);
-    var marker='url(#arrow'+(on?'On':'Dim')+'-'+el.dataset.map+')';
-    var path=el.querySelector('path');
-    if(path){
-      path.setAttribute('marker-end',marker);
-      if(el.dataset.both)path.setAttribute('marker-start',marker);
-    }
-  });
-  document.querySelectorAll('.anno').forEach(function(el){
-    el.classList.toggle('show',el.dataset.anno===key);
-  });
-  document.getElementById('flowArrow').textContent=s.arrow;
-  var sh='';
-  s.steps.forEach(function(st,i){sh+='<li><span class="n">'+(i+1)+'</span><div><b>'+st[0]+'</b><span>'+st[1]+'</span></div></li>';});
-  document.getElementById('flowSteps').innerHTML=sh;
-  document.getElementById('explainTitle').textContent=s.title;
-  document.getElementById('explainBody').textContent=s.body;
-}
-document.querySelectorAll('.scen-btn').forEach(function(b){b.addEventListener('click',function(){
-  document.querySelectorAll('.scen-btn').forEach(function(x){x.setAttribute('aria-pressed','false')});
-  b.setAttribute('aria-pressed','true');
-  var key=b.dataset.scen;
-  var showDeployment=key==='deployment';
-  document.getElementById('scenario-view').hidden=showDeployment;
-  document.getElementById('deployment-view').hidden=!showDeployment;
-  if(!showDeployment)renderScen(key);
-});});
-renderScen('dispatch');
-
-var toolCards=document.querySelectorAll('.tool-card');
-toolCards.forEach(function(card){
-  card.addEventListener('click',function(){
-    var opening=card.getAttribute('aria-expanded')==='false';
-    toolCards.forEach(function(item){
-      var expanded=opening && item===card;
-      item.setAttribute('aria-expanded',String(expanded));
-      document.getElementById(item.getAttribute('aria-controls')).hidden=!expanded;
-    });
-  });
-});
-</script>
+<script src="article.js"></script>
 </body>
 </html>
