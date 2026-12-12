@@ -90,3 +90,145 @@ footer {
   border-top: 1px solid var(--line);
   font-size: .875rem;
 }
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 1.5rem 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs[hidden] { display: none; }
+
+.tabs button,
+.question label {
+  padding: .45rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tabs button { min-height: 44px; }
+
+.tabs button[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.tabs button:focus-visible,
+.tab-panel:focus-visible,
+.question label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.panorama,
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 1rem 0;
+}
+
+.lane,
+.card,
+.step,
+#verdict:not(:empty) {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.lane {
+  border-top: 3px solid var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.lane-intel { border-top-color: var(--violet); }
+.lane-command { border-top-color: var(--signal); }
+.lane h3 { margin: 0 0 .65rem; font-size: 1rem; }
+
+.node {
+  padding: .5rem;
+  border-radius: 10px;
+  background: var(--surface2);
+  text-align: center;
+}
+
+.arrow {
+  margin: .35rem 0;
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+
+.note, .node small { color: var(--muted); }
+.note { margin-top: .6rem; font-size: .875rem; }
+.card p { margin: .35rem 0 0; }
+
+.pipeline {
+  display: grid;
+  gap: 8px;
+  margin: 1rem 0;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  column-gap: .65rem;
+}
+
+.step span {
+  width: 1.6rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-align: center;
+}
+
+.step p { grid-column: 2; margin: 0; }
+.step.diff { border-color: var(--signal); }
+
+.question {
+  min-inline-size: 0;
+  margin: 1rem 0;
+  padding: .65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.question legend { padding: 0 .35rem; font-weight: 700; }
+
+.question label {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  margin: .25rem;
+}
+
+.question input { accent-color: var(--accent); }
+
+.question label:has(:checked),
+#verdict:not(:empty) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 700px) {
+  .panorama,
+  .cards { grid-template-columns: minmax(0, 1fr); }
+
+  th, td { padding: 6px; }
+}
