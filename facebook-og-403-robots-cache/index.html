@@ -27,10 +27,12 @@
 <meta name="twitter:image:alt" content="robots.txt 明明寫對了，Facebook 還是說你擋住它：Facebook OG 403 排查與隔離測試紀錄">
 <link rel="stylesheet" href="/assets/theme.css">
 <link rel="stylesheet" href="article.css?v=8d8923d0">
+<link rel="alternate" type="text/markdown" href="https://dev.missart.net/facebook-og-403-robots-cache.md">
+<script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/facebook-og-403-robots-cache/" + location.hash);</script>
 </head>
 <body>
 <div class="wrap">
-<nav><a href="https://dev.missart.net/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a></nav>
+<nav><a href="https://dev.missart.net/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a> · <a href="/ai/facebook-og-403-robots-cache/">AI版</a></nav>
 <header>
   <h1>robots.txt 明明寫對了，Facebook 還是說你擋住它</h1>
   <p class="lede">幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。</p>
