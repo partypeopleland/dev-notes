@@ -1,0 +1,11 @@
+{
+  "name": "dev-notes",
+  "private": true,
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:live": "BASE_URL=${BASE_URL:-https://dev.missart.net} playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1"
+  }
+}

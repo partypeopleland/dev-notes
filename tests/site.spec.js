@@ -1,0 +1,305 @@
+const { randomUUID } = require('node:crypto');
+const { test, expect } = require('@playwright/test');
+
+const cardSelector = '#articles article';
+const titleWords = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
+const searchable = (value) => value.trim().toLowerCase();
+const searchBox = (page) => page.getByRole('searchbox', { name: '搜尋' });
+const mainNav = (page) => page.getByRole('navigation', { name: '主要導覽' });
+
+async function openPage(page, path) {
+  const response = await page.goto(path);
+  expect(response?.status(), path).toBe(200);
+}
+
+async function openHome(page) {
+  await openPage(page, '/');
+  const cards = await page.locator(cardSelector).evaluateAll((elements) => elements.map((card) => ({
+    id: card.id,
+    title: card.querySelector('h3').textContent.trim(),
+    description: card.querySelector('.description').textContent.trim(),
+    tags: [...card.querySelectorAll('button[data-tag]')].map((button) => button.dataset.tag),
+    series: card.dataset.series,
+  })));
+  expect(cards.length, 'homepage cards').toBeGreaterThan(0);
+  return cards;
+}
+
+function matchesQuery(card, query) {
+  return searchable([card.title, card.description, ...card.tags].join(' ')).includes(searchable(query));
+}
+
+function keywords(cards) {
+  return [...new Set(cards.flatMap(({ title, tags }) => [
+    ...Array.from(titleWords.segment(title)).filter((word) => word.isWordLike).map((word) => word.segment),
+    ...tags,
+  ]))];
+}
+
+async function expectCards(page, expected) {
+  const visible = page.locator(`${cardSelector}:visible`);
+  await expect(visible).toHaveCount(expected.length);
+  expect(await visible.evaluateAll((cards) => cards.map((card) => card.id)))
+    .toEqual(expected.map((card) => card.id));
+}
+
+async function filterButton(page, kind, value) {
+  const buttons = page.locator(`#${kind === 'tag' ? 'tags' : 'series'} button[data-${kind}]`);
+  const values = await buttons.evaluateAll((elements, key) => elements.map((button) => button.dataset[key]), kind);
+  const index = values.indexOf(value);
+  expect(index, `${kind} filter for ${value}`).toBeGreaterThanOrEqual(0);
+  return buttons.nth(index);
+}
+
+async function expectLoaded(image) {
+  await expect(image).toBeVisible();
+  await expect.poll(() => image.evaluate((element) => element.naturalWidth)).toBeGreaterThan(0);
+}
+
+async function getOK(request, path) {
+  const response = await request.get(path);
+  expect(response.status(), path).toBe(200);
+  return response;
+}
+
+async function articlesFromIndex(request) {
+  const response = await getOK(request, '/llms.txt');
+  const markdown = await response.text();
+  const articles = [...markdown.matchAll(/^\s*-\s+\[([^\]\n]+)\]\(([^\s)]+\.md)\)/gm)].map(([, title, link]) => {
+    const markdownPath = new URL(link, response.url()).pathname;
+    const slug = markdownPath.slice(1, -3);
+    return { title, markdownPath, path: `/${slug}/`, aiPath: `/ai/${slug}/` };
+  });
+  expect(articles.length, 'article Markdown links in /llms.txt').toBeGreaterThan(0);
+  return articles;
+}
+
+async function forEachArticle(request, check) {
+  for (const article of await articlesFromIndex(request)) {
+    await test.step(article.path, () => check(article));
+  }
+}
+
+test.describe('Homepage interactions', () => {
+  test('search keyword shows exactly the matching cards', async ({ page }) => {
+    const cards = await openHome(page);
+    const queries = keywords(cards);
+    const query = queries.find((word) => cards.some((card) => !matchesQuery(card, word))) ?? queries[0];
+    await searchBox(page).fill(query);
+    await expectCards(page, cards.filter((card) => matchesQuery(card, query)));
+  });
+
+  test('clear search restores all cards', async ({ page }) => {
+    const cards = await openHome(page);
+    await searchBox(page).fill(randomUUID());
+    await expectCards(page, []);
+    await page.getByRole('button', { name: '清除篩選' }).click();
+    await expect(searchBox(page)).toBeEmpty();
+    await expectCards(page, cards);
+  });
+
+  test('unmatched search shows the empty state and its sticker', async ({ page }) => {
+    await openHome(page);
+    await searchBox(page).fill(randomUUID());
+    await expectCards(page, []);
+    const empty = page.locator('#empty');
+    await expect(empty.getByText('找不到符合的文章')).toBeVisible();
+    await expectLoaded(empty.getByRole('img'));
+  });
+
+  test('tag filter shows matching cards and toggles off', async ({ page }) => {
+    const cards = await openHome(page);
+    const tags = [...new Set(cards.flatMap((card) => card.tags))];
+    const tag = tags.find((value) => cards.some((card) => !card.tags.includes(value))) ?? tags[0];
+    const button = await filterButton(page, 'tag', tag);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expectCards(page, cards.filter((card) => card.tags.includes(tag)));
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expectCards(page, cards);
+  });
+
+  test('series filter shows matching cards and toggles off', async ({ page }) => {
+    const cards = await openHome(page);
+    const series = (cards.find((card) => card.series && cards.some((other) => other.series !== card.series))
+      ?? cards.find((card) => card.series))?.series;
+    const button = await filterButton(page, 'series', series);
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expectCards(page, cards.filter((card) => card.series === series));
+    await button.click();
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+    await expectCards(page, cards);
+  });
+
+  test('search and tag filter show their intersection', async ({ page }) => {
+    const cards = await openHome(page);
+    const tags = [...new Set(cards.flatMap((card) => card.tags))];
+    const queries = keywords(cards);
+    const candidates = tags.flatMap((tag) => queries.map((query) => {
+      const searched = cards.filter((card) => matchesQuery(card, query));
+      const tagged = cards.filter((card) => card.tags.includes(tag));
+      const intersection = searched.filter((card) => tagged.includes(card));
+      const score = Number(searched.length > intersection.length) + Number(tagged.length > intersection.length);
+      return { tag, query, intersection, score };
+    }));
+    const choice = candidates.filter(({ intersection }) => intersection.length > 0)
+      .sort((left, right) => right.score - left.score)[0];
+    expect(choice, 'search and tag with a shared card').toBeDefined();
+
+    await searchBox(page).fill(choice.query);
+    await (await filterButton(page, 'tag', choice.tag)).click();
+    await expectCards(page, choice.intersection);
+  });
+});
+
+test.describe('Navigation', () => {
+  test('co-creation journal links to listed articles or the homepage', async ({ page, request }) => {
+    const articles = await articlesFromIndex(request);
+    const allowedPaths = ['/', ...articles.map((article) => article.path)];
+    await openPage(page, '/');
+    const journal = page.locator('section').filter({
+      has: page.getByRole('heading', { name: '共創日誌', exact: true }),
+    });
+    const links = await journal.getByRole('link').evaluateAll((anchors) => anchors.map((anchor) => anchor.href));
+    expect(links.length, 'co-creation journal links').toBeGreaterThan(0);
+    for (const href of links) {
+      const url = new URL(href);
+      expect(url.origin, href).toBe(new URL(page.url()).origin);
+      expect(allowedPaths, href).toContain(url.pathname);
+      await getOK(request, href);
+    }
+  });
+
+  test('first navigation link shows the art avatar and points to the blog', async ({ page }) => {
+    await openPage(page, '/');
+    const firstLink = mainNav(page).getByRole('link').first();
+    await expect(firstLink).toHaveAccessibleName(/art\s*的辦公桌/i);
+    await expect(firstLink).toHaveAttribute('href', 'https://blog.missart.net/');
+    await expectLoaded(firstLink.locator('img'));
+  });
+
+  test('main navigation includes the team entry', async ({ page }) => {
+    await openPage(page, '/');
+    await expect(mainNav(page).getByRole('link', { name: '團隊', exact: true })).toBeVisible();
+  });
+
+  test('main navigation links to the AI index', async ({ page }) => {
+    await openPage(page, '/');
+    await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveAttribute('href', '/ai/');
+  });
+
+  test('all quest card links return HTTP 200', async ({ page, request }) => {
+    await openPage(page, '/');
+    const cards = page.locator(cardSelector);
+    expect(await cards.count()).toBeGreaterThan(0);
+    for (const card of await cards.all()) {
+      const links = await card.getByRole('link').evaluateAll((anchors) => anchors.map((anchor) => anchor.href));
+      expect(links.length, 'links in quest card').toBeGreaterThan(0);
+      for (const href of new Set(links)) {
+        await getOK(request, href);
+      }
+    }
+  });
+});
+
+test.describe('AI views', () => {
+  test('llms.txt returns HTTP 200 and lists articles', async ({ request }) => {
+    await articlesFromIndex(request);
+  });
+
+  test('each article Markdown returns HTTP 200 and contains its title', async ({ request }) => {
+    await forEachArticle(request, async ({ title, markdownPath }) => {
+      const response = await getOK(request, markdownPath);
+      expect(await response.text()).toContain(title);
+    });
+  });
+
+  test('each AI article returns HTTP 200 and displays its title', async ({ page, request }) => {
+    await forEachArticle(request, async ({ title, aiPath }) => {
+      await openPage(page, aiPath);
+      await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
+    });
+  });
+
+  test('view=ai opens the AI version of the homepage and every article', async ({ page, request }) => {
+    await openPage(page, '/?view=ai');
+    await expect(page).toHaveURL('/ai/');
+    await forEachArticle(request, async ({ path, aiPath, title }) => {
+      await openPage(page, `${path}?view=ai`);
+      await expect(page).toHaveURL(aiPath);
+      await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
+    });
+  });
+});
+
+test.describe('Articles', () => {
+  test('each article tab shows its panel and hides the other panels', async ({ page, request }) => {
+    await forEachArticle(request, async ({ path }) => {
+      await openPage(page, path);
+      const tabs = page.getByRole('tab', { includeHidden: true });
+      if (await page.locator('[data-tabs], button[data-tab]').count()) {
+        await expect(page.getByRole('tablist')).toBeVisible();
+        expect(await tabs.count(), `tab controls on ${path}`).toBeGreaterThan(0);
+      }
+      if (await tabs.count() === 0) {
+        console.log(`No tabs on ${path}`);
+        return;
+      }
+      const panels = page.getByRole('tabpanel', { includeHidden: true });
+      await expect(panels).toHaveCount(await tabs.count());
+      for (const tab of await tabs.all()) {
+        const panelId = await tab.getAttribute('aria-controls') ?? `tab-${await tab.getAttribute('data-tab')}`;
+        const panel = page.locator(`[id=${JSON.stringify(panelId)}]`).and(panels);
+        await expect(panel).toBeAttached();
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
+        await expect(panel).toBeVisible();
+        await expect(page.getByRole('tabpanel')).toHaveCount(1);
+        await expect(page.getByRole('tab', { selected: true })).toHaveCount(1);
+      }
+    });
+  });
+
+  test('each article exposes its Open Graph title, description, and raw image URL', async ({ page, request }) => {
+    await forEachArticle(request, async ({ path, title }) => {
+      await openPage(page, path);
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title);
+      await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /\S/);
+      const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+      expect(new URL(image).hostname).toBe('raw.githubusercontent.com');
+    });
+  });
+});
+
+test.describe('Layout and images', () => {
+  for (const [name, width, height] of [['desktop', 1280, 800], ['mobile', 390, 844]]) {
+    test.describe(`${name} ${width}px`, () => {
+      test.use({ viewport: { width, height }, isMobile: name === 'mobile' });
+
+      test('has no horizontal overflow on the homepage or an article', async ({ page, request }) => {
+        const [article] = await articlesFromIndex(request);
+        for (const path of ['/', article.path]) {
+          await openPage(page, path);
+          const layout = await page.evaluate(async () => {
+            await document.fonts.ready;
+            return {
+              viewport: document.documentElement.clientWidth,
+              content: document.documentElement.scrollWidth,
+            };
+          });
+          expect(layout.viewport, path).toBe(width);
+          expect(layout.content, path).toBeLessThanOrEqual(width);
+        }
+      });
+    });
+  }
+
+  test('the homepage mascot and quest sticker load', async ({ page }) => {
+    await openPage(page, '/');
+    const portrait = page.locator('.quest-portrait');
+    await expectLoaded(portrait.getByRole('img', { name: /aris/i }));
+    await expectLoaded(portrait.locator('img.sticker'));
+  });
+});
