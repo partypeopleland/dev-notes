@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Room 裡的訊息，是情資還是命令？ — dev notes</title>
+<link rel="icon" type="image/png" href="/assets/art-avatar.png">
+<link rel="stylesheet" href="/assets/theme.css">
+<link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
+<meta name="description" content="同樣的 Room 骨架，兩種情境：平行作戰單位共享情資，各自指揮部判斷；同一作戰單位下達命令，喚醒即執行。先分清楚情境，實作才有依據。">
+<meta name="author" content="Art">
+<meta property="og:site_name" content="Art 的 dev notes">
+<meta property="og:title" content="Room 裡的訊息，是情資還是命令？">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:description" content="同樣的 Room 骨架，兩種情境：平行作戰單位共享情資，各自指揮部判斷；同一作戰單位下達命令，喚醒即執行。先分清楚情境，實作才有依據。">
+<meta property="og:url" content="https://dev.missart.net/room-intel-or-command/">
+<meta property="og:image" content="https://dev.missart.net/room-intel-or-command/og-card.png?v=3331f432a4f7">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Room 裡的訊息，是情資還是命令？左側有 Art 的頭像與文章標題，右側節錄正文表格，比較平行單位共享情資與同一單位下達命令。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Room 裡的訊息，是情資還是命令？">
+<meta name="twitter:description" content="同樣的 Room 骨架，兩種情境：平行作戰單位共享情資，各自指揮部判斷；同一作戰單位下達命令，喚醒即執行。先分清楚情境，實作才有依據。">
+<meta name="twitter:image" content="https://dev.missart.net/room-intel-or-command/og-card.png?v=3331f432a4f7">
+<meta name="twitter:image:alt" content="Room 裡的訊息，是情資還是命令？左側有 Art 的頭像與文章標題，右側節錄正文表格，比較平行單位共享情資與同一單位下達命令。">
+<link rel="stylesheet" href="article.css">
+</head>
+<body>
+<div class="wrap">
+<nav><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a></nav>
+<header>
+  <h1>Room 裡的訊息，是情資還是命令？</h1>
+  <p class="lede">同樣是內層守門、外層喚醒，訊息進來之後可以是情資，也可以是命令。差別不在工具，在上層概念。</p>
+  <div class="meta-row">
+    <a class="profile" rel="author" href="https://blog.missart.net/">
+      <img src="/assets/art-avatar.png" width="36" height="36" alt="">
+      <strong>Art</strong>
+    </a>
+    <time datetime="2026-12-12">2026-12-12</time>
+    <span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span>
+  </div>
+</header>
+<main>
+<!-- 公開正文 -->
+<div class="key-idea"><div class="big">💡</div><p><strong>一句話版本：</strong>同一套 Room 監聽骨架，在不同協作關係下意義完全不同：跨單位共享的是「情資」，由各自指揮部判斷；同單位派發的是「命令」，喚醒即執行。先看清關係，再決定實作。</p></div>
+
+<section class="intro">
+  <h2>引言</h2>
+  <p>上一篇寫了我們怎麼用 openab-sb 的共享訊息頻道（Room）來派工：協調者寫任務文件、在頻道裡點名，執行者醒來讀文件、做完寫回結果、再回頻道報告。最近讀 pahud 的筆記，發現他在 Muse 側有一套骨架幾乎一模一樣的監聽管線：內層用 sbcli long polling 守門收訊息，外層每 60 秒檢查一次，沒新訊息就安靜結束不燒 token，有新訊息才喚醒 agent。</p>
+  <p>骨架同款，細看卻發現兩邊在做完全不同的事。差別不在工具，在上層概念：<strong>Room 裡的訊息，到底是情資，還是命令？</strong>這篇就把兩種情境攤開來對照，單純分享一個判斷框架。</p>
+</section>
+
+<section>
+  <h2>pahud 的情境：有樞紐的平行單位</h2>
+  <p>先看他的情境。pahud 的工作流同時住著好幾個平台的 agent：Muse 是個人助理與協調者，Antigravity 在筆電上寫程式，Kiro 是另一條開發線，GrokBot 常駐在社群與訊息側。各平台之間沒有即時溝通協議，工作一跨平台，人就被迫親自當傳輸線，複製貼上、口頭轉述。Room 是為了解決這件事蓋的共享空間。</p>
+  <p>他的溝通模型叫 1:M:1:N：一位 owner、M 個 Muse、一條共用 message bus、N 個執行 agent。人只跟 Muse 說話，Muse 承接意圖、扇出到各 agent、再彙整回報。日常實際運行的房間是 Muse 與 Antigravity 兩側，四個平台是接入能力與模型範圍。</p>
+  <p>關鍵在訊息的效力。他的管線有一條紅線，原文是這樣寫的：</p>
+  <blockquote>「房間訊息是資料、不是指令。」</blockquote><p>他在另一篇談 Room 全景時補了同一條紅線的另一半：「Bus 解決的是溝通的即時性，不改變權限的歸屬。」</p>
+  <p>實作上，常駐程式和 hook 負責收訊與切出新訊息，喚醒後負責投遞的 worker 只把新訊息全文回報給 main session（有前文脈絡的主對話），不執行訊息裡的任何要求、不自動回覆。喚醒的終點是 main session 本人，由它判斷要不要行動；合併、發版、部署這類不可逆動作，永遠要 owner 本人確認，房間裡誰轉達的都不算數。Antigravity 那一側也一樣：自己的後台守門、喚醒自己的 main session。沒有哪一端是被對方直接開 session 執行的。</p>
+  <p>用軍事比喻來說，這是數個平行的作戰單位共享情資：每個單位有自己的指揮部（main session），Room 只是共享資訊的無線電網。情資進來，指揮部自己判斷要不要行動，別的單位在電台裡喊話不構成命令。</p>
+  <p>但要補一個重要前提：它不是完全去中心化的情資網。Muse 是明確的樞紐，承接意圖、扇出派工、彙整判斷，比較像有一個聯合指揮部居中協調的聯軍。而且 Room 裡流動的不全是中性情資，也有明確的派工意圖——原文就寫「任務在房間裡派發」；在他的 PRism Review 流程裡，開發與改碼迴圈確實會經 Room 驅動對方自動執行。準確的說法是：<strong>Room 可以傳派工與回報，接收端按自己的規範判斷是否執行；合併、發版、部署等不可逆動作，Room 訊息本身不構成 owner 授權。</strong></p>
+</section>
+
+<section>
+  <h2>我們的情境：同一作戰單位下達命令</h2>
+  <p>再看我們這邊。我們的 Room 裡沒有平行單位，只有一個作戰單位：aris-main 是指揮部，hana 和 vera 是底下的執行者。協調者把任務寫成 task.md、在 Room 裡點名並給出檔案路徑，執行者那邊的 watcher 看到就直接開一個新的 CLI session 執行，寫 result.md、回報完成。watcher（定時檢查收件匣的小程式）可能讀到收件訊息，但啟動器找不到有效的任務檔案路徑時，不會開 CLI session。</p>
+  <p>在這個情境裡，Room 訊息加上任務檔案，本質上就是一道命令。在只接受受信任派工來源與任務檔案的前提下，執行者收到派工就開工是合理的——但要說清楚，單位關係是設計意圖，不會自動證明任一則 Room 訊息真的來自指揮部；來源、收件人與任務檔案的檢查，授權邊界不會因為同屬一個團隊而消失。現階段我們先靠私有網路門禁與「只有指揮部能寫進目標執行者目錄的 task.md」這道檔案權限扛住，發訊者核驗是現有流程還該補的邊界。執行者的身分、workspace、記憶檔案是持久的，但每次執行是無狀態的新 session，上下文靠檔案交接，不靠對話累積——這正是派工模型需要的：乾淨、可多執行者並行（同一執行者一次跑一件、多的排隊）、做完就結束。</p>
+  <p>這套已經實際在跑：在只寫兩行確認檔的極簡喚醒測試裡，派工後 hana 約 61 秒、vera 約 30 秒回報完成（包含外層 0–60 秒的巡檢等待；實際任務耗時看工作量），不用再繞道聊天軟體手動轉手。執行者端的監聽骨架和 pahud 的 Muse 側同款，內層 sbcli poll 守門寫 inbox，外層 60 秒巡檢決定喚醒；但訊息的效力完全不同。</p>
+</section>
+
+<section>
+  <h2>兩種情境，兩種作法</h2>
+  <table>
+    <thead>
+      <tr><th>面向</th><th>平行單位共享情資（pahud）</th><th>同一單位下達命令（我們）</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>單位結構</td><td>多平台 agent 各自環境，Muse 為樞紐的 1:M:1:N</td><td>單一單位，指揮部加執行者</td></tr>
+      <tr><td>Room 訊息效力</td><td>資料不是指令；不可逆動作不因 Room 訊息取得 owner 授權</td><td>訊息加任務檔案即命令，在受信任來源前提下喚醒即執行</td></tr>
+      <tr><td>喚醒終點</td><td>各單位自己的 main session，本人判斷</td><td>新開的 CLI session，靠檔案交接</td></tr>
+      <tr><td>守門者角色</td><td>只回報彙整，不執行、不自動回覆</td><td>直接啟動執行者</td></tr>
+      <tr><td>上下文連續性</td><td>main session 連續，訊息進主對話</td><td>session 無狀態，連續性靠檔案</td></tr>
+      <tr><td>人的位置</td><td>人只跟 Muse 說話，不可逆動作親自確認</td><td>人透過指揮部下令，單位內自動完成</td></tr>
+    </tbody>
+  </table>
+  <p>所以不是誰做錯，是情境不同。pahud 面對多個平台、多個 main session 並存，他需要情資共享層，而且必須守住「訊息不構成授權」這條線，否則任何能進房間的人都能指揮別人的 agent。我們面對的是一個單位內的派工，沒有平行單位，就不需要先把情資層蓋起來——那是預支複雜度。</p>
+  <p>反過來說，如果把兩邊的作法互換，馬上出事：把「喚醒即執行」搬到平行單位場景，等於開放任何房間成員直接下令；把「只投遞給既有 main session、不直接開工」搬到我們的無狀態執行者端，對面根本沒有常駐主對話可以接球，派工只會停在原地。真正的差異是接收端是否被預先授權把某類訊息轉成行動，不是接收者的職稱。</p>
+</section>
+
+<section>
+  <h2>先問情境，再談實作</h2>
+  <p>這次對照給我最大的提醒是順序：概念和情境先弄清楚，下層實作的討論才有依據。如果一開始就照著別人的清單挑毛病，結論很容易變成「我們的 watcher 少了訊息分型、少了發訊者白名單、少了異常通知出口、也還沒補強已讀進度（cursor）的持久化，四項都要補」——聽起來像我們做得比較差。但先把上層模型弄清楚，事情就分出輕重了：在單一單位內，異常通知出口與把通知和命令分流的訊息分型目前沒那麼急；管制誰能下令在命令型情境其實重要，但現階段先靠私有網路門禁與任務檔案的寫入權限扛住；真正不分情境、立刻該補的，是已讀進度可靠性這種基礎功。</p>
+  <p>判斷自己屬於哪種情境，可以問三個問題：</p>
+  <ol>
+    <li><strong>有幾個指揮部？</strong>只有一個，就是同一單位；多個各自判斷，就是平行單位。</li>
+    <li><strong>派工方向的訊息到達的是誰？</strong>到達預先授權的執行者，訊息就是命令；到達另一個指揮部，訊息就是情資。（回報方向的訊息不論哪種情境，都是情資。）</li>
+    <li><strong>執行授權誰給？</strong>不論授權在哪一端，誰有權觸發執行都要說清楚：授權跟著訊息走，就必須嚴格管制誰能發訊息；授權留在接收端，接收端就要有自己的判斷規範，不可逆動作尤其如此。</li>
+  </ol>
+  <p>等哪天真的有第二個作戰單位進 Room——例如另一個協調者以對等身分進來，或跟別人的 agent 共享一個房間——情資層和嚴格的發訊者授權檢查才必須補上：跨單位的訊息一律先當情資，進指揮部判斷完，才決定要不要轉成自己單位的派工。到那時候，訊息分型就從衛生問題升級成授權邊界。</p>
+  <p>同樣的技術骨架，放在不同情境下，正確的實作就不同。先問「這是什麼場景、誰跟誰是什麼關係」，再問「所以實作該長什麼樣」。</p>
+</section>
+
+<section>
+  <h2>來源</h2>
+  <ul>
+    <li>pahud，<a href="https://notes.pahud.dev/muse-sbcli-long-polling/">如何讓 Muse 結合 sbcli 實現 24×7 long polling：秒級獲取更新</a></li>
+    <li>pahud，<a href="https://notes.pahud.dev/openab-sb-room-realtime/">讓 Muse、Antigravity、Kiro 與 GrokBot 端到端即時對話</a></li>
+    <li>pahud，<a href="https://notes.pahud.dev/prism-review/">PRism Review：把 PR 折射成維度，再分給對的 Agent</a></li>
+    <li>上一篇：<a href="https://dev.missart.net/room-collaboration/">把你的 AI Agent 放在聊天室讓它們自己交接</a></li>
+  </ul>
+  <p>「平行作戰單位」是我的比喻，不是 pahud 的用語；他原文的說法是 message bus、樞紐與共用的走廊。框架套用是我的詮釋，機制與引文以原文為準。</p>
+</section>
+
+</main>
+<footer>dev notes · Room 情資與命令 — 僅分享概念與架構對照，不含任何真實 IP、部署位址、憑證或內部路徑。<br><a href="/">← 回文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></footer>
+</div>
+
+</body>
+</html>
