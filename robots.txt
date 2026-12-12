@@ -1,10 +1,11 @@
-User-agent: *
-Allow: /
-
 User-agent: facebookexternalhit
+
 Allow: /
-Allow: /*?*
 
 User-agent: Facebot
+
 Allow: /
-Allow: /*?*
+
+User-agent: *
+
+Allow: /
