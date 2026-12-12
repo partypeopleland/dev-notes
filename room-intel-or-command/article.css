@@ -128,15 +128,16 @@ footer {
   outline-offset: 3px;
 }
 
-.panorama,
+.panorama2,
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 1rem 0;
 }
 
-.lane,
+.cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.scene,
 .card,
 .step,
 #verdict:not(:empty) {
@@ -147,15 +148,34 @@ footer {
   background: var(--surface);
 }
 
-.lane {
-  border-top: 3px solid var(--accent);
+.scene {
+  border-top: 3px solid var(--scene-color);
   overflow-wrap: anywhere;
 }
 
-.lane-intel { border-top-color: var(--violet); }
-.lane-command { border-top-color: var(--signal); }
-.lane h3 { margin: 0 0 .65rem; font-size: 1rem; }
+.scene-multi { --scene-color: var(--violet); }
+.scene-single { --scene-color: var(--accent); }
 
+.scene h3 {
+  margin: 0 0 .65rem;
+  color: var(--scene-color);
+  font-size: 1rem;
+}
+
+.centers,
+.command-flow {
+  display: grid;
+  gap: .5rem;
+}
+
+.centers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.command-flow {
+  grid-template-columns: repeat(2, minmax(0, 1fr) minmax(0, .8fr)) minmax(0, 1fr);
+  align-items: center;
+}
+
+.center,
 .node {
   padding: .5rem;
   border-radius: 10px;
@@ -163,15 +183,37 @@ footer {
   text-align: center;
 }
 
+.radio,
+.zoom,
 .arrow {
-  margin: .35rem 0;
-  color: var(--accent);
-  font-weight: 700;
   text-align: center;
+  font-weight: 700;
 }
 
-.note, .node small { color: var(--muted); }
-.note { margin-top: .6rem; font-size: .875rem; }
+.radio {
+  margin-top: .5rem;
+  padding: .4rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--violet);
+}
+
+.zoom,
+.arrow { color: var(--accent); }
+.arrow { font-size: .875rem; }
+
+.zoom::after,
+.arrow::after {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.zoom::after { content: "↓" / ""; }
+.arrow::after { content: "→" / ""; }
+
+.note, .center small, .node small { color: var(--muted); }
+.note { margin: .6rem 0 0; font-size: .875rem; }
 .card p { margin: .35rem 0 0; }
 
 .pipeline {
@@ -227,8 +269,11 @@ footer {
 }
 
 @media (max-width: 700px) {
-  .panorama,
+  .centers,
+  .command-flow,
   .cards { grid-template-columns: minmax(0, 1fr); }
+
+  .arrow::after { content: "↓" / ""; }
 
   th, td { padding: 6px; }
 }

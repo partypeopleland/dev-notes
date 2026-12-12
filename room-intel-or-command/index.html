@@ -43,10 +43,10 @@
   </div>
 </header>
 <main>
-<div class="key-idea"><div class="big">💡</div><p><strong>一句話版本：</strong>同一套 Room 監聽骨架，在不同協作關係下意義完全不同：跨單位共享的是「情資」，由各自指揮部判斷；同單位派發的是「命令」，喚醒即執行。先看清關係，再決定實作。</p></div>
+<div class="key-idea"><div class="big">💡</div><p><strong>一句話版本：</strong>同一套 Room 監聽管線可以支援兩種協作。跨單位共享情資，由各自指揮部判斷。單位內預先授權派工，執行者就能在喚醒後接手任務。</p></div>
 
 <p>我們這套 Room 監聽管線，是依照官方教學、參考 pahud 的文章所做的：內層用 sbcli long polling 守門收訊息、外層每 60 秒巡檢一次、沒新訊息就安靜結束不燒 token、有新訊息才喚醒 agent。上一篇寫的派工機制（協調者寫任務文件、在頻道裡點名，執行者醒來讀文件、做完寫回結果、再回頻道報告），就是在這套骨架上實作的。</p>
-<p>最近回頭重讀他的原文，想對照自己有沒有做偏，結果發現骨架雖然同源，幾處實作卻不知不覺長得不一樣：他的守門者只回報不執行，我的守門者直接開 session 執行；他的訊息投遞給 main session 判斷，我的訊息加上任務檔案就直接開工。起初以為是自己少做了幾項，往上想才發現，這些差異背後是上層概念不同：<strong>Room 裡的訊息，到底是情資，還是命令？</strong>這篇把兩邊的設計對照、總覽和判斷框架整理在一起，單純分享。</p>
+<p>回頭重讀 pahud 的文章時，我注意到兩套管線在喚醒後接到不同的地方。pahud 把訊息投遞給 main session 判斷，我們由 watcher 依任務檔案開啟執行 session。沿著訊息往下看，就會遇到這篇想談的問題。<strong>Room 裡的訊息，到底是情資，還是命令？</strong></p>
 
 <div class="tabs" role="tablist" aria-label="文章分頁" hidden>
   <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">全貌總覽</button>
@@ -57,32 +57,38 @@
 </div>
 
 <section class="tab-panel" id="panel-overview">
-  <h2>全貌圖：同源骨架，兩種效力</h2>
-  <div class="panorama">
-    <div class="lane lane-intel">
-      <h3>pahud：平行單位共享情資</h3>
-      <div class="node">Muse（樞紐）</div><div class="arrow">⇅ Room 訊息＝資料</div>
-      <div class="node">Antigravity / Kiro / GrokBot<br><small>各自的 main session（指揮部）</small></div>
-      <div class="note">守門者只回報 → 指揮部判斷 → 不可逆動作 owner 確認</div>
+  <h2 id="panorama-heading">全貌圖：同一套監聽管線，兩種協作情境</h2>
+  <div class="panorama2" role="group" aria-labelledby="panorama-heading">
+    <div class="scene scene-multi">
+      <h3>多作戰中心共享情資（pahud）</h3>
+      <div class="centers">
+        <div class="center">Muse 作戰中心<br><small>承接意圖、分派與彙整的樞紐</small></div>
+        <div class="center">Antigravity 作戰中心<br><small>由自己的 main session 判斷</small></div>
+        <div class="center">Kiro／GrokBot<br><small>各有作戰中心與 main session</small></div>
+      </div>
+      <div class="radio">Room 無線電網 ⇄ 各中心交換情資</div>
+      <p class="note">投遞 worker 將訊息交給各中心判斷。不可逆動作由 owner 本人確認。</p>
     </div>
-    <div class="lane lane-core">
-      <h3>共同骨架（官方教學）</h3>
-      <div class="node">sbcli long polling<br><small>內層守門，寫 inbox</small></div><div class="arrow" aria-hidden="true">↓</div>
-      <div class="node">外層 60 秒巡檢<br><small>沒新訊息安靜結束，不燒 token</small></div><div class="arrow" aria-hidden="true">↓</div>
-      <div class="node">有新訊息才喚醒</div>
-    </div>
-    <div class="lane lane-command">
-      <h3>我們：同一單位下達命令</h3>
-      <div class="node">aris-main（指揮部）<br><small>寫 task.md + Room 點名</small></div><div class="arrow">↓ 受信任的派工＋任務檔案</div>
-      <div class="node">hana / vera（執行者）<br><small>新開 CLI session 執行</small></div>
-      <div class="note">寫 result.md → Room 回報完成</div>
+
+    <div class="zoom">把視角拉近到一個作戰中心，看看我們怎麼在單位內派工</div>
+
+    <div class="scene scene-single">
+      <h3>單一作戰中心下達命令（我們）</h3>
+      <div class="command-flow">
+        <div class="node">aris-main 指揮部<br><small>寫入 <code>task.md</code></small></div>
+        <div class="arrow">Room 點名並附上任務檔案路徑</div>
+        <div class="node">hana／vera 執行者<br><small>watcher 啟動新的 CLI session</small></div>
+        <div class="arrow">寫入 <code>result.md</code> 並回 Room 報告</div>
+        <div class="node">指揮部驗收<br><small>安排下一輪派工</small></div>
+      </div>
+      <p class="note">指揮部預先授權單位內派工，讓執行者醒來就能接手。現階段以私有網路門禁和任務檔案寫入權限限制派工，發訊者核驗仍待補上。</p>
     </div>
   </div>
-  <p>骨架同源，差別在訊息的效力：左邊訊息進指揮部判斷，右邊由預先授權的執行者接手派工。不是誰做錯，是情境不同——pahud 面對多個平台、多個 main session 並存，需要情資共享層，而且必須守住「訊息不構成授權」；我們面對的是一個單位內的派工，沒有平行單位，就不需要先把情資層蓋起來，那是預支複雜度。</p>
+  <p>pahud 的 Muse 端與我們都用 sbcli long polling 收訊。兩套管線的外層都每 60 秒巡檢，有新訊息才喚醒。pahud 的工作橫跨多個平台，各單位保有自己的授權邊界，喚醒後由自己的 main session 判斷。我們的派工集中在一個單位，預先授權的執行者醒來就能接手。</p>
   <div class="cards">
-    <div class="card"><strong>延遲不用改</strong><p>兩邊喚醒都靠 60 秒巡檢，pahud 說的「秒級」是收訊速度，不是喚醒速度。我們極簡喚醒測試：hana 約 61 秒、vera 約 30 秒回報（含巡檢等待）。</p></div>
-    <div class="card"><strong>新 session 是刻意取捨</strong><p>執行者身分與記憶持久，但每次執行無狀態、靠檔案交接：乾淨、可多執行者並行（同一執行者一次一件、多的排隊）、做完就結束。</p></div>
-    <div class="card"><strong>「只回報不執行」不能全搬</strong><p>那是平行單位的紅線；搬到我們的無狀態執行者端，對面沒有常駐主對話接球，派工只會停在原地。</p></div>
+    <div class="card"><strong>收訊與喚醒的時間</strong><p>pahud 提到的「秒級」指 long polling 收訊。Muse 端與我們的喚醒都等到下一次巡檢。在我們的極簡喚醒測試中，hana 約 61 秒、vera 約 30 秒回報，包含巡檢等待。</p></div>
+    <div class="card"><strong>每次派工開新 session</strong><p>執行者保留身分與記憶，每次開工則靠檔案交接。多位執行者可並行，同一位執行者一次接一件，其餘排隊。</p></div>
+    <div class="card"><strong>回報交給誰接手</strong><p>只投遞訊息的做法適合有常駐 main session 接手的情境。我們用檔案交接，由 watcher 依任務檔案啟動新的 CLI session。</p></div>
   </div>
 </section>
 
@@ -102,17 +108,17 @@
   <h3>管線逐步對照</h3>
   <div class="pipeline">
     <div class="step"><span>1</span><strong>收訊</strong><p>兩邊相同：sbcli long polling 常駐守門，新訊息寫入 inbox。</p></div>
-    <div class="step"><span>2</span><strong>巡檢</strong><p>兩邊相同：外層每 60 秒檢查，沒新訊息安靜結束。</p></div>
+    <div class="step"><span>2</span><strong>巡檢</strong><p>Muse 端與我們都每 60 秒檢查，沒新訊息就結束本輪巡檢。</p></div>
     <div class="step diff"><span>3</span><strong>喚醒</strong><p>pahud：worker 把全文投遞給 main session。我們：watcher 直接開 CLI session 執行 task.md。</p></div>
     <div class="step diff"><span>4</span><strong>授權</strong><p>pahud：判斷與授權留在接收端。我們：預先授權，靠私有網路門禁與 task.md 寫入權限限制派工，仍需核驗發訊者與收件對象。</p></div>
     <div class="step"><span>5</span><strong>回報</strong><p>兩邊相同：結果回 Room；回報方向的訊息不論哪種情境，都是情資。</p></div>
   </div>
-  <p>把兩邊作法互換馬上出事：把「喚醒即執行」搬到平行單位，等於開放任何房間成員直接下令；把「只投遞不開工」搬到無狀態執行者，派工停在原地。真正的差異是接收端是否被預先授權把某類訊息轉成行動，不是接收者的職稱。</p>
-  <h3>回顧後分出的輕重</h3>
+  <p>跨單位協作需要由接收方判斷如何處理訊息。單位內的自動派工需要明確的預先授權和能接手的執行者。接收端拿到什麼授權，決定訊息何時能轉成行動。</p>
+  <h3>哪些改進對應哪些情境</h3>
   <ul>
-    <li><strong>立刻該補（不分情境）：</strong>已讀進度（cursor）持久化可靠性——命令遺失或重播，在派工模式傷害更大。</li>
-    <li><strong>先靠現有防線：</strong>誰能下令——私有網路門禁＋只有指揮部能寫進執行者目錄的 task.md；發訊者核驗是還該補的邊界。</li>
-    <li><strong>等有平行單位再說：</strong>跨單位的訊息分流、通知出口與獨立授權規則。</li>
+    <li><strong>兩種情境都需要可靠的已讀進度。</strong>持久保存已讀進度（cursor），可降低漏訊和重播風險。在單位內派工，漏訊或重播可能讓任務漏執行或重複執行。</li>
+    <li><strong>單位內派工優先釐清誰能下令。</strong>目前透過私有網路門禁與任務檔案的寫入權限限制派工，後續需補上發訊者與收件對象的核驗。</li>
+    <li><strong>跨單位協作需要獨立的授權規則。</strong>若有其他指揮部共用 Room，再依各單位的職責決定如何分流訊息、通知誰，以及由誰授權。</li>
   </ul>
 </section>
 
@@ -120,8 +126,8 @@
   <h2>pahud 的情境：有樞紐的平行單位</h2>
   <p>pahud 的工作流同時住著好幾個平台的 agent：Muse 是個人助理與協調者，Antigravity 在筆電上寫程式，Kiro 是另一條開發線，GrokBot 常駐在社群與訊息側。各平台之間沒有即時溝通協議，工作一跨平台，人就被迫親自當傳輸線。Room 是為了解決這件事蓋的共享空間，溝通模型叫 1:M:1:N：一位 owner、M 個 Muse、一條共用 message bus、N 個執行 agent。人只跟 Muse 說話，Muse 承接意圖、扇出、彙整。日常實際運行的房間是 Muse 與 Antigravity 兩側，四個平台是接入能力與模型範圍。</p>
   <blockquote>「房間訊息是資料、不是指令。」</blockquote>
-  <p>他在另一篇談 Room 全景時補了同一條紅線的另一半：「Bus 解決的是溝通的即時性，不改變權限的歸屬。」實作上喚醒後負責投遞的 worker 只把新訊息全文回報給 main session，不執行訊息裡的任何要求；合併、發版、部署這類不可逆動作，永遠要 owner 本人確認。用軍事比喻：數個平行的作戰單位共享情資，每個單位有自己的指揮部，Room 只是共享資訊的無線電網。</p>
-  <p>但要補一個重要前提：它不是完全去中心化的情資網，Muse 是明確的樞紐，像有聯合指揮部居中協調的聯軍。而且 Room 裡也有明確的派工意圖——原文就寫「任務在房間裡派發」；PRism Review 流程裡，開發與改碼迴圈確實會經 Room 驅動對方自動執行。準確的說法是：<strong>Room 可以傳派工與回報，接收端按自己的規範判斷是否執行；不可逆動作，Room 訊息本身不構成 owner 授權。</strong></p>
+  <p>pahud 在 Room 全景一文也寫道「Bus 解決的是溝通的即時性，不改變權限的歸屬。」他在 Muse 端的監聽教學裡說明，喚醒後的 worker 只把訊息全文投遞給 main session。合併、發版、部署這類不可逆動作由 owner 本人確認。用作戰中心的比喻來說，各單位保有自己的指揮部，透過 Room 無線電網共享情資。</p>
+  <p>Muse 在這個情境裡負責居中協調。Room 也承載派工意圖，原文寫道「任務在房間裡派發」。PRism Review 就有經 Room 觸發自動改碼的流程。<strong>Room 可以傳派工與回報，接收端按自己的規範判斷是否執行；不可逆動作，Room 訊息本身不構成 owner 授權。</strong></p>
   <h2>我們的情境：同一作戰單位下達命令</h2>
   <p>我們的 Room 裡沒有平行單位，只有一個作戰單位：aris-main 是指揮部，hana 和 vera 是底下的執行者。協調者把任務寫成 task.md、在 Room 裡點名並給出檔案路徑，執行者那邊的 watcher 看到就直接開一個新的 CLI session 執行，寫 result.md、回報完成。watcher 可能讀到收件訊息，但啟動器找不到有效的任務檔案路徑時，不會開 CLI session。</p>
   <p>在這個情境裡，Room 訊息加上任務檔案，本質上就是一道命令。但要說清楚：單位關係是設計意圖，不會自動證明任一則 Room 訊息真的來自指揮部，授權邊界不會因為同屬一個團隊而消失。現階段先靠私有網路門禁與 task.md 寫入權限扛住，發訊者核驗是還該補的邊界。</p>
@@ -129,7 +135,7 @@
 
 <section class="tab-panel" id="panel-judge">
   <h2>先問情境，再談實作</h2>
-  <p>這次回顧原文、對照出實作差異，給我最大的提醒是順序：概念和情境先弄清楚，下層實作的討論才有依據。如果只拿原文當清單逐項挑自己少做了什麼，結論很容易變成「四項都要補」，聽起來像我們做得比較差；先把上層模型弄清楚，事情就分出輕重了。</p>
+  <p>先選定一條訊息流，例如指揮部交辦任務，或兩個單位交換進度。依這條訊息流回答三題，看它適合哪種協作方式。</p>
   <form class="quiz" id="quiz">
     <fieldset class="question">
       <legend>1. 有幾個指揮部？</legend>
@@ -149,14 +155,14 @@
     <div id="verdict" role="status" aria-atomic="true"></div>
   </form>
   <p>等哪天真的有第二個作戰單位進 Room——例如另一個協調者以對等身分進來，或跟別人的 agent 共享一個房間——就需要為跨單位訊息設計獨立的授權規則。跨單位訊息先交給接收方指揮部判斷，再由接收方決定是否轉成自己單位的派工。</p>
-  <p>同樣的技術骨架，放在不同情境下，正確的實作就不同。先問「這是什麼場景、誰跟誰是什麼關係」，再問「所以實作該長什麼樣」。</p>
+  <p>情境決定授權怎麼分配，授權再決定喚醒後要把訊息交給誰。</p>
 </section>
 
 <section class="tab-panel" id="panel-sources">
   <h2>參考資料來源</h2>
   <ul>
-    <li>pahud，<a href="https://notes.pahud.dev/muse-sbcli-long-polling/">如何讓 Muse 結合 sbcli 實現 24×7 long polling：秒級獲取更新</a>（2026-12-11）——我們監聽管線的教學來源；「房間訊息是資料、不是指令」出自此篇。</li>
-    <li>pahud，<a href="https://notes.pahud.dev/openab-sb-room-realtime/">讓 Muse、Antigravity、Kiro 與 GrokBot 端到端即時對話</a>（2026-12-10）——1:M:1:N 模型與「Bus 不改變權限歸屬」出自此篇。</li>
+    <li>pahud，<a href="https://notes.pahud.dev/muse-sbcli-long-polling/">如何讓 Muse 結合 sbcli 實現 24×7 long polling：秒級獲取更新</a>（2026-12-11）——我們監聽管線的教學來源，也說明 Muse 端的 60 秒巡檢與 worker 的投遞職責。</li>
+    <li>pahud，<a href="https://notes.pahud.dev/openab-sb-room-realtime/">讓 Muse、Antigravity、Kiro 與 GrokBot 端到端即時對話</a>（2026-12-10）——1:M:1:N 模型的出處。正文關於房間訊息和 Bus 權限歸屬的兩段引文也出自此篇。</li>
     <li>pahud，<a href="https://notes.pahud.dev/prism-review/">PRism Review：把 PR 折射成維度，再分給對的 Agent</a>（2026-12-10）——Room 驅動自動改碼迴圈的實例。</li>
     <li>上一篇：<a href="https://dev.missart.net/room-collaboration/">把你的 AI Agent 放在聊天室讓它們自己交接</a>（2026-12-11）——我們的派工機制。</li>
   </ul>
