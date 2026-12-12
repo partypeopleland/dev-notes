@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>robots.txt 明明寫對了，Facebook 還是說你擋住它 — dev notes</title>
+<link rel="icon" type="image/png" href="/assets/art-avatar.png">
+
+<link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
+<meta name="description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
+<meta name="author" content="Art">
+<meta property="og:site_name" content="Art 的 dev notes">
+<meta property="og:title" content="robots.txt 明明寫對了，Facebook 還是說你擋住它">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
+<meta property="og:url" content="https://dev.missart.net/facebook-og-403-robots-cache/">
+<meta property="og:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/facebook-og-403-robots-cache/og-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="robots.txt 明明寫對了，Facebook 還是說你擋住它：Facebook OG 403 排查與隔離測試紀錄">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="robots.txt 明明寫對了，Facebook 還是說你擋住它">
+<meta name="twitter:description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/facebook-og-403-robots-cache/og-card.png">
+<meta name="twitter:image:alt" content="robots.txt 明明寫對了，Facebook 還是說你擋住它：Facebook OG 403 排查與隔離測試紀錄">
+<link rel="stylesheet" href="/assets/theme.css">
+<link rel="stylesheet" href="article.css?v=8d8923d0">
+</head>
+<body>
+<div class="wrap">
+<nav><a href="https://dev.missart.net/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a></nav>
+<header>
+  <h1>robots.txt 明明寫對了，Facebook 還是說你擋住它</h1>
+  <p class="lede">幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。</p>
+  <div class="meta-row">
+    <a class="profile" rel="author" href="https://blog.missart.net/">
+      <img src="/assets/art-avatar.png" width="36" height="36" alt="">
+      <strong>Art</strong>
+    </a>
+    <time datetime="2026-12-12">2026-12-12</time>
+    <span class="tag">Open Graph</span>
+    <span class="tag">Facebook</span>
+    <span class="tag">robots.txt</span>
+    <span class="tag">GitHub Pages</span>
+  </div>
+</header>
+<main>
+<p>這篇是 2026-12-12 一整天的除錯紀錄。本來只是幫 <code>dev.missart.net</code>（GitHub Pages 託管的純 HTML 筆記站）補好 Open Graph 預覽卡片，LINE 丟出去立刻長得漂漂亮亮，結果轉頭丟進 Facebook Sharing Debugger，畫面直接跳 <code>403</code>，理由寫著「可能是你的 <code>robots.txt</code> 擋住了 <code>facebookexternalhit</code>」。</p>
+<p>如果照著錯誤訊息一路改下去，你會跟我一樣把 <code>robots.txt</code> 改四遍、對照範本修 OG 標籤、開 Enforce HTTPS、查 DNS 跟 Pages 設定，每一次用 <code>curl</code> 帶 Facebook 爬蟲 User-Agent 去抓都回 <code>200</code>，回頭按 Scrape Again 還是 <code>403</code>。直到晚上我們做了一輪隔離測試，才把真正的卡點抓出來——問題根本不在我們站上，而是 Facebook 那邊對整個 <code>dev.missart.net</code> 子網域留著一份網域層級的 <code>robots.txt</code> 封鎖快取。</p>
+
+<div class="room-tabs" data-tabs hidden aria-label="文章頁籤">
+  <button type="button" id="tab-overview" aria-controls="panel-overview">全貌</button>
+  <button type="button" id="tab-elimination" aria-controls="panel-elimination">現象與排除</button>
+  <button type="button" id="tab-isolation" aria-controls="panel-isolation">隔離測試</button>
+  <button type="button" id="tab-workaround" aria-controls="panel-workaround">解法與現況</button>
+  <button type="button" id="tab-sources" aria-controls="panel-sources">來源與未驗證</button>
+</div>
+
+<!-- TAB 1: 全貌 -->
+<section class="room-panel" id="panel-overview">
+  <h2>三條路徑，決定 Facebook 看得到還是回 403</h2>
+  <p class="tab-q">本頁籤回答的問題：為什麼同一個網站、同一份 HTML，Facebook 直接抓就 403，換條路走卻能 206？</p>
+
+  <figure class="room-diagram panorama" data-view="all">
+    <div class="diagram-controls" data-controls hidden>
+      <div class="scenario-buttons" role="group" aria-label="選擇全貌圖的路徑情境">
+        <button type="button" data-view="all" aria-pressed="true">檢視全貌</button>
+        <button type="button" data-view="direct" aria-pressed="false">直接抓取（403）</button>
+        <button type="button" data-view="githubio" aria-pressed="false">經 github.io（206）</button>
+        <button type="button" data-view="raw" aria-pressed="false">圖片走 raw（206）</button>
+      </div>
+      <button type="button" data-zoom>全螢幕檢視</button>
+    </div>
+    <p class="panorama-hint">可左右滑動查看完整路徑。</p>
+    <div class="panorama-scroll" tabindex="0" role="region" aria-label="Facebook OG 抓取路徑全貌圖，可橫向捲動">
+<svg viewBox="0 0 960 470" role="img" aria-labelledby="panorama-title panorama-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="panorama-title">Facebook 爬蟲抓取 dev.missart.net 的三條路徑全貌</title>
+  <desc id="panorama-desc">圖中列出五個實體：Facebook 爬蟲與 Sharing Debugger、robots.txt 快取、partypeopleland.github.io、dev.missart.net、raw.githubusercontent.com。情境一直接抓取 dev.missart.net 會命中 robots.txt 快取並回傳 403；情境二改抓 partypeopleland.github.io 後經 301 轉址到 dev.missart.net 回傳 206 並讀到標題與描述；情境三將圖片指向 raw.githubusercontent.com 則直接回傳 206 與正常 1200x630 圖片。</desc>
+  <defs>
+    <marker id="ah-muted" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#8f83ad"/></marker>
+    <marker id="ah-pink" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#ff8bae"/></marker>
+    <marker id="ah-cyan" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#65eaff"/></marker>
+    <marker id="ah-signal" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#ffdf71"/></marker>
+  </defs>
+
+  <!-- 情境一：直接抓取（403） -->
+  <g data-sc="direct">
+    <polyline class="edge-pink" points="115,185 115,54 351,54" marker-end="url(#ah-pink)"/>
+    <text class="el-pink" x="130" y="42">直接抓 dev.missart.net</text>
+    <text class="el2" x="130" y="74">任何路徑（含全新 /og-test/ 與圖片）</text>
+
+    <polyline class="edge-pink" points="355,94 195,94 195,181" marker-end="url(#ah-pink)"/>
+    <text class="el-pink" x="206" y="132">回傳 403</text>
+    <text class="el2" x="206" y="150">robots.txt block</text>
+
+    <polyline class="edge-pink" points="595,70 807,70 807,185" marker-end="url(#ah-pink)"/>
+    <text class="el-pink" x="615" y="58">網域級快取攔截</text>
+    <text class="el2" x="615" y="90">實際站台對 curl 回 200</text>
+
+    <g class="node cache">
+      <rect x="355" y="32" width="240" height="76" rx="10"/>
+      <text class="t" x="475" y="64">robots.txt 快取</text>
+      <text class="s" x="475" y="88">FB 端保留的網域級封鎖狀態</text>
+    </g>
+  </g>
+
+  <!-- 情境二：經 github.io（206） -->
+  <g data-sc="githubio">
+    <polyline class="edge-solid" points="260,227 351,227" marker-end="url(#ah-cyan)"/>
+    <text class="el" x="272" y="213">抓 github.io</text>
+
+    <polyline class="edge-solid" points="595,227 681,227" marker-end="url(#ah-cyan)"/>
+    <text class="el" x="608" y="213">301 轉址</text>
+
+    <polyline class="edge-solid" points="807,265 807,308 210,308 210,273" marker-end="url(#ah-cyan)"/>
+    <text class="el" x="395" y="298">206 成功解析 og:title / og:description（更新快取預覽）</text>
+
+    <g class="node ghio">
+      <rect x="355" y="189" width="240" height="76" rx="10"/>
+      <text class="t" x="475" y="221">partypeopleland.github.io</text>
+      <text class="s" x="475" y="245">GitHub Pages 預設網域</text>
+    </g>
+  </g>
+
+  <!-- 情境三：圖片走 raw（206） -->
+  <g data-sc="raw">
+    <polyline class="edge-signal" points="135,269 135,382 351,382" marker-end="url(#ah-signal)"/>
+    <text class="el-signal" x="150" y="370">抓 og:image（raw 路徑）</text>
+
+    <polyline class="edge-signal" points="355,418 70,418 70,273" marker-end="url(#ah-signal)"/>
+    <text class="el-signal" x="150" y="440">206 圖片正常（1200×630，無警告）</text>
+
+    <g class="node raw">
+      <rect x="355" y="362" width="285" height="76" rx="10"/>
+      <text class="t" x="497" y="394">raw.githubusercontent.com</text>
+      <text class="s" x="497" y="418">GitHub Raw 圖片直連路徑</text>
+    </g>
+  </g>
+
+  <!-- 共用節點：Facebook 爬蟲 / Sharing Debugger（三情境共用） -->
+  <g data-sc="direct githubio raw">
+    <g class="node fb">
+      <rect x="30" y="185" width="230" height="84" rx="10"/>
+      <text class="t" x="145" y="218">Facebook 爬蟲</text>
+      <text class="s" x="145" y="242">Sharing Debugger / 抓取器</text>
+    </g>
+  </g>
+
+  <!-- 共用節點：dev.missart.net（情境一與情境二共用） -->
+  <g data-sc="direct githubio">
+    <g class="node domain">
+      <rect x="685" y="189" width="245" height="76" rx="10"/>
+      <text class="t" x="807" y="221">dev.missart.net</text>
+      <text class="s" x="807" y="245">GitHub Pages 自訂網域</text>
+    </g>
+  </g>
+</svg>
+    </div>
+    <figcaption>五個節點就是整起事件的全貌。你可以點上方按鈕個別切換三條路徑：直接打 <code>dev.missart.net</code> 會撞上 Facebook 端的 <code>robots.txt</code> 快取回 403；從 <code>partypeopleland.github.io</code> 起手跟著 301 轉進來卻能 206 拿到文字；圖片改指 <code>raw.githubusercontent.com</code> 則直接 206 正常出圖。</figcaption>
+  </figure>
+
+  <h3>怎麼讀這張全貌圖？</h3>
+  <p>這張圖刻意把 <code>robots.txt 快取</code> 單獨畫成一個節點，擺在 Facebook 爬蟲和 <code>dev.missart.net</code> 中間。讀圖時不用一次看完全部箭頭，直接點上方的情境按鈕，把三條路徑拆開來看最清楚：切到「直接抓取（403）」，你會看到請求還沒真正採信我們站上的新內容，就被快取層擋下來；切到「經 github.io（206）」跟「圖片走 raw（206）」，則可以看到同一份網頁文字和圖片檔案，換個入口就被 Facebook 完整收下來了。</p>
+
+  <h3>先看三條路徑各自發生了什麼</h3>
+  <div class="guide-grid">
+    <div class="guide-card pink">
+      <h3>路徑一：直接抓取（403）</h3>
+      <p>只要在 Sharing Debugger 直接輸入 <code>dev.missart.net</code> 底下任何網址——不管是舊文、新文、從未分享過的 <code>/og-test/</code> 還是圖片檔——一律回 <code>403</code>，理由固定指稱 <code>robots.txt</code> 封鎖。</p>
+    </div>
+    <div class="guide-card">
+      <h3>路徑二：經 github.io（206）</h3>
+      <p>改把對應的 <code>partypeopleland.github.io/dev-notes/...</code> 網址丟進 Debugger，Facebook 會正常拿到 <code>206</code> 並跟著 <code>301</code> 轉到 <code>dev.missart.net</code>，完整讀出標題與描述，同時把這份結果寫進快取預覽。</p>
+    </div>
+    <div class="guide-card signal">
+      <h3>路徑三：圖片走 raw（206）</h3>
+      <p>文章裡的 <code>og:image</code> 如果留在 <code>dev.missart.net</code>，圖片一樣會吃 <code>403</code>；把圖片網址換成 <code>raw.githubusercontent.com</code> 對應路徑後，Debugger 直接回 <code>206</code>，<code>1200×630</code> 縮圖完整出現。</p>
+    </div>
+  </div>
+
+  <h3>圖裡的四種節點顏色</h3>
+  <ul class="legend-list" aria-label="全貌圖節點圖例">
+    <li><span class="legend-dot violet" aria-hidden="true"></span><div><strong>紫色</strong>：抓取端（Facebook 爬蟲／Sharing Debugger）與 GitHub Pages 預設網域（<code>partypeopleland.github.io</code>）。</div></li>
+    <li><span class="legend-dot pink" aria-hidden="true"></span><div><strong>粉紅色</strong>：卡點所在——Facebook 端的 <code>robots.txt</code> 快取，直接對整個子網域回 403。</div></li>
+    <li><span class="legend-dot cyan" aria-hidden="true"></span><div><strong>青色</strong>：我們的目標站台 <code>dev.missart.net</code>，實際線上回 200，OG 與 robots.txt 皆正常。</div></li>
+    <li><span class="legend-dot signal" aria-hidden="true"></span><div><strong>黃色</strong>：<code>raw.githubusercontent.com</code>，用來承接 <code>og:image</code> 靜態圖檔的繞過路徑。</div></li>
+  </ul>
+
+  <p>整件事最折騰人的地方，不是某一行設定寫錯，而是錯誤訊息把你往「站台端 <code>robots.txt</code> 沒寫對」的方向帶。你越認真改 <code>robots.txt</code>、越頻繁按 Scrape Again，畫面還是一成不變地甩你一個 <code>403</code>。接下來四個頁籤，我就照當天實際發生的順序，把怎麼開始、排除掉哪 11 件事、怎麼做隔離測試、最後怎麼繞過去，以及目前還沒驗證的假設，一條一條記清楚。</p>
+</section>
+
+<!-- TAB 2: 現象與排除 -->
+<section class="room-panel" id="panel-elimination">
+  <h2>現象與 11 輪排除：為什麼站上越改越像見鬼</h2>
+  <p class="tab-q">本頁籤回答的問題：一開始看到什麼畫面？我們改了哪些東西、怎麼驗證，為什麼全部無效？</p>
+
+  <h3>起點與現象（2026-12-12 01:39 CST）</h3>
+  <p><code>dev.missart.net</code> 是放在 GitHub Pages 上的純 HTML 靜態站。那天我們剛幫站上的文章補齊 Open Graph 卡片與 <code>robots.txt</code>——最初的 <code>robots.txt</code> 裡只寫了 <code>facebookexternalhit</code> 對應 <code>Allow: /</code>。改完先丟到 LINE 測試，分享預覽正常出圖、標題和摘要都對。</p>
+  <p>接著在 2026-12-12 01:39 CST，把網址丟進 Facebook Sharing Debugger 檢查。畫面跳出警告，Response Code 是 <span class="pill pill-403">403</span>，原因寫得很明確：</p>
+
+  <div class="callout pink">
+    <p><code>This response code could be due to a robots.txt block. Please allowlist facebookexternalhit...</code></p>
+    <p>底下的預覽卡片完全沒有圖，也沒有文章標題，只剩光禿禿的 <code>DEV.MISSART.NET / dev.missart.net</code>。</p>
+  </div>
+
+  <p>看到這行訊息，任誰第一反應都是「是不是我 <code>robots.txt</code> 寫法不對、或是 Facebook 換規則了」。於是從凌晨一點多一路查到晚上九點多，我們總共做了 11 輪修改與環境核對。每一輪改完，我們都不是盲猜，而是直接用 <code>curl</code> 帶上 <code>facebookexternalhit</code> User-Agent 打線上網址確認回傳 <span class="pill pill-200">200</span>，再回頭測 Sharing Debugger。</p>
+
+  <h3>排除清單（每一輪都先驗證線上正常，但 Debugger 仍回 403）</h3>
+  <div class="table-wrap">
+    <table class="evidence-table">
+      <thead>
+        <tr>
+          <th scope="col">嘗試的修正或檢查項目</th>
+          <th scope="col">驗證方式與時間點</th>
+          <th scope="col">線上結果 vs. FB Debugger</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">1. 擴充 <code>robots.txt</code> 成 6 行</th>
+          <td data-label="驗證方式與時間點">將 <code>*</code>、<code>facebookexternalhit</code>、<code>Facebot</code> 全設 <code>Allow: /</code>（commit <code>bea8d96</code>），01:58 以 <code>curl</code> 帶 <code>facebookexternalhit</code> UA 驗證。</td>
+          <td data-label="線上結果 vs. FB Debugger"><code>curl</code> 回 <span class="pill pill-200">200</span>；Debugger 仍 <span class="pill pill-403">403</span>。</td>
+        </tr>
+        <tr>
+          <th scope="row">2. 群組間加空行＋<code>Allow: /*?*</code></th>
+          <td data-label="驗證方式與時間點">補上群組空行並明確放行查詢參數路徑（commit <code>e581dcc</code>，16:01），<code>curl</code> 帶 FB UA 確認線上檔案已更新。</td>
+          <td data-label="線上結果 vs. FB Debugger"><code>curl</code> 回 <span class="pill pill-200">200</span>；Debugger 仍 <span class="pill pill-403">403</span>。</td>
+        </tr>
+        <tr>
+          <th scope="row">3. 套用 Darkthread 文章格式</th>
+          <td data-label="驗證方式與時間點">參考 Darkthread 記錄（2026-04-01 起 FB 爬蟲需明確 <code>Allow</code> <code>facebookexternalhit</code>），把 <code>facebookexternalhit</code> 放第一組並在 <code>User-agent</code> 與 <code>Allow</code> 間加空行（commit <code>ee4635f</code>，16:45），<code>curl</code> 確認生效。</td>
+          <td data-label="線上結果 vs. FB Debugger"><code>curl</code> 回 <span class="pill pill-200">200</span>；Debugger 仍 <span class="pill pill-403">403</span>。</td>
+        </tr>
+        <tr>
+          <th scope="row">4. 觀察同日發佈的第二篇文章</th>
+          <td data-label="驗證方式與時間點">約 16:36 發佈站上第二篇文章，第一次丟進 FB 抓預覽就失敗。</td>
+          <td data-label="線上結果 vs. FB Debugger">新文章首次抓取也失敗 → 當時我們立下初步<strong>假設</strong>：這不是單一 URL 的舊快取，而是網域層級問題。</td>
+        </tr>
+        <tr>
+          <th scope="row">5. 網址加查詢參數 <code>?v=2</code></th>
+          <td data-label="驗證方式與時間點">用帶查詢參數的新網址測試，嘗試繞過單一網址快取。</td>
+          <td data-label="線上結果 vs. FB Debugger">一樣失敗，沒有繞過去。</td>
+        </tr>
+        <tr>
+          <th scope="row">6. 逐項對照 pahud 的 OG 範本</th>
+          <td data-label="驗證方式與時間點">比對 <a href="https://notes.pahud.dev/gudelines/">pahud 範本</a>，結構幾乎完全相同。21:35 修掉細節差異（commit <code>4419f58</code>）：移除 <code>og:image</code> 上的 <code>?v=</code>、同步第二篇 <code>og:description</code>、補上首頁 OG 標籤。</td>
+          <td data-label="線上結果 vs. FB Debugger">HTML 標籤對齊範本；Debugger 仍 <span class="pill pill-403">403</span>。</td>
+        </tr>
+        <tr>
+          <th scope="row">7. <code>robots.txt</code> 改回標準無空行格式</th>
+          <td data-label="驗證方式與時間點">把 <code>User-agent</code> 與 <code>Allow</code> 之間的空行拿掉，對齊 Darkthread 目前線上實際檔案格式（commit <code>863cc4e</code>，約 21:49），<code>curl</code> 確認更新。</td>
+          <td data-label="線上結果 vs. FB Debugger"><code>curl</code> 回 <span class="pill pill-200">200</span>；Debugger 仍 <span class="pill pill-403">403</span>。</td>
+        </tr>
+        <tr>
+          <th scope="row">8. 開啟 GitHub Pages Enforce HTTPS</th>
+          <td data-label="驗證方式與時間點">發現原本 Enforce HTTPS 沒打勾（<code>http://</code> 直接回 <code>200</code> 沒轉址），約 21:49 勾選開啟，再用 <code>curl</code> 驗證 <code>http://</code> 已轉 <code>301</code> 到 HTTPS。</td>
+          <td data-label="線上結果 vs. FB Debugger"><code>http://</code> 正常 <code>301</code>；Debugger 仍 <span class="pill pill-403">403</span>。</td>
+        </tr>
+        <tr>
+          <th scope="row">9. 檢查 GitHub Pages 專案設定</th>
+          <td data-label="驗證方式與時間點">唯讀核對設定：status <code>built</code>、cname <code>dev.missart.net</code>、source <code>main /</code>、public、<code>https_enforced: true</code>、憑證核准效期至 <code>2027-03-11</code>。</td>
+          <td data-label="線上結果 vs. FB Debugger">全部正常；GitHub Pages 設定裡也沒有按路徑或 UA 擋人的功能。</td>
+        </tr>
+        <tr>
+          <th scope="row">10. 檢查 DNS 與網路路徑</th>
+          <td data-label="驗證方式與時間點">核對 DNS 紀錄：<code>dev</code> CNAME 指向 <code>partypeopleland.github.io</code>，為 DNS-only 灰雲，A/AAAA 皆為 GitHub Pages IP。</td>
+          <td data-label="線上結果 vs. FB Debugger">路徑上沒有 Cloudflare proxy 或 WAF 介入，不可能被中繼防火牆擋掉。</td>
+        </tr>
+        <tr>
+          <th scope="row">11. 多組 User-Agent 與第三方爬蟲交叉驗證</th>
+          <td data-label="驗證方式與時間點"><code>curl</code> 輪流帶 <code>facebookexternalhit</code>、<code>Facebot</code>、<code>Twitterbot</code>、<code>LinkedInBot</code>、<code>Slackbot</code>、<code>Discordbot</code> UA；另用 Microlink 外部爬蟲與 LINE 實測。</td>
+          <td data-label="線上結果 vs. FB Debugger">6 組 UA 全回 <span class="pill pill-200">200</span>；Microlink 正確解析兩篇標題／摘要／<code>1200×630</code> 圖；LINE 正常；唯獨 FB Debugger 仍 <span class="pill pill-403">403</span>。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout cyan">
+    <p><strong>做到第 11 步時，站台端已經沒有任何可疑項目了。</strong> 從凌晨 01:39 第一張截圖算起，一路改到晚上 21:49，橫跨 <code>bea8d96</code>、<code>e581dcc</code>、<code>ee4635f</code>、<code>4419f58</code>、<code>863cc4e</code> 這幾個 commit，我們把 <code>robots.txt</code> 寫法、OG 標籤細節、Enforce HTTPS、GitHub Pages 設定和 DNS 路徑全部翻過一輪。</p>
+    <p>關鍵轉折點是第 11 輪的外部交叉驗證：六組常見爬蟲 User-Agent 用 <code>curl</code> 打全部回 <code>200</code>，Microlink 外部爬蟲正常抓出兩篇文章的標題、描述跟 <code>1200×630</code> 圖片，LINE 分享預覽也從頭到尾都正常。這些獨立證據擺在一起，已經足以證明問題不在我們站台這邊；再繼續改 <code>robots.txt</code> 只是在原地打轉，接下來必須直接測 Facebook 自己的行為。</p>
+  </div>
+</section>
+
+<!-- TAB 3: 隔離測試 -->
+<section class="room-panel" id="panel-isolation">
+  <h2>隔離測試：12 分鐘內把卡點鎖死在網域級快取</h2>
+  <p class="tab-q">本頁籤回答的問題：怎麼證明不是網址問題、不是圖片損壞、也不是整個 missart.net 被封，而是 dev.missart.net 的網域級快取？</p>
+
+  <p>既然站上已經排乾，22:03 到 22:15 這段時間，我們直接在瀏覽器裡打開 Facebook Sharing Debugger，設計了一組控制變因的隔離測試。每一組只動一個條件：換成全新沒分享過的路徑、換成同主網域的另一個子網域、換成 GitHub Pages 預設網域、再把 HTML 跟圖片拆開單獨測。</p>
+
+  <figure class="room-diagram mini-diagram">
+    <h3>隔離測試怎麼一步步縮小範圍</h3>
+    <svg viewBox="0 0 640 316" role="img" aria-labelledby="iso-title iso-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="iso-title">隔離測試縮小範圍的證據邏輯</title>
+      <desc id="iso-desc">測試一用全新的 /og-test/ 仍回 403，排除單一網址記憶；測試二用同主網域的 blog.missart.net 回 206，排除整個主網域或 GitHub Pages 問題；測試三改走 partypeopleland.github.io 經 301 回 206，證明 HTML 沒問題；測試四把圖片拆出來改走 raw.githubusercontent.com 回 206，證明圖檔沒壞，卡點就是 dev.missart.net 的網域級快取。</desc>
+      <defs>
+        <marker id="iso-ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#8f83ad"/></marker>
+      </defs>
+
+      <rect class="n-pink" x="20" y="16" width="286" height="66" rx="10"/>
+      <text class="nt" x="163" y="43" text-anchor="middle">① 全新 /og-test/ → 403</text>
+      <text class="ns" x="163" y="66" text-anchor="middle">排除「單一 URL 舊快取」</text>
+
+      <rect class="n-cyan" x="334" y="16" width="286" height="66" rx="10"/>
+      <text class="nt" x="477" y="43" text-anchor="middle">② blog.missart.net → 206</text>
+      <text class="ns" x="477" y="66" text-anchor="middle">排除主網域與 GitHub Pages</text>
+
+      <rect class="n-violet" x="20" y="106" width="286" height="66" rx="10"/>
+      <text class="nt" x="163" y="133" text-anchor="middle">③ github.io 301 → 206</text>
+      <text class="ns" x="163" y="156" text-anchor="middle">證明文章 HTML 與 OG 標籤正常</text>
+
+      <rect class="n-signal" x="334" y="106" width="286" height="66" rx="10"/>
+      <text class="nt" x="477" y="133" text-anchor="middle">④ raw 圖片直連 → 206</text>
+      <text class="ns" x="477" y="156" text-anchor="middle">證明 PNG 無損，只是網域被擋</text>
+
+      <path class="edge" d="M163,172 L163,204 L320,204 L320,224" marker-end="url(#iso-ah)"/>
+      <path class="edge" d="M477,172 L477,204 L320,204"/>
+
+      <rect class="n-note" x="48" y="228" width="544" height="72" rx="10"/>
+      <text class="na" x="320" y="256" text-anchor="middle">證據收斂結論</text>
+      <text class="ns" x="320" y="282" text-anchor="middle">卡點鎖死在 FB 對 dev.missart.net 的網域級 403 robots 快取</text>
+    </svg>
+    <figcaption>四組對照把所有其他可能性逐一剪掉：不是單一網址、不是主網域、不是 HTML、也不是圖檔。</figcaption>
+  </figure>
+
+  <h3>完整隔離測試證據表（22:03–22:15）</h3>
+  <div class="table-wrap">
+    <table class="evidence-table">
+      <thead>
+        <tr>
+          <th scope="col">測試網址</th>
+          <th scope="col">回傳碼與觀察結果</th>
+          <th scope="col">這一步證明了什麼</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row"><code>https://dev.missart.net/</code><br>（首頁，前後對照）</th>
+          <td data-label="回傳碼與觀察結果">21:42 的舊抓取是 <span class="pill pill-206">206</span> 且標題正確；22:09 按 Scrape Again 變成 <span class="pill pill-403">403</span>，但 <code>og:description</code> 卻還停在<strong>舊版首頁文案</strong>。</td>
+          <td data-label="這一步證明了什麼">Facebook 回傳的是過期快取；按下 Scrape Again 只更新了抓取時間戳，內容根本沒重新拉進來。</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>https://dev.missart.net/og-test/</code><br>（全新未分享過的測試頁）</th>
+          <td data-label="回傳碼與觀察結果">點 Fetch new information 直接回 <span class="pill pill-403">403</span>（同樣的 robots.txt 理由）；再按 Scrape Again 仍是 <span class="pill pill-403">403</span>。</td>
+          <td data-label="這一步證明了什麼">不是針對舊網址的單一 URL 記憶，而是整個 <code>dev.missart.net</code> 子網域都被套用封鎖；就算幫文章改新網址也沒用。</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>https://blog.missart.net/</code><br>（同主網域、同為 GitHub Pages）</th>
+          <td data-label="回傳碼與觀察結果"><span class="pill pill-206">206</span>（抓取紀錄約 20 小時前），標題與描述都正確。</td>
+          <td data-label="這一步證明了什麼">不是整個 <code>missart.net</code> 主網域出事，也不是 GitHub Pages 整個平台被 Facebook 擋掉。</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>https://partypeopleland.github.io/dev-notes/room-collaboration/</code></th>
+          <td data-label="回傳碼與觀察結果"><span class="pill pill-206">206</span>，Facebook 跟著 <code>301</code> 轉址到 <code>dev.missart.net/room-collaboration/</code>，成功解析正確的 <code>og:title</code> 與 <code>og:description</code>（圖片因非同步暫時無法取得）。</td>
+          <td data-label="這一步證明了什麼">同一份網頁內容與 OG 標籤完全正常；只要抓取起點不是直接打 <code>dev.missart.net</code>，Facebook 讀得到整頁內容。</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>https://dev.missart.net/room-collaboration/</code><br>（接續上一步再查快取預覽）</th>
+          <td data-label="回傳碼與觀察結果">快取預覽立刻變成 <span class="pill pill-206">206</span>（4 分鐘前），標題與描述正確，但警告 <code>image corrupted: og:image https://dev.missart.net/room-collaboration/og-card.png could not be processed</code>。一按 Scrape Again 又變回 <span class="pill pill-403">403</span>，不過標題與描述仍保留在預覽裡。第二篇文章重跑完全一樣。</td>
+          <td data-label="這一步證明了什麼">經由 <code>github.io</code> 的 <code>301</code> 轉址可以把文章文字預覽寫進快取；但 <code>og:image</code> 只要還指在 <code>dev.missart.net</code>，圖還是抓不下來。</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>https://dev.missart.net/og-card.png</code><br>（單獨測圖片網址）</th>
+          <td data-label="回傳碼與觀察結果"><span class="pill pill-403">403</span>，理由一樣是 robots.txt block。</td>
+          <td data-label="這一步證明了什麼">剛剛看到的「image corrupted」並不是圖檔真的壞掉，而是圖片網址位在 <code>dev.missart.net</code> 底下，一樣撞上同一個網域級封鎖。</td>
+        </tr>
+        <tr>
+          <th scope="row"><code>https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-collaboration/og-card.png</code></th>
+          <td data-label="回傳碼與觀察結果"><span class="pill pill-206">206</span>，圖片預覽完全正常，尺寸 <code>1200×630</code>、大小 <code>329316 bytes</code>，沒有任何警告。</td>
+          <td data-label="這一步證明了什麼">同一張 PNG 檔案本身完全沒問題，只要換成沒被快取封鎖的網域，Facebook 就能順利讀圖並產出預覽。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>過程中三個最有決定性的瞬間</h3>
+  <p>回頭看這 12 分鐘的測試紀錄，有三個結果一出來，原本霧裡看花的狀況就瞬間明朗：</p>
+  <ul>
+    <li><strong>第一個瞬間：全新 <code>/og-test/</code> 第一次抓就吃 403。</strong> 這個頁面從沒貼過、沒分享過，不可能有舊的單頁快取，卻照樣在 Fetch new information 時跳出 <code>robots.txt</code> 封鎖。這一下就打消了「要不要幫文章換個網址重發」的念頭——整個 <code>dev.missart.net</code> 子網域都在同一份封鎖狀態裡。</li>
+    <li><strong>第二個瞬間：從 <code>github.io</code> 起手竟然拿到 206。</strong> 同一篇文章，改填 <code>partypeopleland.github.io/dev-notes/room-collaboration/</code>，Facebook 跟著 <code>301</code> 轉到 <code>dev.missart.net</code> 後居然把標題和描述全讀出來了，連帶把 <code>dev.missart.net</code> 的快取預覽也更新成 <code>206</code>。雖然一按 Scrape Again 又被打回 <code>403</code>，但這已經鐵證如山地說明 HTML 本身沒有任何問題。</li>
+    <li><strong>第三個瞬間：把圖片拆開測，<code>dev</code> 回 403、<code>raw</code> 回 206。</strong> 剛更新完文字預覽時，Debugger 跳出一句 <code>image corrupted</code>，很容易讓人誤會 PNG 轉檔壞了。我們把兩邊圖片網址分開測：<code>dev.missart.net/og-card.png</code> 回 <code>403</code>，同一張圖改走 <code>raw.githubusercontent.com</code> 直接回 <code>206</code>，精準讀出 <code>1200×630</code> 與 <code>329316 bytes</code>，零警告。到這裡，整個謎團才真正落地。</li>
+  </ul>
+
+  <h3>只看證據，我們能下什麼結論？</h3>
+  <p>把上面 7 組測試串起來，結論就非常乾淨，不需要靠猜：</p>
+  <ol>
+    <li><strong>站台端全部清白</strong>：網頁內容、OG 格式、<code>robots.txt</code>、GitHub Pages 設定與 DNS 路徑，都已經由多組獨立抓取器與外部服務驗證正確。</li>
+    <li><strong>直接抓 <code>dev.missart.net</code> 吃的是網域級 403</strong>：任何掛在 <code>dev.missart.net</code> 底下的路徑——包含從未公開過的 <code>/og-test/</code> 和圖片檔——都會被 Facebook 直接回傳快取中的網域級 <code>403 robots.txt</code> 封鎖，所以幫文章改網址也救不了。</li>
+    <li><strong>兩條繞路都有實證可行</strong>：同一份內容，Facebook 可以透過 <code>partypeopleland.github.io</code> 的 <code>301</code> 轉址讀到文字，也可以透過 <code>raw.githubusercontent.com</code> 讀到圖片。</li>
+  </ol>
+</section>
+
+<!-- TAB 4: 解法與現況 -->
+<section class="room-panel" id="panel-workaround">
+  <h2>解法與現況：繞開卡住的網域，22:32 驗收通過</h2>
+  <p class="tab-q">本頁籤回答的問題：在 Facebook 快取自己過期之前，我們怎麼讓兩篇文章的分享預覽先正常出圖？</p>
+
+  <p>既然已經證明「文章內容可以經 <code>github.io</code> 301 寫進快取、圖片可以經 <code>raw.githubusercontent.com</code> 正常讀取」，繞法就水到渠成了。不用改文章網址，也不用搬站，只要把圖片參考路徑移出目前被快取卡住的 <code>dev.missart.net</code> 就行。</p>
+
+  <figure class="room-diagram mini-diagram">
+    <h3>實際套用的繞過路徑</h3>
+    <svg viewBox="0 0 640 246" role="img" aria-labelledby="wa-title wa-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="wa-title">繞過 dev.missart.net 快取的實作步驟</title>
+      <desc id="wa-desc">步驟一將文章的 og:image 與 twitter:image 改指 raw.githubusercontent.com；步驟二在 Sharing Debugger 抓取 partypeopleland.github.io 網址觸發 301 轉址並拿到 206；步驟三回頭確認 dev.missart.net 文章快取預覽同時呈現正確標題、描述與圖片。</desc>
+      <defs>
+        <marker id="wa-ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#8f83ad"/></marker>
+      </defs>
+
+      <rect class="n-signal" x="20" y="24" width="180" height="86" rx="10"/>
+      <text class="nt" x="110" y="54" text-anchor="middle">① 改圖片指向</text>
+      <text class="ns" x="110" y="78" text-anchor="middle">og:image 改指 raw</text>
+      <text class="ns" x="110" y="98" text-anchor="middle">commit ea37908</text>
+
+      <line class="edge" x1="200" y1="67" x2="226" y2="67" marker-end="url(#wa-ah)"/>
+
+      <rect class="n-violet" x="230" y="24" width="180" height="86" rx="10"/>
+      <text class="nt" x="320" y="54" text-anchor="middle">② 抓 github.io</text>
+      <text class="ns" x="320" y="78" text-anchor="middle">經 301 轉進文章頁</text>
+      <text class="ns" x="320" y="98" text-anchor="middle">回 206 並出圖</text>
+
+      <line class="edge" x1="410" y1="67" x2="436" y2="67" marker-end="url(#wa-ah)"/>
+
+      <rect class="n-cyan" x="440" y="24" width="180" height="86" rx="10"/>
+      <text class="nt" x="530" y="54" text-anchor="middle">③ 查 dev 預覽</text>
+      <text class="ns" x="530" y="78" text-anchor="middle">快取預覽回 206</text>
+      <text class="ns" x="530" y="98" text-anchor="middle">圖、標題、描述全對</text>
+
+      <rect class="n-note" x="20" y="144" width="600" height="82" rx="10"/>
+      <text class="ny" x="320" y="174" text-anchor="middle">唯一剩下的提醒：未填 fb:app_id（無害，pahud 範本亦未填）</text>
+      <text class="ns" x="320" y="202" text-anchor="middle">注意：此時切勿再對 dev.missart.net 直接按 Scrape Again，否則會再吃一次 403</text>
+    </svg>
+    <figcaption>先把圖片改到 raw，再用 github.io 觸發一次抓取，dev.missart.net 的快取預覽就會整套更新完成。</figcaption>
+  </figure>
+
+  <h3>實際修改內容（22:32 驗證完成）</h3>
+  <p>我們把站上文章的 <code>og:image</code> 與 <code>twitter:image</code> 統一改指向 GitHub Raw 路徑（commit <code>ea37908</code>，確認 GitHub Pages 建置部署成功）：</p>
+
+  <span class="code-label">文章 head 內的圖片標籤調整</span>
+  <pre><code>&lt;meta property="og:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/&lt;slug&gt;/og-card.png"&gt;
+&lt;meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/&lt;slug&gt;/og-card.png"&gt;</code></pre>
+
+  <p>部署完成後，照著隔離測試驗證過的路徑跑一遍：</p>
+  <ol>
+    <li><strong>透過 <code>partypeopleland.github.io</code> 網址在 Sharing Debugger 抓取</strong>：兩篇文章都回傳 <span class="pill pill-206">206</span>，預覽圖正常出現。</li>
+    <li><strong>回頭查看 <code>dev.missart.net</code> 文章網址的快取預覽</strong>：狀態顯示 <span class="pill pill-206">206</span>，圖片、標題與描述全部正確。畫面上唯一剩下的警告是缺少 <code>fb:app_id</code>——這個不影響分享顯示，我們對照過的 pahud 範本同樣沒有填它。</li>
+  </ol>
+
+  <p>之所以只動 <code>og:image</code> 與 <code>twitter:image</code>、不動文章本體的 <code>canonical</code> 與對外網址，是因為我們並不想為了 Facebook 的暫時性快取去破壞站台原本的網址結構。文章對外分享的依然是 <code>dev.missart.net</code> 網址，只是把圖片檔案的讀取來源指向本來就公開託管在 GitHub 上的同一份 <code>og-card.png</code>，再借 <code>github.io</code> 的 <code>301</code> 轉址讓 Facebook 把整張卡片寫進快取。</p>
+
+  <h3>首頁與臨時測試頁目前的狀態</h3>
+  <p>文章先救回來了，另外兩個角落的現況也老實記下來：</p>
+  <ul>
+    <li><strong>首頁（<code>https://dev.missart.net/</code>）</strong>：我們替首頁補上了專屬 THEME04 風格的 <code>/og-card.png</code>（commit <code>2513e17</code>），不過 Facebook 手上那份首頁快取目前還是舊的。因為首頁網址不可能為了快取去改名，我們決定先放著，等 Facebook 快取自然過期。</li>
+    <li><strong>臨時測試頁（<code>/og-test/</code>）</strong>：隔離測試時建出來確認「新路徑也會吃 403」的頁面，目前還留在線上，等這波觀察告一段落再處理。</li>
+  </ul>
+
+  <div class="callout signal">
+    <p><strong>這個做法是務實的繞道，不是把問題「修好」。</strong> 只要直接對 <code>dev.missart.net</code> 按 Scrape Again，在 Facebook 快取還沒過期前還是會撞上 403。但至少站上要分享出去的文章卡片已經能正常顯示，不必乾等 24 小時卡在那裡。</p>
+  </div>
+</section>
+
+<!-- TAB 5: 來源與未驗證 -->
+<section class="room-panel" id="panel-sources">
+  <h2>來源與未驗證事項</h2>
+  <p class="tab-q">本頁籤回答的問題：這篇參考了哪些外部資料？哪些只是目前還沒證實的假設？</p>
+
+  <h3>參考資料</h3>
+  <ol class="room-sources">
+    <li id="source-darkthread">黑暗執行緒（Darkthread），<a href="https://blog.darkthread.net/blog/facebookexternalhit-robots-txt/">Facebook 爬蟲與 robots.txt 處理紀錄</a>。提到 2026-04-01 起 Facebook 爬蟲需要明確在 <code>robots.txt</code> 放行 <code>facebookexternalhit</code>；我們在排除清單第 3 輪與第 7 輪對照了文章寫法與其線上實際檔案。</li>
+    <li id="source-pahud">pahud，<a href="https://notes.pahud.dev/gudelines/">dev-notes 版型與 OG 範本指南</a>。我們在第 6 輪逐項比對 OG 標籤結構（以及確認缺少 <code>fb:app_id</code> 屬於無害提醒）的對照基準。</li>
+  </ol>
+
+  <h3>目前仍是「假設」與「未驗證」的部分</h3>
+  <p>這篇刻意把「有實測證據的事」跟「推論」切開。以下兩點到寫下這份草稿為止，都還沒有拿到最終證據，先白紙黑字標清楚：</p>
+
+  <div class="callout">
+    <p><strong>假設一：為什麼 Facebook 會留下一份網域層級的 <code>robots.txt</code> 封鎖快取？</strong></p>
+    <p>我們目前的<strong>假設</strong>是：在 <code>dev.missart.net</code> 最早幾次被 Facebook 抓取時，站上當時可能還沒放 <code>robots.txt</code>，或是最初的格式剛好踩到爬蟲認定條件；再加上網路上常見的經驗回報提到，Meta 對 <code>robots.txt</code> 的快取最長可以留到 24 小時。這整個推論目前只是<strong>假設</strong>，並沒有 Facebook 官方的紀錄或回覆可以證實。</p>
+  </div>
+
+  <div class="callout pink">
+    <p><strong>未驗證項目：快取過期後，直接抓取 <code>dev.missart.net</code> 會不會自動恢復？</strong></p>
+    <p>依照上述假設，等快取過期後直接對 <code>dev.missart.net</code> 按 Scrape Again 應該有機會恢復正常（不再回 403）。不過到目前為止還沒等到快取過期，因此這件事<strong>尚未驗證</strong>；首頁的舊快取也還沒更新，後續要等時間到了再回頭實測補記。</p>
+  </div>
+
+  <p>把這段經歷記下來，主要是留一份證據鏈給未來的自己（或同樣遇到 GitHub Pages ＋ Facebook Sharing Debugger 鬼打牆的人）：當 <code>curl</code>、LINE 跟第三方爬蟲全回 <code>200</code>，只有 Facebook 堅持說你的 <code>robots.txt</code> 擋住它時，先別急著把設定翻來覆去重寫十遍——開個從未分享過的路徑、對照同主網域的另一個站、再把 HTML 跟圖片拆開測，十分鐘內就能分清楚到底是自己寫錯，還是對方快取還沒放手。</p>
+</section>
+
+<dialog class="diagram-dialog" aria-label="圖表全螢幕檢視">
+  <form method="dialog"><button type="submit">關閉全螢幕</button></form>
+  <div class="dialog-diagram"></div>
+</dialog>
+</main>
+<footer>dev notes · Open Graph 與爬蟲排查<br><a href="https://dev.missart.net/">← 回文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></footer>
+</div>
+<script src="article.js?v=522ef093"></script>
+</body>
+</html>
