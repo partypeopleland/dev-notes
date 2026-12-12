@@ -1,5 +1,6 @@
 """Generate the public AI reading views from the published HTML. Uses Python 3 only."""
 
+import argparse
 from ast import literal_eval
 from dataclasses import dataclass, field
 from html import escape
@@ -9,7 +10,6 @@ import re
 from urllib.parse import urljoin
 
 
-ROOT = Path(__file__).resolve().parents[1]
 SITE = "https://dev.missart.net"
 AUTHORS = "art + aris"
 INTRO = "art 的技術筆記，記錄實際用過的工具和做法，由 art 與 AI 共同創作。"
@@ -398,16 +398,16 @@ def human_links(source, ai_path, alternate, mime):
     return source
 
 
-def write(relative_path, text):
-    path = ROOT / relative_path
+def write(root, relative_path, text):
+    path = root / relative_path
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists() or path.read_text(encoding="utf-8") != text:
         path.write_text(text, encoding="utf-8")
 
 
-def main():
+def main(root):
     articles = []
-    for path in sorted(ROOT.glob("*/index.html")):
+    for path in sorted(root.glob("*/index.html")):
         if path.parent.name in {"ai", "og-test"}:
             continue
         source = path.read_text(encoding="utf-8")
@@ -432,7 +432,7 @@ def main():
 
     outputs = {"ai/index.html": html_page("文章索引", html_node(index), f"{SITE}/ai/", f"{SITE}/llms.txt"),
                "llms.txt": llms,
-               "index.html": human_links((ROOT / "index.html").read_text(encoding="utf-8"),
+               "index.html": human_links((root / "index.html").read_text(encoding="utf-8"),
                                          "/ai/", f"{SITE}/llms.txt", "text/plain")}
     for article in articles:
         ai_path = f"/ai/{article.slug}/"
@@ -441,8 +441,10 @@ def main():
                         f"{article.slug}/index.html": human_links(article.source, ai_path,
                                                                   article.md_url, "text/markdown")})
     for path, content in outputs.items():
-        write(path, content)
+        write(root, path, content)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("site", type=Path, help="Built site directory")
+    main(parser.parse_args().site)
