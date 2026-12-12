@@ -46,6 +46,7 @@
     border-radius: var(--radius); padding: 26px; text-decoration: none; color: inherit;
     box-shadow: var(--shadow); transition: border-color .15s ease, transform .15s ease;
   }
+  .card + .card { margin-top: 18px; }
   .card:hover, .card:focus-visible { border-color: var(--accent); transform: translateY(-2px); outline: none; }
   .card:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
   .card h3 { font-size: 23px; line-height: 1.35; margin: 0 0 10px; }
@@ -100,7 +101,7 @@
       <div class="meta"><time datetime="2026-12-12">2026-12-12</time>
       <span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span><span class="read">閱讀筆記 →</span></div>
     </a>
-<a class="card" href="/room-collaboration/">
+    <a class="card" href="/room-collaboration/">
       <h3>把你的 AI Agent 放在聊天室讓它們自己交接</h3>
       <p>協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。</p>
       <div class="meta"><time datetime="2026-12-11">2026-12-11</time>

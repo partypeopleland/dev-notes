@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
 <link rel="stylesheet" href="/assets/theme.css">
 <link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
-<meta name="description" content="以 Room 的兩種協作情境對照收訊、交接和授權，判斷一則訊息何時只是情資，何時可以觸發工作。">
+<meta name="description" content="pahud 用 Room 讓平行單位共享情資，我們用它在同一個單位裡點名派工。兩種情境，由誰決定下一步？">
 <meta name="author" content="Art">
 <meta property="og:site_name" content="Art 的 dev notes">
 <meta property="og:title" content="Room 裡的訊息，是情資還是命令？">
@@ -32,7 +32,6 @@
 <nav><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a></nav>
 <header>
   <h1>Room 裡的訊息，是情資還是命令？</h1>
-  <p class="lede">同一套 Room 收訊方式，可以把情資交給接收方判斷，也可以在已有授權的流程裡觸發派工。</p>
   <div class="meta-row">
     <a class="profile" rel="author" href="https://blog.missart.net/">
       <img src="/assets/art-avatar.png" width="36" height="36" alt="">
@@ -43,18 +42,18 @@
   </div>
 </header>
 <main>
-<p>Room 裡的訊息是情資還是命令，取決於接收端已取得什麼授權。跨平台協作時，各方依自己的規則決定如何處理。團隊內的固定派工則可以讓符合條件的通知啟動執行，把工作範圍留在任務檔裡。</p>
-
+<p>我們照官方教學搭了 Room，也參考了 pahud 的文章。搭完回頭看，我才發現，同樣是在 Room 裡交辦事情，一則訊息到了 pahud 那邊是給各單位判斷的情資，到了我們這邊則可能是指揮部交給執行者的命令。</p>
+<p>先看圖。上半部是幾個平行單位共用 Room，下半部是同一個單位用 Room 點名派工。讀圖時可以跟著一則訊息走，看看它到了誰手上，下一步又是誰決定的。</p>
 <div class="room-tabs" data-tabs hidden aria-label="文章頁籤">
   <button type="button" id="tab-overview" aria-controls="panel-overview">全貌</button>
-  <button type="button" id="tab-timing" aria-controls="panel-timing">收訊與啟動</button>
-  <button type="button" id="tab-handoff" aria-controls="panel-handoff">接手與授權</button>
-  <button type="button" id="tab-judge" aria-controls="panel-judge">三問判斷</button>
+  <button type="button" id="tab-pahud" aria-controls="panel-pahud">pahud 的模式</button>
+  <button type="button" id="tab-ours" aria-controls="panel-ours">我們的模式</button>
+  <button type="button" id="tab-scenario" aria-controls="panel-scenario">情境不同，作法不同</button>
   <button type="button" id="tab-sources" aria-controls="panel-sources">來源</button>
 </div>
 
 <section class="room-panel" id="panel-overview">
-  <h2>兩種協作情境如何使用 Room？</h2>
+  <h2>同一條 Room，兩種用法差在哪裡？</h2>
   <figure class="room-diagram panorama">
     <div class="diagram-controls" data-controls hidden>
       <div class="scenario-buttons" role="group" aria-label="選擇全貌圖的情境">
@@ -66,159 +65,96 @@
     </div>
     <p class="panorama-hint">可左右滑動查看其餘節點。</p>
     <div class="panorama-scroll" tabindex="0" role="region" aria-label="情境全貌圖，可橫向捲動">
-<svg viewBox="55 55 1090 815" role="img" aria-labelledby="panorama-title panorama-desc" xmlns="http://www.w3.org/2000/svg"><title id="panorama-title">Room 的兩種訊息路徑</title>
+<svg viewBox="0 0 980 590" role="img" aria-labelledby="panorama-title panorama-desc" xmlns="http://www.w3.org/2000/svg"><title id="panorama-title">Room 的兩種訊息路徑</title>
 <desc id="panorama-desc">人把意圖交給 Muse。共享 Room 將訊息交給各平台處理。放大 Muse 所代表的指揮部，協調者用 ops Room 點名，執行者從檔案交接並送回完成通知。兩側是抽象對照。</desc>
 <defs>
-<linearGradient id="panorama-ghub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0fdfa"/><stop offset="1" stop-color="#99f6e4"/></linearGradient>
-<linearGradient id="panorama-groom" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dbeafe"/><stop offset=".5" stop-color="#bfdbfe"/><stop offset="1" stop-color="#dbeafe"/></linearGradient>
-<linearGradient id="panorama-gperson" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf4ff"/><stop offset="1" stop-color="#f5d0fe"/></linearGradient>
-<marker id="panorama-ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#0f766e"/></marker></defs>
+<marker id="panorama-ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#8f83ad"/></marker></defs>
   <g data-scenario="multi">
-    <polyline class="edge" points="510,121 90,121 90,365 116,365" marker-end="url(#panorama-ah)"/>
-    <text class="el" x="105" y="103">意圖</text>
-    <text class="el2" x="105" y="140">主對話</text>
-    <polyline class="edge" points="154,326 154,232 157,232" marker-end="url(#panorama-ah)"/>
-    <text class="el" x="165" y="284">派工／回報</text>
-    <text class="el2" x="165" y="304">Room 訊息</text>
-    <g class="node person"><rect x="510" y="90" width="180" height="64" rx="10"/><text class="t" x="600.0" y="120.0">👤 人</text><text class="s" x="600.0" y="142.0">透過主對話交辦</text></g>
-    <g class="node room"><rect x="160" y="200" width="880" height="64" rx="10"/><text class="t" x="600.0" y="230.0">📻 ROOM</text><text class="s" x="600.0" y="252.0">共享派工、進度與結果</text></g>
-    <path class="edge" d="M600,264 L600,305 M270,305 L930,305" fill="none"/>
-    <polyline class="edge" points="270,305 270,322" marker-end="url(#panorama-ah)"/>
-    <polyline class="edge" points="600,305 600,322" marker-end="url(#panorama-ah)"/>
-    <polyline class="edge" points="930,305 930,322" marker-end="url(#panorama-ah)"/>
-    <text class="el" x="612" y="282">情資</text>
-    <text class="el2" x="612" y="300">Room 訊息</text>
+    <polyline class="edge" points="400,41 28,41 28,230 36,230" marker-end="url(#panorama-ah)"/>
+    <text class="el" x="60" y="25">意圖</text>
+    <text class="el2" x="60" y="60">主對話</text>
+    <polyline class="edge" points="150,196 150,156" marker-end="url(#panorama-ah)"/>
+    <text class="el" x="52" y="170">派工／回報</text>
+    <text class="el2" x="52" y="186">Room 訊息</text>
+    <g class="node person"><rect x="400" y="14" width="180" height="54" rx="10"/><text class="t" x="490" y="38">👤 人</text><text class="s" x="490" y="58">透過主對話交辦</text></g>
+    <g class="node room"><rect x="70" y="96" width="840" height="56" rx="10"/><text class="t" x="490" y="122">📻 ROOM</text><text class="s" x="490" y="142">共享派工、進度與結果</text></g>
+    <path class="edge" d="M490,152 L490,180 M180,180 L800,180" fill="none"/>
+    <polyline class="edge" points="180,180 180,192" marker-end="url(#panorama-ah)"/>
+    <polyline class="edge" points="490,180 490,192" marker-end="url(#panorama-ah)"/>
+    <polyline class="edge" points="800,180 800,192" marker-end="url(#panorama-ah)"/>
+    <text class="el" x="502" y="164">情資</text>
+    <text class="el2" x="502" y="178">Room 訊息</text>
   </g>
   <g data-scenario="shared">
-    <g class="node hub"><rect x="120" y="326" width="300" height="78" rx="10"/><text class="t" x="270.0" y="363.0">🏛️ 指揮部 A（Muse 樞紐）</text><text class="s" x="270.0" y="385.0">承接意圖・扇出・彙整・判斷</text></g>
+    <g class="node hub"><rect x="40" y="196" width="280" height="68" rx="10"/><text class="t" x="180" y="228">🏛️ 指揮部 A（Muse 樞紐）</text><text class="s" x="180" y="250">承接意圖・扇出・彙整・判斷</text></g>
   </g>
   <g data-scenario="multi">
-    <g class="node hub"><rect x="450" y="326" width="300" height="78" rx="10"/><text class="t" x="600.0" y="363.0">🏛️ 指揮部 B（Antigravity）</text><text class="s" x="600.0" y="385.0">依情資自行判斷行動</text></g>
-    <g class="node hub"><rect x="780" y="326" width="300" height="78" rx="10"/><text class="t" x="930.0" y="363.0">🏛️ 指揮部 C（Kiro / GrokBot）</text><text class="s" x="930.0" y="385.0">依情資自行判斷行動</text></g>
+    <g class="node hub"><rect x="350" y="196" width="280" height="68" rx="10"/><text class="t" x="490" y="228">🏛️ 指揮部 B（Antigravity）</text><text class="s" x="490" y="250">依情資自行判斷行動</text></g>
+    <g class="node hub"><rect x="660" y="196" width="280" height="68" rx="10"/><text class="t" x="800" y="228">🏛️ 指揮部 C（Kiro / GrokBot）</text><text class="s" x="800" y="250">依情資自行判斷行動</text></g>
   </g>
   <g data-scenario="single">
-    <polyline class="edge" points="270,404 270,648" marker-end="url(#panorama-ah)"/>
-    <text class="el" x="285" y="532">命令</text>
-    <text class="el2" x="285" y="549">點名＋任務路徑</text>
-    <polyline class="edge" points="120,688 100,688 100,389 116,389" marker-end="url(#panorama-ah)"/>
-    <text class="el" x="112" y="532">通知</text>
-    <text class="el2" x="112" y="549">Room 回報</text>
-    <g class="node room"><rect x="120" y="652" width="300" height="72" rx="10"/><text class="t" x="270.0" y="686.0">📻 ROOM（ops）</text><text class="s" x="270.0" y="708.0">傳送點名與任務路徑</text></g>
-    <text class="el" x="426" y="650">指派</text>
-    <text class="el2" x="426" y="670">Room 點名</text>
-    <path class="edge" d="M420,688 L540,688 M540,542 L540,782" fill="none"/>
-    <polyline class="edge" points="540,542 618,542" marker-end="url(#panorama-ah)"/>
-    <g class="node"><rect x="622" y="500" width="420" height="84" rx="10"/><text class="t" x="832.0" y="540.0">🪖 作戰單位 1（hana）</text><text class="s" x="832.0" y="562.0">新 CLI 工作階段</text></g>
-    <polyline class="edge" points="540,662 618,662" marker-end="url(#panorama-ah)"/>
-    <g class="node"><rect x="622" y="620" width="420" height="84" rx="10"/><text class="t" x="832.0" y="660.0">🪖 作戰單位 2（vera）</text><text class="s" x="832.0" y="682.0">新 CLI 工作階段</text></g>
-    <polyline class="edge" points="540,782 618,782" marker-end="url(#panorama-ah)"/>
-    <g class="node"><rect x="622" y="740" width="420" height="84" rx="10"/><text class="t" x="832.0" y="780.0">🪖 作戰單位 3（其他執行者）</text><text class="s" x="832.0" y="802.0">新 CLI 工作階段</text></g>
-    <polyline class="edge" points="832,824 832,855 270,855 270,728" marker-end="url(#panorama-ah)" stroke-dasharray="6 4"/>
-    <text class="el" x="560" y="831">回報</text>
-    <text class="el2" x="560" y="850">DONE 通知</text>
+    <polyline class="edge" points="180,264 180,336" marker-end="url(#panorama-ah)"/>
+    <text class="el" x="195" y="300">命令</text>
+    <text class="el2" x="195" y="318">點名＋任務路徑</text>
+    <polyline class="edge" points="40,388 14,388 14,252 36,252" marker-end="url(#panorama-ah)"/>
+    <text class="el" x="32" y="300">通知</text>
+    <text class="el2" x="32" y="318">Room 回報</text>
+    <g class="node room"><rect x="40" y="340" width="280" height="64" rx="10"/><text class="t" x="180" y="370">📻 ROOM（ops）</text><text class="s" x="180" y="392">傳送點名與任務路徑</text></g>
+    <text class="el" x="340" y="352">指派</text>
+    <text class="el2" x="340" y="368">Room 點名</text>
+    <path class="edge" d="M320,372 L430,372 M430,340 L430,500" fill="none"/>
+    <polyline class="edge" points="430,340 516,340" marker-end="url(#panorama-ah)"/>
+    <g class="node unit"><rect x="520" y="310" width="400" height="60" rx="10"/><text class="t" x="720" y="338">🪖 作戰單位 1（hana）</text><text class="s" x="720" y="360">新 CLI 工作階段</text></g>
+    <polyline class="edge" points="430,420 516,420" marker-end="url(#panorama-ah)"/>
+    <g class="node unit"><rect x="520" y="390" width="400" height="60" rx="10"/><text class="t" x="720" y="418">🪖 作戰單位 2（vera）</text><text class="s" x="720" y="440">新 CLI 工作階段</text></g>
+    <polyline class="edge" points="430,500 516,500" marker-end="url(#panorama-ah)"/>
+    <g class="node unit"><rect x="520" y="470" width="400" height="60" rx="10"/><text class="t" x="720" y="498">🪖 作戰單位 3（其他執行者）</text><text class="s" x="720" y="520">新 CLI 工作階段</text></g>
+    <polyline class="edge" points="720,530 720,562 180,562 180,408" marker-end="url(#panorama-ah)" stroke-dasharray="6 4"/>
+    <text class="el" x="470" y="540">回報</text>
+    <text class="el2" x="470" y="556">DONE 通知</text>
   </g>
 </svg>
     </div>
-    <figcaption>情境一沿著上半部看跨平台協作。情境二從共用的指揮部 A 往下看團隊內的派工。兩段是兩個案例的概念對照。下半部的回報線代表任一執行者送回的完成通知。Room 傳送點名、路徑與通知，任務檔和結果檔由共享儲存空間交接。</figcaption>
+    <figcaption>上半部，Muse 承接人的意圖，透過 Room 和其他指揮部交換訊息，各指揮部照自己的情境判斷。下半部，協調者從單位內的 Room 點名派工，執行者做完回報。同一個 A 節點在圖上接起兩種情境，上面畫的是 pahud 的 Muse 樞紐，下面借它的位置來看我們的協調者。</figcaption>
   </figure>
-  <p>我們依照 Room 的教學與 pahud 的監聽筆記搭出收訊流程，再把它用在團隊內的檔案派工。重讀原文時，我發現我們沿用了收訊方式，卻把訊息交給不同的人或程式接手。這個差異來自兩邊要處理的協作關係。 <a href="#source-poll" aria-label="來源 1，Muse 長輪詢筆記">[1]</a> <a href="#source-ours" aria-label="來源 4，上一篇 Room 派工紀錄">[4]</a></p>
-  <p>上半部對應 pahud 的 1:M:1:N 模型。1 位負責人透過 M 個 Muse 協調者工作，經 1 條共用訊息通道連到 N 個執行端。原文以 Muse 與 Antigravity 的運行房間為例，也談到 Kiro 和 GrokBot 等平台。下半部對應我們的團隊。協調者先寫 <code>task.md</code>，再透過 Room 點名。執行者寫回 <code>result.md</code>，用 Room 通知協調者驗收。 <a href="#source-room" aria-label="來源 2，Room 跨平台架構筆記">[2]</a> <a href="#source-ours" aria-label="來源 4，上一篇 Room 派工紀錄">[4]</a></p>
 </section>
 
-<section class="room-panel" id="panel-timing">
-  <h2>訊息到了，為什麼 Agent 還沒開始？</h2>
-  <p>長輪詢決定收件匣何時有新訊息。約 60 秒的巡檢週期決定外層何時取件，後面還有交接或排隊時間。這裡對照 pahud 筆記中的 Muse 端與我們的派工端。 <a href="#source-poll" aria-label="來源 1，Muse 長輪詢筆記">[1]</a> <a href="#source-ours" aria-label="來源 4，上一篇 Room 派工紀錄">[4]</a></p>
-  <figure class="room-diagram">
-    <div class="diagram-controls" data-controls hidden><button type="button" data-zoom>全螢幕檢視</button></div>
-    <h3>從 Room 到下一步行動</h3>
-    <ol class="room-flow">
-      <li><strong>Room 有新訊息</strong><span>等待中的 sbcli 收訊</span></li>
-      <li><strong>寫入收件匣</strong><span>以 JSONL 檔保存</span></li>
-      <li><strong>外層巡檢</strong><span>按週期讀取新訊息</span></li>
-      <li><strong>交給接手端</strong><span>Muse 投遞主對話<br>我們啟動或排隊</span></li>
-    </ol>
-    <figcaption>原文把延遲拆成收訊、等待巡檢與投遞三段。長輪詢接近即時，訊息進收件匣後仍要等下一輪巡檢。</figcaption>
-  </figure>
-  <p><strong>未驗證</strong>　pahud 自述 Muse 端到端通常為幾秒到一分鐘。本次未獨立重測。巡檢週期是設定值，單次收到回報的時間還包含啟動和任務執行。</p>
-  <p><strong>後續查核</strong>　現有約一分鐘的巡檢符合這次討論的非同步場景。比較時先查收件匣的讀取進度能否在重啟後續接、交接中斷時是否漏辦或重辦，再依工作需要檢查等待時間。pahud 記錄過讀取進度停在舊位置，造成舊訊息重複投遞。 <a href="#source-poll" aria-label="來源 1，Muse 長輪詢筆記">[1]</a> <a href="#source-review" aria-label="來源 5，本次 Room watcher 實作核對">[5]</a></p>
+<section class="room-panel" id="panel-pahud">
+  <h2>pahud 的模式：平行單位，共享情資</h2>
+  <p>pahud 那邊，Muse、Antigravity、Kiro 和 GrokBot 在不同平台上協作。各單位手上有自己的工作和脈絡，共用 Room 就能讓大家看到新的交辦、進度和結果，收到的人再判斷自己該接哪一段。</p>
+  <p>整個協作有個中心。人主要跟 Muse 對話，Muse 把意圖經 Room 送給其他單位，再把進度和結果收回來彙整。人要調整方向，回到 Muse 那邊接著談就好。至於各指揮部怎麼處理收到的情資，判斷留在各自手上。<a href="#source-room">[2]</a></p>
+  <p>派工的意思可以經 Room 傳。執行的授權留在各單位，由各單位照自己的流程確認。PRism Review 就有個例子，Muse 經 Room 通知作者改檔，作者在自己的工作環境裡照審查結果處理。要合併、發版或部署時，還得由 owner 本人向執行方確認。能從 Room 收到交辦，跟有權做這些事，是兩回事。<a href="#source-room">[2]</a> <a href="#source-prism">[3]</a></p>
 </section>
 
-<section class="room-panel" id="panel-handoff">
-  <h2>收到訊息後，誰決定是否執行？</h2>
-  <p>跨平台的 Muse 案例把訊息交回有前文脈絡的主對話。團隊內的派工把任務檔交給新的命令列工作階段。兩條路徑把判斷與上下文放在不同位置。 <a href="#source-poll" aria-label="來源 1，Muse 長輪詢筆記">[1]</a> <a href="#source-ours" aria-label="來源 4，上一篇 Room 派工紀錄">[4]</a></p>
-  <figure class="room-diagram">
-    <div class="diagram-controls" data-controls hidden><button type="button" data-zoom>全螢幕檢視</button></div>
-    <h3>Muse 端保留主對話脈絡</h3>
-    <ol class="room-flow">
-      <li><strong>外層巡檢</strong><span>找到新訊息</span></li>
-      <li><strong>投遞程序</strong><span>把全文交給主對話</span></li>
-      <li><strong>主對話接手</strong><span>依情境與規則判斷</span></li>
-      <li><strong>人確認</strong><span>合併、發版或部署前</span></li>
-    </ol>
-    <h3>團隊內以任務檔交接</h3>
-    <ol class="room-flow">
-      <li><strong>協調者交辦</strong><span>先寫 <code>task.md</code> 再點名</span></li>
-      <li><strong>巡檢與派工</strong><span>篩選來訊，查找任務檔</span></li>
-      <li><strong>新 CLI 工作階段</strong><span>讀檔執行，寫 <code>result.md</code></span></li>
-      <li><strong>協調者驗收</strong><span>依 Room 通知讀結果</span></li>
-    </ol>
-    <figcaption>第一條路徑的人只在需另行確認時介入。第二條路徑由協調者串起各輪任務，單一執行者一次處理一件，其餘排隊。</figcaption>
-  </figure>
-  <p>Muse 的投遞程序只把訊息送進主對話。Room 仍能傳送派工或審查結果。PRism Review 就記錄了作者端按既有流程接到通知後修改程式。合併、發版和部署仍由負責人向執行方確認。 <a href="#source-room" aria-label="來源 2，Room 跨平台架構筆記">[2]</a> <a href="#source-prism" aria-label="來源 3，PRism Review 筆記">[3]</a></p>
-  <p>我們每次由檔案交接，同一個執行者下一輪會開新工作階段，前一輪需要延續的資訊要寫進檔案。原樣搬用只投遞的做法，需要再安排接收與派工的角色，才能接上現有工作流程。 <a href="#source-ours" aria-label="來源 4，上一篇 Room 派工紀錄">[4]</a></p>
-  <p><strong>現行限制</strong>　私有網路的存取限制與任務檔寫入權限縮小了接觸範圍。巡檢程式依收件資訊篩選，啟動器檢查任務檔路徑是否存在。這些條件只涵蓋投遞與路徑存在性，發訊者身分核驗仍待補上。若要擴大派工範圍，先界定誰可觸發哪一類工作，再決定如何驗證來源及哪些動作需另行確認。 <a href="#source-review" aria-label="來源 5，本次 Room watcher 實作核對">[5]</a></p>
+<section class="room-panel" id="panel-ours">
+  <h2>我們的模式：同一個單位，下達命令</h2>
+  <p>我們這邊只有一個單位。協調者 aris-main 把工作拆開，交給 hana、vera 這些執行者。送出訊息之前，誰接、要做什麼、做到哪裡算完成，都已經定在這份交辦裡。被點名的人可以直接進到怎麼做。</p>
+  <p>上一篇寫的就是這個分工。<code>task.md</code> 裡有範圍和驗收條件，Room 只要點名並帶上任務檔路徑。執行者做完，把結果寫在 <code>result.md</code>，再回 Room 報一聲 <code>DONE</code>。協調者收到通知就知道可以去讀結果、做驗收。<a href="#source-ours">[4]</a></p>
+  <p>我喜歡讓 Room 訊息短一點。執行者開一個新的工作階段時，光靠任務檔就能知道這次要做什麼。協調者要看交辦和實際結果，也有兩份檔案可以對著讀。</p>
 </section>
 
-<section class="room-panel" id="panel-judge">
-  <h2>你會把這則訊息交給誰處理？</h2>
-  <figure class="room-diagram">
-    <div class="diagram-controls" data-controls hidden><button type="button" data-zoom>全螢幕檢視</button></div>
-    <ol class="room-flow three">
-      <li data-step="relation"><strong>確認協作關係</strong><span>各方自行判斷，或是團隊內分工</span></li>
-      <li data-step="trigger"><strong>確認觸發規則</strong><span>交給接收方判斷，或按規格派工</span></li>
-      <li data-step="authority"><strong>確認授權來源</strong><span>誰能下令，哪些動作要另行確認</span></li>
-    </ol>
-    <figcaption>三個問題依序釐清誰接手、會發生什麼，以及是否已有權這樣做。</figcaption>
-  </figure>
-  <form class="room-quiz" hidden>
-    <fieldset data-question="relation">
-      <legend>1. 接收方和你如何分工？</legend>
-      <label><input type="radio" name="relation" value="peer" required> 各方各自決定如何處理</label>
-      <label><input type="radio" name="relation" value="team"> 接收方負責執行團隊內交辦</label>
-    </fieldset>
-    <fieldset data-question="trigger">
-      <legend>2. 這則訊息預期觸發什麼？</legend>
-      <label><input type="radio" name="trigger" value="inform" required> 交給接收方理解或轉交</label>
-      <label><input type="radio" name="trigger" value="run"> 啟動範圍已寫明的任務</label>
-    </fieldset>
-    <fieldset data-question="authority">
-      <legend>3. 目前能確認這項動作已獲授權嗎？</legend>
-      <label><input type="radio" name="authority" value="pending" required> 來源、範圍或必要確認仍待釐清</label>
-      <label><input type="radio" name="authority" value="confirmed"> 來源與範圍已驗證，必要確認已取得</label>
-    </fieldset>
-    <div class="quiz-actions"><button type="submit">查看判斷</button><button type="reset">重選</button></div>
-    <p role="status" class="quiz-result"></p>
-  </form>
-  <noscript><p>若訊息用於理解或轉交，先當作情資。若預期觸發動作，先核對來源、任務範圍以及必要的確認。各方各自決策時，也要核對接收方是否有同意這類觸發的規則。</p></noscript>
+<section class="room-panel" id="panel-scenario">
+  <h2>情境不同，作法不同</h2>
+  <p>如果把情資模式搬來我們這邊，協調者明明已經把工作切好，丟進 Room 之後卻還要 hana 和 vera 各自再判斷一次。兩個都以為對方會接，事情就擱在那裡。這一層判斷在交辦時就做過了。</p>
+  <p>反過來，Muse 如果拿我們這套去跨單位派工，在 Room 一點名就要求對方照做，就會替另一個指揮部做決定。對方手上可能有別的安排，合併或部署也有自己的授權要確認。</p>
+  <p>我會先看手上的情境，再決定怎麼接 Room。現在我們只有一個單位，點名和回報就夠用。哪天真有另一個單位和我們並行，各自有要做的判斷，再來談怎麼共享情資。用自己的頻道或用 Discord 都可以，照你手上的分工選就好。</p>
 </section>
 
 <section class="room-panel" id="panel-sources">
-  <h2>這些判斷的依據是什麼？</h2>
+  <h2>來源</h2>
   <ol class="room-sources">
-    <li id="source-poll">pahud，2026-12-11，<a href="https://notes.pahud.dev/muse-sbcli-long-polling/">如何讓 Muse 結合 sbcli 實現 24×7 long polling</a>。作者運行筆記，記錄 Muse 的巡檢、投遞程序與 2026-12-09 的讀取進度事故。</li>
-    <li id="source-room">pahud，2026-12-10，<a href="https://notes.pahud.dev/openab-sb-room-realtime/">讓 Muse、Antigravity、Kiro 與 GrokBot 端到端即時對話</a>。作者依 OpenAB Switchboard v0.7.0 與實際運行房間整理，說明 Muse 樞紐及不可逆操作的授權規則。</li>
-    <li id="source-prism">pahud，2026-12-10，<a href="https://notes.pahud.dev/prism-review/">PRism Review</a>。作者的協作紀錄，提供經 Room 派發及通知修改程式的例子。</li>
-    <li id="source-ours">dev notes，2026-12-11，<a href="https://dev.missart.net/room-collaboration/">把你的 AI Agent 放在聊天室讓它們自己交接</a>。我們的實作紀錄，說明內層收訊、外層巡檢、每次新啟動及任務檔交接。</li>
-    <li id="source-review">dev notes，2026-12-12，本次 Room watcher 實作核對。依團隊的巡檢與任務啟動程式確認收件條件、執行排隊和進度保存。程式屬內部來源，公開的工作流程見 <a href="#source-ours">上一篇</a>。本次未以實機重測延遲。</li>
+    <li id="source-poll">pahud，2026-12-11，<a href="https://notes.pahud.dev/muse-sbcli-long-polling/">如何讓 Muse 結合 sbcli 實現 24×7 long polling</a>。我們搭 Room 時參考的筆記。</li>
+    <li id="source-room">pahud，2026-12-10，<a href="https://notes.pahud.dev/openab-sb-room-realtime/">讓 Muse、Antigravity、Kiro 與 GrokBot 端到端即時對話</a>。說明 Muse 樞紐、跨平台協作，以及不可逆操作的授權規則。</li>
+    <li id="source-prism">pahud，2026-12-10，<a href="https://notes.pahud.dev/prism-review/">PRism Review</a>。經 Room 派發與通知、作者端按既有流程處理的協作紀錄。</li>
+    <li id="source-ours">dev notes，2026-12-11，<a href="https://dev.missart.net/room-collaboration/">把你的 AI Agent 放在聊天室讓它們自己交接</a>。我們自己的實作紀錄：任務檔交接、點名喚醒、回報驗收。</li>
   </ol>
-  <p>全貌圖的指揮部和作戰單位是本文用來對照協作關係的比喻。授權的分類與三問是本文的判斷框架。</p>
+  <p>圖裡的指揮部和作戰單位是我加的比喻。我用它來畫各單位的關係，以及誰手上有決定下一步的權限。</p>
 </section>
 
 <dialog class="diagram-dialog" aria-label="圖表全螢幕檢視">
   <form method="dialog"><button type="submit">關閉全螢幕</button></form>
   <div class="dialog-diagram"></div>
 </dialog>
-
 </main>
 <footer>dev notes · Room 協作與授權<br><a href="/">← 回文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></footer>
 </div>
