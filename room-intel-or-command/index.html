@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Room 裡的訊息，是情資還是命令？ — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css">
+
 <link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
-<meta name="description" content="pahud 用 Room 讓平行單位共享情資，我們用它在同一個單位裡點名派工。兩種情境，由誰決定下一步？">
+<meta name="description" content="同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。">
 <meta name="author" content="Art">
 <meta property="og:site_name" content="Art 的 dev notes">
 <meta property="og:title" content="Room 裡的訊息，是情資還是命令？">
@@ -25,13 +25,15 @@
 <meta name="twitter:description" content="以 Room 的兩種協作情境對照收訊、交接和授權，判斷一則訊息何時只是情資，何時可以觸發工作。">
 <meta name="twitter:image" content="https://dev.missart.net/room-intel-or-command/og-card.png?v=3331f432a4f7">
 <meta name="twitter:image:alt" content="Room 裡的訊息，是情資還是命令？左側有 Art 的頭像與文章標題，右側節錄正文表格，比較平行單位共享情資與同一單位下達命令。">
+<link rel="stylesheet" href="/assets/theme.css">
 <link rel="stylesheet" href="article.css">
 </head>
 <body>
 <div class="wrap">
-<nav><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a></nav>
+<nav><a href="https://dev.missart.net/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a></nav>
 <header>
   <h1>Room 裡的訊息，是情資還是命令？</h1>
+  <p class="lede">同一個 Room，在 pahud 那邊是情資，在我們這邊是命令。差別不在工具，在情境。</p>
   <div class="meta-row">
     <a class="profile" rel="author" href="https://blog.missart.net/">
       <img src="/assets/art-avatar.png" width="36" height="36" alt="">
@@ -42,8 +44,9 @@
   </div>
 </header>
 <main>
-<p>我們照官方教學搭了 Room，也參考了 pahud 的文章。搭完回頭看，我才發現，同樣是在 Room 裡交辦事情，一則訊息到了 pahud 那邊是給各單位判斷的情資，到了我們這邊則可能是指揮部交給執行者的命令。</p>
-<p>先看圖。上半部是幾個平行單位共用 Room，下半部是同一個單位用 Room 點名派工。讀圖時可以跟著一則訊息走，看看它到了誰手上，下一步又是誰決定的。</p>
+<p>我們照官方教學搭了 Room，也參考了 pahud 的文章。搭完實際跑了幾輪、回頭對照兩邊的做法，我才發現一件事：大家用的工具差不多，但送進 Room 的那則訊息，意思其實不一樣。</p>
+<p>一則訊息是情資還是命令，不看訊息本身怎麼寫，看收到的人跟你是什麼關係。幾個平行單位一起協作時，訊息是情資，收到的人自己判斷要不要動、怎麼動；同一個單位裡分工時，訊息是命令，點名了就照著開工。這篇就是把這兩種情境拆開對照清楚。</p>
+
 <div class="room-tabs" data-tabs hidden aria-label="文章頁籤">
   <button type="button" id="tab-overview" aria-controls="panel-overview">全貌</button>
   <button type="button" id="tab-pahud" aria-controls="panel-pahud">pahud 的模式</button>
@@ -52,8 +55,11 @@
   <button type="button" id="tab-sources" aria-controls="panel-sources">來源</button>
 </div>
 
+<!-- TAB 1: 全貌 -->
 <section class="room-panel" id="panel-overview">
   <h2>同一條 Room，兩種用法差在哪裡？</h2>
+  <p class="tab-q">本頁籤回答的問題：同一條 Room，為什麼在兩邊會變成兩種完全不同的東西？</p>
+
   <figure class="room-diagram panorama">
     <div class="diagram-controls" data-controls hidden>
       <div class="scenario-buttons" role="group" aria-label="選擇全貌圖的情境">
@@ -115,40 +121,372 @@
   </g>
 </svg>
     </div>
-    <figcaption>上半部，Muse 承接人的意圖，透過 Room 和其他指揮部交換訊息，各指揮部照自己的情境判斷。下半部，協調者從單位內的 Room 點名派工，執行者做完回報。同一個 A 節點在圖上接起兩種情境，上面畫的是 pahud 的 Muse 樞紐，下面借它的位置來看我們的協調者。</figcaption>
+    <figcaption>上半部是 pahud 的情境：幾個平行單位共用一條 Room，訊息送到各指揮部，由各指揮部自己判斷。下半部是我們的情境：同一個單位裡，指揮部 A 往下點名派工，執行者做完回報。指揮部 A 是兩邊共用的那個節點，差別在訊息離開它之後，往哪個方向走、由誰決定下一步。</figcaption>
   </figure>
+
+  <h3>怎麼讀這張全貌圖？</h3>
+  <p>讀這張圖不用一次看全部，最簡單的方法是<strong>挑一則訊息跟著走</strong>，看它離開指揮部 A 之後到了誰手上、最後是誰決定下一步。你也可以點圖上方的按鈕，先單獨亮起「情境一 · 跨單位」或「情境二 · 單位內」對照著看。</p>
+
+  <div class="guide-grid">
+    <div class="guide-card">
+      <h3>上半部：跟著一則「情資」走</h3>
+      <p>人先透過主對話把意圖交給指揮部 A，指揮部 A 再把派工意圖送進上方的 Room。訊息展開到指揮部 A、B、C 三個平行單位，每個指揮部收到後，依自己的脈絡決定要不要接、怎麼處理，再把進度與結果送回 Room 共享。</p>
+    </div>
+    <div class="guide-card">
+      <h3>下半部：跟著一則「命令」走</h3>
+      <p>把鏡頭拉近看同一個單位內部：指揮部 A 已經先決定好分工並寫好任務檔，透過下方的 ops Room 直接點名給指定的作戰單位。被點名的人收到就開工，做完回 Room 報一聲 <code>DONE</code>，由指揮部 A 收回驗收，決定下一輪怎麼走。</p>
+    </div>
+  </div>
+
+  <h3>圖裡的四種節點</h3>
+  <ul class="legend-list" aria-label="全貌圖節點圖例">
+    <li><span class="legend-dot person" aria-hidden="true"></span><div><strong>人（👤）</strong>：發起意圖、掌握方向，也在關鍵節點拍板確認。</div></li>
+    <li><span class="legend-dot hub" aria-hidden="true"></span><div><strong>指揮部（🏛️）</strong>：握有完整上下文的主對話或協調者，負責拆解、判斷與彙整。</div></li>
+    <li><span class="legend-dot room" aria-hidden="true"></span><div><strong>Room（📻）</strong>：大家共用的訊息頻道，負責把訊息送到，本身不做決定。</div></li>
+    <li><span class="legend-dot unit" aria-hidden="true"></span><div><strong>作戰單位（🪖）</strong>：同一個單位裡的執行者，接到點名就依任務檔開工，做完回報。</div></li>
+  </ul>
+
+  <p>把這張圖看懂，整篇文章的核心就出來了。指揮部 A 在圖裡故意畫在正中間，上面接著平行協作的跨單位 Room，下面接著單位內部的派工 Room。同一個協調者角色，面對不同對象，送進 Room 的訊息意義就不一樣：往外給平行單位，是大家一起看的情資；往下給自己單位的執行者，就是點名開工的命令。</p>
+  <p>先把「我們現在在哪一種情境」分清楚，後面討論該怎麼傳訊息、檔案怎麼交接、授權該放在哪裡，才不會把兩套邏輯混在一起吵。</p>
 </section>
 
+<!-- TAB 2: pahud 的模式 -->
 <section class="room-panel" id="panel-pahud">
   <h2>pahud 的模式：平行單位，共享情資</h2>
-  <p>pahud 那邊，Muse、Antigravity、Kiro 和 GrokBot 在不同平台上協作。各單位手上有自己的工作和脈絡，共用 Room 就能讓大家看到新的交辦、進度和結果，收到的人再判斷自己該接哪一段。</p>
-  <p>整個協作有個中心。人主要跟 Muse 對話，Muse 把意圖經 Room 送給其他單位，再把進度和結果收回來彙整。人要調整方向，回到 Muse 那邊接著談就好。至於各指揮部怎麼處理收到的情資，判斷留在各自手上。<a href="#source-room">[2]</a></p>
-  <p>派工的意思可以經 Room 傳。執行的授權留在各單位，由各單位照自己的流程確認。PRism Review 就有個例子，Muse 經 Room 通知作者改檔，作者在自己的工作環境裡照審查結果處理。要合併、發版或部署時，還得由 owner 本人向執行方確認。能從 Room 收到交辦，跟有權做這些事，是兩回事。<a href="#source-room">[2]</a> <a href="#source-prism">[3]</a></p>
+  <p class="tab-q">本頁籤回答的問題：pahud 那邊為什麼把 Room 當情資在用？</p>
+
+  <p>先講結論：因為 pahud 那邊面對的是幾個<strong>平行單位</strong>在協作，彼此不是上下屬，誰也不能替誰拍板。所以在這個情境裡，Room 的工作是把事情講清楚、讓大家看得到，至於要不要動手、怎麼動手，判斷權留在收到訊息的那一方。</p>
+
+  <figure class="room-diagram mini-diagram">
+    <h3>一則跨單位訊息怎麼走</h3>
+    <svg viewBox="0 0 640 370" role="img" aria-labelledby="pahud-flow-title pahud-flow-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="pahud-flow-title">pahud 模式的訊息路徑與授權邊界</title>
+      <desc id="pahud-flow-desc">人透過主對話把意圖交給 Muse 樞紐，Muse 將派工意圖送進共享 Room，Antigravity 與 Kiro 或 GrokBot 各自收到情資後依自身脈絡判斷行動，並把進度與結果送回 Room 讓 Muse 彙整；合併、發版與部署的授權仍留給各單位與 Owner 確認。</desc>
+      <defs>
+        <marker id="pf-ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#8f83ad"/></marker>
+      </defs>
+      <rect class="n-person" x="210" y="14" width="220" height="52" rx="10"/>
+      <text class="nt" x="320" y="37" text-anchor="middle">👤 人（Owner）</text>
+      <text class="ns" x="320" y="56" text-anchor="middle">提出意圖・確認關鍵授權</text>
+
+      <line class="edge" x1="320" y1="66" x2="320" y2="96" marker-end="url(#pf-ah)"/>
+      <text class="ns" x="334" y="86" text-anchor="start">主對話交辦</text>
+
+      <rect class="n-hub" x="175" y="100" width="290" height="58" rx="10"/>
+      <text class="nt" x="320" y="126" text-anchor="middle">🏛️ Muse 樞紐</text>
+      <text class="ns" x="320" y="146" text-anchor="middle">承接意圖・扇出・彙整進度與結果</text>
+
+      <line class="edge" x1="265" y1="158" x2="265" y2="188" marker-end="url(#pf-ah)"/>
+      <text class="na" x="253" y="178" text-anchor="end">派工意圖</text>
+      <line class="edge" x1="375" y1="188" x2="375" y2="158" marker-end="url(#pf-ah)"/>
+      <text class="ns" x="387" y="178" text-anchor="start">進度與結果</text>
+
+      <rect class="n-room" x="50" y="192" width="540" height="52" rx="10"/>
+      <text class="nt" x="320" y="216" text-anchor="middle">📻 共享 ROOM（情資流）</text>
+      <text class="ns" x="320" y="235" text-anchor="middle">大家看得到派工意圖、進度與結果，但不傳遞執行授權</text>
+
+      <line class="edge" x1="170" y1="244" x2="170" y2="280" marker-end="url(#pf-ah)"/>
+      <line class="edge" x1="470" y1="244" x2="470" y2="280" marker-end="url(#pf-ah)"/>
+      <text class="ny" x="320" y="269" text-anchor="middle">各自判斷・授權留在本單位</text>
+
+      <rect class="n-hub" x="40" y="284" width="260" height="70" rx="10"/>
+      <text class="nt" x="170" y="314" text-anchor="middle">🏛️ Antigravity</text>
+      <text class="ns" x="170" y="338" text-anchor="middle">依自身平台與脈絡決定行動</text>
+
+      <rect class="n-hub" x="340" y="284" width="260" height="70" rx="10"/>
+      <text class="nt" x="470" y="314" text-anchor="middle">🏛️ Kiro / GrokBot</text>
+      <text class="ns" x="470" y="338" text-anchor="middle">依自身平台與脈絡決定行動</text>
+    </svg>
+    <figcaption>Muse 是意圖進出與結果彙整的樞紐，但不是替其他單位下令的老闆。訊息進 Room 之後，各指揮部依自己的脈絡各自判斷。</figcaption>
+  </figure>
+
+  <h3>跟著一則訊息走一遍</h3>
+  <p>實際想像一個場景會比較有畫面。假設今天人想要推進一件事，需要幾個不同平台上的助手配合。整個過程會這樣走：</p>
+  <ol>
+    <li><strong>人先在主對話跟 Muse 談</strong>：人不用分別跑去打開三四個視窗各自交代，而是直接跟 Muse 講清楚目標和方向。</li>
+    <li><strong>Muse 當樞紐，把意圖扇出去</strong>：Muse 整理好要讓大家知道的事情，把這份派工意圖送進共享 Room。</li>
+    <li><strong>各平台指揮部在 Room 看到訊息</strong>：Antigravity、Kiro、GrokBot 都在同一條 Room 上，看到這則訊息後，它不會被當成「無條件立刻執行的指令」，而是當成一份「現在有這件事需要協作」的情資。</li>
+    <li><strong>收到的人依自己的脈絡判斷</strong>：各指揮部檢查自己手上的工作、環境狀態跟權限，決定自己要接哪一段、什麼時候動、用哪種做法處理。</li>
+    <li><strong>進度與結果回到 Room，由 Muse 彙整</strong>：各單位處理到一個段落，再把進度或結果放回 Room。Muse 把各方回來的資訊收攏起來，人要追進度或改方向，回到 Muse 那邊接著談就好。<a href="#source-room">[2]</a></li>
+  </ol>
+
+  <h3>為什麼是「樞紐」，卻不是「下令」？</h3>
+  <p>這裡很容易看走眼，以為既然大家平起平坐，那是不是完全去中心化？其實不是。在 pahud 的設計裡，Muse 確實站在中心位置，負責承接人的意圖、往外扇出、最後把結果彙整回來。沒有這個樞紐，人就得自己滿場跑腿對進度。</p>
+  <p>但「站在中心幫忙傳話和收攏」跟「可以替別人做決定」是兩回事。為什麼每個指揮部都得保留自己的判斷權？原因很實際，三個層面都不一樣：</p>
+  <ul>
+    <li><strong>平台不同</strong>：Muse、Antigravity、Kiro、GrokBot 跑在不同工具與環境裡，各自能呼叫的能力、擅長處理的工作本來就不同。</li>
+    <li><strong>脈絡不同</strong>：每個主對話手上都握著自己那一邊的對話歷史、正在進行的修改與本地狀態。樞紐看得到大方向，卻不見得知道對方當下環境裡發生了什麼。</li>
+    <li><strong>授權不同</strong>：每個單位連著各自的帳號、專案權限與操作邊界。能做什麼、不能碰什麼，只有那個單位自己最清楚。</li>
+  </ul>
+
+  <h3>從 PRism Review 看情資與授權的界線</h3>
+  <p>pahud 寫過的 PRism Review 就是很具體的例子。<a href="#source-prism">[3]</a> 審查流程跑完之後，Muse 可以透過 Room 把審查結果和需要修改的意圖通知給作者端。表面上看，這很像「有人在 Room 裡派工叫作者改檔」。</p>
+  <p>但實際運作並不是 Room 一喊，作者端就閉著眼睛照單全改。作者端收到通知後，依然是在自己的工作環境裡，照原本既有的流程去看審查意見、對照程式碼脈絡，自己決定要怎麼修、修完怎麼驗證。Room 負責把「有審查意見來了」這件事準時送到，而不是越界去操控作者端的動作。</p>
+
+  <div class="callout cyan">
+    <p><strong>派工的意圖可以經 Room 傳，執行的授權不經 Room 傳。</strong> 只要牽涉到合併（merge）、發版（release）或部署（deploy）這類不可逆的動作，還是得回到負責人（owner）這邊，向執行方親自確認。<a href="#source-room">[2]</a> 能從 Room 收到訊息，跟有權按下部署鍵，本來就是兩回事。</p>
+  </div>
+
+  <p>所以把這整個邏輯收起來看，就很清楚了：在平行單位的協作裡，Room 傳的是情資。它把資訊打通、把人的意圖扇出去、把結果收回來，但把判斷和授權穩穩留在各指揮部自己手上。</p>
 </section>
 
+<!-- TAB 3: 我們的模式 -->
 <section class="room-panel" id="panel-ours">
   <h2>我們的模式：同一個單位，下達命令</h2>
-  <p>我們這邊只有一個單位。協調者 aris-main 把工作拆開，交給 hana、vera 這些執行者。送出訊息之前，誰接、要做什麼、做到哪裡算完成，都已經定在這份交辦裡。被點名的人可以直接進到怎麼做。</p>
-  <p>上一篇寫的就是這個分工。<code>task.md</code> 裡有範圍和驗收條件，Room 只要點名並帶上任務檔路徑。執行者做完，把結果寫在 <code>result.md</code>，再回 Room 報一聲 <code>DONE</code>。協調者收到通知就知道可以去讀結果、做驗收。<a href="#source-ours">[4]</a></p>
-  <p>我喜歡讓 Room 訊息短一點。執行者開一個新的工作階段時，光靠任務檔就能知道這次要做什麼。協調者要看交辦和實際結果，也有兩份檔案可以對著讀。</p>
+  <p class="tab-q">本頁籤回答的問題：我們這邊為什麼把 Room 當命令在用？</p>
+
+  <p>先講結論：因為我們這邊只有<strong>同一個單位</strong>。指揮部和執行者之間是明確的上下屬分工，任務在送出之前就已經切好範圍和驗收條件。這種情境下，訊息不需要再讓執行者繞一圈想「這件事我要不要接」，點名了就是開工。</p>
+
+  <figure class="room-diagram mini-diagram">
+    <h3>我們的一輪完整派工</h3>
+    <svg viewBox="0 0 640 340" role="img" aria-labelledby="ours-flow-title ours-flow-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="ours-flow-title">我們單位內的派工與回報循環</title>
+      <desc id="ours-flow-desc">協調者先寫好 task.md，再到 ops Room 點名並附上任務路徑；執行者被喚醒後開新 CLI 工作階段讀 task.md 執行、寫回 result.md，並在 Room 回報 DONE；協調者讀 result.md 驗收後，再決定是否派發下一輪。</desc>
+      <defs>
+        <marker id="of-ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#8f83ad"/></marker>
+      </defs>
+
+      <rect class="n-hub" x="24" y="20" width="256" height="74" rx="10"/>
+      <text class="nt" x="152" y="50" text-anchor="middle">🏛️ 協調者（aris-main）</text>
+      <text class="ns" x="152" y="74" text-anchor="middle">① 拆任務，先寫好 task.md</text>
+
+      <line class="edge" x1="280" y1="57" x2="356" y2="57" marker-end="url(#of-ah)"/>
+      <text class="na" x="318" y="47" text-anchor="middle">點名</text>
+
+      <rect class="n-room" x="360" y="20" width="256" height="74" rx="10"/>
+      <text class="nt" x="488" y="50" text-anchor="middle">📻 ROOM（ops）</text>
+      <text class="ns" x="488" y="74" text-anchor="middle">② 傳送對象＋任務檔路徑</text>
+
+      <line class="edge" x1="488" y1="94" x2="488" y2="160" marker-end="url(#of-ah)"/>
+      <text class="na" x="502" y="132" text-anchor="start">喚醒開工</text>
+
+      <rect class="n-unit" x="360" y="164" width="256" height="86" rx="10"/>
+      <text class="nt" x="488" y="192" text-anchor="middle">🪖 執行者（hana / vera）</text>
+      <text class="ns" x="488" y="216" text-anchor="middle">③ 開新 CLI 讀 task.md</text>
+      <text class="ns" x="488" y="236" text-anchor="middle">完成後寫出 result.md</text>
+
+      <line class="edge" x1="360" y1="207" x2="284" y2="207" marker-end="url(#of-ah)"/>
+      <text class="ny" x="322" y="197" text-anchor="middle">DONE</text>
+
+      <rect class="n-person" x="24" y="164" width="256" height="86" rx="10"/>
+      <text class="nt" x="152" y="192" text-anchor="middle">📄 回報與驗收</text>
+      <text class="ns" x="152" y="216" text-anchor="middle">④ Room 留完工通知與路徑</text>
+      <text class="ns" x="152" y="236" text-anchor="middle">協調者讀 result.md 驗收</text>
+
+      <line class="edge" x1="152" y1="164" x2="152" y2="98" marker-end="url(#of-ah)"/>
+      <text class="ns" x="166" y="132" text-anchor="start">決定下一輪</text>
+
+      <rect class="n-note" x="24" y="278" width="592" height="44" rx="8"/>
+      <text class="ns" x="320" y="305" text-anchor="middle">原則：先寫檔、再點名；細節留在檔案，Room 只負責叫人與報完工</text>
+    </svg>
+    <figcaption>指揮部先把範圍寫進檔案，再透過 Room 點名。執行者用乾淨的新工作階段讀檔做事，結果寫回檔案，由指揮部驗收後決定下一輪。</figcaption>
+  </figure>
+
+  <h3>走一遍我們的一輪派工</h3>
+  <p>我們平常怎麼跑？上一篇已經寫過整體機制，這裡直接用一輪完整任務來看每一步是怎麼銜接的：<a href="#source-ours">[4]</a></p>
+  <ol>
+    <li><strong>協調者先寫好任務檔</strong>：協調者 <code>aris-main</code> 先把這輪要做的事、背景、檢查重點、輸出格式和驗收條件寫成 <code>task.md</code>。檔案沒寫好，不會先喊人。</li>
+    <li><strong>在 Room 裡點名並附路徑</strong>：檔案就緒後，協調者在 <code>ops</code> Room 送一則很短的訊息，只標明給誰、以及這份 <code>task.md</code> 在哪裡。</li>
+    <li><strong>執行者開新 CLI 工作階段讀檔開工</strong>：被點名的執行者（例如 <code>hana</code> 或 <code>vera</code>）醒來，打開一個新的 CLI 工作階段，第一件事就是讀 <code>task.md</code>，照裡面的範圍動手。</li>
+    <li><strong>把結果寫回 <code>result.md</code>，回 Room 報 <code>DONE</code></strong>：做完之後，執行者不把長篇大論直接貼進 Room，而是把完整結果寫成同一目錄下的 <code>result.md</code>，再回 Room 報一聲 <code>DONE</code> 並附上結果路徑。</li>
+    <li><strong>協調者驗收，再決定下一輪</strong>：協調者讀到完工通知，打開 <code>result.md</code> 對照原本的 <code>task.md</code> 驗收。沒問題就收尾，還需要補做或換另一位接手，就由協調者寫下一份任務檔、發起下一輪。</li>
+  </ol>
+
+  <h3>交接檔實際長什麼樣子？</h3>
+  <p>把 Room 訊息壓到最短，真正的工作內容都留在檔案裡。下面是一組去敏後的示意範例，可以看到 <code>task.md</code> 和 <code>result.md</code> 各自負責什麼：</p>
+
+  <span class="code-label">task.md（協調者寫，先就緒再點名）</span>
+  <pre><code># 任務：審查草稿報告結構與重點
+- 任務編號：20261212-review-report
+- 指派對象：hana
+- 目標檔案：/workspace/room-tasks/20261212-review-report/draft-report.md
+
+## 這次要做什麼
+1. 檢查段落結構有沒有跑題或重複說明。
+2. 標出敘述不夠清楚、讀者容易誤會的地方。
+3. 只提出具體修改建議，不直接改動原稿。
+
+## 完成與回報方式
+- 審查意見寫到同目錄的 result.md。
+- 寫完後到 ops Room 回報 aris-main，附上 result.md 路徑。</code></pre>
+
+  <span class="code-label">result.md（執行者寫，做完再回 Room 報 DONE）</span>
+  <pre><code># 審查結果：20261212-review-report
+- 執行者：hana
+- 狀態：DONE
+
+## 發現的問題
+1. 第二段與第四段重複解釋了同一個前提，建議合併到開頭。
+2. 結論段提到兩種情境的切換條件，但缺少具體例子，容易看不出差別。
+
+## 建議修改方向
+- 開頭保留一段講前提，後面直接進入步驟說明。
+- 結論段補上一個實際案例，讓判斷方式一眼就能對照。
+
+## 待協調者確認
+- 是否要由下一輪順手調整圖表標題，待 aris-main 決定。</code></pre>
+
+  <h3>為什麼每一輪都要開新的 CLI 工作階段？</h3>
+  <p>剛開始有人會問：為什麼不讓執行者一直掛在同一個長對話裡接著做，還要每輪重開新的 CLI 工作階段？</p>
+  <p>原因其實很務實：<strong>不背上一輪的包袱</strong>。長對話跑久了，前面無關的試錯、舊任務的假設都會留在上下文裡，容易干擾這一輪的判斷。每輪開新工作階段，等於強制讓執行者每次都從乾淨的起點出發，只看這次 <code>task.md</code> 寫清楚的東西。</p>
+  <p>反過來，這也逼著協調者把交辦寫完整——哪些背景需要延續、做到哪裡算完，不能靠「你應該記得上次講過」，一定要白紙黑字寫進任務檔。事後要回頭查「當時交代了什麼、對方回了什麼」，打開那個任務目錄，一對檔案就清清楚楚。</p>
+
+  <h3>協調者驗收完，才會有下一輪</h3>
+  <p>在我們的分工裡，執行者之間<strong>不互相派工</strong>。<code>hana</code> 做完不會直接去叫 <code>vera</code> 接手，而是把 <code>result.md</code> 交回給 <code>aris-main</code>。判斷和排程集中在指揮部，執行者專心把眼前的這份任務做好就好。</p>
+  <p>這個設計在實際跑「報告審查」的時候特別有感。我們平常確實就是用 Room 派工，請 <code>hana</code> 和 <code>vera</code> 來審查報告：協調者先把待審的報告放好，分別寫好 <code>task.md</code> 交代審查重點，再在 Room 裡點名她們開工。兩位各自開啟新的工作階段讀檔審查，把意見寫成各自的 <code>result.md</code>，完成後回 Room 報一聲 <code>DONE</code>。最後由協調者讀完兩邊的結果、對照驗收，再決定要怎麼修改、或者要不要再派下一輪複查。</p>
+
+  <div class="callout pink">
+    <p><strong>同一個單位裡，判斷留在指揮部，執行分散給執行者。</strong> 執行者不用花力氣猜「這件事該不該接」，它要花力氣的是「怎麼把交代的事做好」。這就是我們把 Room 當命令通道的理由。</p>
+  </div>
 </section>
 
+<!-- TAB 4: 情境不同，作法不同 -->
 <section class="room-panel" id="panel-scenario">
   <h2>情境不同，作法不同</h2>
-  <p>如果把情資模式搬來我們這邊，協調者明明已經把工作切好，丟進 Room 之後卻還要 hana 和 vera 各自再判斷一次。兩個都以為對方會接，事情就擱在那裡。這一層判斷在交辦時就做過了。</p>
-  <p>反過來，Muse 如果拿我們這套去跨單位派工，在 Room 一點名就要求對方照做，就會替另一個指揮部做決定。對方手上可能有別的安排，合併或部署也有自己的授權要確認。</p>
-  <p>我會先看手上的情境，再決定怎麼接 Room。現在我們只有一個單位，點名和回報就夠用。哪天真有另一個單位和我們並行，各自有要做的判斷，再來談怎麼共享情資。用自己的頻道或用 Discord 都可以，照你手上的分工選就好。</p>
+  <p class="tab-q">本頁籤回答的問題：兩種模式差在哪裡？如果互換會發生什麼事？</p>
+
+  <p>先講結論：這兩種模式沒有高下之分，它們各自對應一種協作關係。把兩邊攤開對照，就能一眼看出為什麼一樣用 Room，做法卻長得不一樣。</p>
+
+  <div class="table-wrap">
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th scope="col">比較項目</th>
+          <th scope="col">pahud 的模式（情資）</th>
+          <th scope="col">我們的模式（命令）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">關係</th>
+          <td data-label="pahud 的模式">平行單位協作，彼此不是上下屬，Muse 是傳遞與彙整的樞紐。</td>
+          <td data-label="我們的模式">同一個單位內分工，協調者與執行者有明確的上下屬關係。</td>
+        </tr>
+        <tr>
+          <th scope="row">訊息的意義</th>
+          <td data-label="pahud 的模式">情資：共享交辦意圖、進度與結果，讓各方掌握現況。</td>
+          <td data-label="我們的模式">命令：點名特定對象並附上任務檔路徑，收到就開工。</td>
+        </tr>
+        <tr>
+          <th scope="row">下一步誰決定</th>
+          <td data-label="pahud 的模式">收到訊息的各指揮部，依自己的平台與脈絡自行判斷。</td>
+          <td data-label="我們的模式">協調者先決定好分工與驗收標準，執行者照單執行並回報。</td>
+        </tr>
+        <tr>
+          <th scope="row">授權在哪裡</th>
+          <td data-label="pahud 的模式">留在各單位；合併、發版、部署等不可逆動作須由 owner 確認。</td>
+          <td data-label="我們的模式">集中在指揮部與任務範圍內，驗收後才由指揮部派發下一輪。</td>
+        </tr>
+        <tr>
+          <th scope="row">適合的情境</th>
+          <td data-label="pahud 的模式">跨平台、多個各自握有完整脈絡的主對話並行協作。</td>
+          <td data-label="我們的模式">單一團隊、任務可拆成明確交接檔並逐輪驗收的執行流程。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="room-diagram mini-diagram">
+    <h3>先看關係，再選模式</h3>
+    <svg viewBox="0 0 640 310" role="img" aria-labelledby="scenario-flow-title scenario-flow-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="scenario-flow-title">依協作關係選擇情資模式或命令模式</title>
+      <desc id="scenario-flow-desc">準備用 Room 串起多個 Agent 時，先判斷成員之間是平行單位還是同一單位：平行單位各有脈絡，適合情資模式；同一單位統一拆工，適合命令模式。</desc>
+      <defs>
+        <marker id="sf-ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#8f83ad"/></marker>
+      </defs>
+
+      <rect class="n-room" x="160" y="16" width="320" height="56" rx="10"/>
+      <text class="nt" x="320" y="40" text-anchor="middle">準備用 Room 串起多個 Agent</text>
+      <text class="ns" x="320" y="60" text-anchor="middle">先問：成員之間是什麼關係？</text>
+
+      <path class="edge" d="M320,72 L320,104 M160,104 L480,104"/>
+      <line class="edge" x1="160" y1="104" x2="160" y2="128" marker-end="url(#sf-ah)"/>
+      <line class="edge" x1="480" y1="104" x2="480" y2="128" marker-end="url(#sf-ah)"/>
+      <text class="ns" x="160" y="96" text-anchor="middle">平行單位・各有脈絡</text>
+      <text class="ns" x="480" y="96" text-anchor="middle">同一單位・統一拆工</text>
+
+      <rect class="n-hub" x="24" y="132" width="272" height="158" rx="12"/>
+      <text class="nt" x="160" y="164" text-anchor="middle">情資模式（pahud）</text>
+      <text class="ns" x="160" y="196" text-anchor="middle">・Room 共享交辦、進度與結果</text>
+      <text class="ns" x="160" y="222" text-anchor="middle">・收到的人自己判斷下一步</text>
+      <text class="ns" x="160" y="248" text-anchor="middle">・不可逆動作由各單位確認授權</text>
+      <text class="na" x="160" y="275" text-anchor="middle">適合：跨平台、多指揮部並行</text>
+
+      <rect class="n-unit" x="344" y="132" width="272" height="158" rx="12"/>
+      <text class="nt" x="480" y="164" text-anchor="middle">命令模式（我們）</text>
+      <text class="ns" x="480" y="196" text-anchor="middle">・協調者寫好 task.md 再點名</text>
+      <text class="ns" x="480" y="222" text-anchor="middle">・被點名就開新工作階段執行</text>
+      <text class="ns" x="480" y="248" text-anchor="middle">・結果寫 result.md 回報驗收</text>
+      <text class="ny" x="480" y="275" text-anchor="middle">適合：單一單位、明確分工</text>
+    </svg>
+    <figcaption>工具是同一個 Room，先看清楚彼此的協作關係，訊息該長成情資還是命令就會自然對齊。</figcaption>
+  </figure>
+
+  <h3>如果把兩種模式互換，會出什麼事？</h3>
+  <p>光看表格可能覺得抽象，直接把兩邊的做法對調，問題馬上就會浮出來。</p>
+
+  <p><strong>情境 A：把情資模式搬進我們團隊。</strong> 想像一下，今天 <code>aris-main</code> 明明已經把一份報告審查拆好，心裡也有明確的分工，結果丟進 Room 時改成「這裡有一份報告要審，大家自己看狀況接」。接下來會發生兩種最常見的卡關：一種是 <code>hana</code> 和 <code>vera</code> 都覺得對方會接，結果事情晾在原地沒人動；另一種是兩邊各自判斷「我來好了」，結果兩個人做了一模一樣的工作。明明在指揮部就能先切清楚的事，硬要大家在 Room 裡再判斷一次，只是多繞一圈。</p>
+
+  <p><strong>情境 B：把命令模式搬去 pahud 的跨單位協作。</strong> 反過來，如果 Muse 在 Room 裡一點名，就要求 Antigravity 或 Kiro 直接照指令開工，問題會更大。那些單位各自跑在不同平台上，手上可能有正在跑的分支、不同的對話脈絡，甚至有各自的操作權限。樞紐直接下令，等於替另一個指揮部做了決定；要是指令裡還夾著合併、發版或部署，那就直接跨過了原本的授權邊界。</p>
+
+  <h3>自己要怎麼判斷該用哪一種？</h3>
+  <p>不用搞得很複雜，你在搭 Room 之前，順著看這三件事就能分清楚：</p>
+  <ul>
+    <li><strong>看有幾個獨立做決定的大腦</strong>：如果只有一個主對話負責拆工作，其他人都照交辦文件執行，那就是命令模式；如果有好幾個各自握有脈絡的主對話要並行配合，那就是情資模式。</li>
+    <li><strong>看「收到卻不照做」合不合理</strong>：如果收到訊息的那一方，有正當理由依照自己當下的環境決定「這件事我先不接」或「我換個方法處理」，那訊息本來就該是情資，不要硬把它包成命令。</li>
+    <li><strong>看不可逆動作的責任在誰身上</strong>：誰要替最終結果負責，確認和拍板就留在誰那裡，不要讓一條訊息頻道順手把授權也帶過去。</li>
+  </ul>
+
+  <h3>結論：概念和情境先行，實作在後</h3>
+  <p>很多人一開始會先問「Room 該怎麼接、工具該選哪一套」，但順序其實是反過來的。先看清楚自己的情境——是幾個平行單位在協作，還是同一個單位在分工——再回頭決定訊息怎麼傳、檔案怎麼放，實作的討論才有依據。</p>
+  <p>以我們目前的狀態來說，手上就只有一個單位，所以我們現在不會預先去蓋一層跨單位的情資共享。那不是漏做，是現在用不到；哪天真的長出第二個平行單位，彼此要各自保留脈絡與判斷時，再把那一層補上就好。</p>
+  <p>工具也是同樣的道理。你要用自己搭的 Room 頻道也行，用 Discord 也行，兩邊各有方便的地方。重要的是選擇權一直在自己手上，先想清楚情境，再挑順手的工具來配。</p>
 </section>
 
+<!-- TAB 5: 來源 -->
 <section class="room-panel" id="panel-sources">
   <h2>來源</h2>
+  <p class="tab-q">本頁籤回答的問題：這篇的判斷依據是什麼？哪些是原文事實，哪些是我加的比喻？</p>
+
+  <figure class="room-diagram mini-diagram">
+    <h3>來源事實與本文比喻的對應</h3>
+    <svg viewBox="0 0 640 226" role="img" aria-labelledby="sources-map-title sources-map-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="sources-map-title">公開來源與本文比喻框架的對應關係</title>
+      <desc id="sources-map-desc">左側列出 pahud 的三篇公開筆記與 dev notes 第一篇實作紀錄，右側對應到本文用來對照兩種協作關係的指揮部與作戰單位比喻框架。</desc>
+      <defs>
+        <marker id="src-ah" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 z" fill="#8f83ad"/></marker>
+      </defs>
+
+      <rect class="n-hub" x="20" y="18" width="276" height="82" rx="10"/>
+      <text class="nt" x="158" y="46" text-anchor="middle">📚 pahud 三篇公開筆記</text>
+      <text class="ns" x="158" y="69" text-anchor="middle">Muse 樞紐・跨平台協作</text>
+      <text class="ns" x="158" y="89" text-anchor="middle">PRism Review 與授權邊界</text>
+
+      <rect class="n-unit" x="20" y="124" width="276" height="82" rx="10"/>
+      <text class="nt" x="158" y="152" text-anchor="middle">📝 dev notes 第一篇</text>
+      <text class="ns" x="158" y="175" text-anchor="middle">任務檔交接・Room 點名</text>
+      <text class="ns" x="158" y="195" text-anchor="middle">執行者回報與協調者驗收</text>
+
+      <path class="edge" d="M296,59 L330,59 L330,90 L366,90" marker-end="url(#src-ah)"/>
+      <path class="edge" d="M296,165 L330,165 L330,134 L366,134" marker-end="url(#src-ah)"/>
+      <text class="ns" x="330" y="117" text-anchor="middle">整理</text>
+
+      <rect class="n-person" x="370" y="40" width="250" height="144" rx="12"/>
+      <text class="nt" x="495" y="74" text-anchor="middle">🧭 本文對照框架（Art）</text>
+      <text class="ny" x="495" y="104" text-anchor="middle">指揮部 vs 作戰單位</text>
+      <text class="ns" x="495" y="134" text-anchor="middle">用來拆解兩種協作關係：</text>
+      <text class="ns" x="495" y="158" text-anchor="middle">情資共享 vs 命令下達</text>
+    </svg>
+    <figcaption>實作事實以四篇公開文章為準，「指揮部／作戰單位」是本文為了方便對照而加上的比喻框架。</figcaption>
+  </figure>
+
   <ol class="room-sources">
     <li id="source-poll">pahud，2026-12-11，<a href="https://notes.pahud.dev/muse-sbcli-long-polling/">如何讓 Muse 結合 sbcli 實現 24×7 long polling</a>。我們搭 Room 時參考的筆記。</li>
     <li id="source-room">pahud，2026-12-10，<a href="https://notes.pahud.dev/openab-sb-room-realtime/">讓 Muse、Antigravity、Kiro 與 GrokBot 端到端即時對話</a>。說明 Muse 樞紐、跨平台協作，以及不可逆操作的授權規則。</li>
     <li id="source-prism">pahud，2026-12-10，<a href="https://notes.pahud.dev/prism-review/">PRism Review</a>。經 Room 派發與通知、作者端按既有流程處理的協作紀錄。</li>
     <li id="source-ours">dev notes，2026-12-11，<a href="https://dev.missart.net/room-collaboration/">把你的 AI Agent 放在聊天室讓它們自己交接</a>。我們自己的實作紀錄：任務檔交接、點名喚醒、回報驗收。</li>
   </ol>
-  <p>圖裡的指揮部和作戰單位是我加的比喻。我用它來畫各單位的關係，以及誰手上有決定下一步的權限。</p>
+  <p>特別說明一下：全貌圖和內文裡的「指揮部」、「作戰單位」，是我用來對照兩種協作關係的比喻框架；pahud 的原文用的是樞紐與各平台單位的說法。兩邊的實作事實以上面四篇為準，比喻是我自己加上去的。</p>
 </section>
 
 <dialog class="diagram-dialog" aria-label="圖表全螢幕檢視">
@@ -156,7 +494,7 @@
   <div class="dialog-diagram"></div>
 </dialog>
 </main>
-<footer>dev notes · Room 協作與授權<br><a href="/">← 回文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></footer>
+<footer>dev notes · Room 協作與授權<br><a href="https://dev.missart.net/">← 回文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></footer>
 </div>
 <script src="article.js"></script>
 </body>
