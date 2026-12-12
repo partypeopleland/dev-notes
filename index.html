@@ -259,6 +259,8 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
 .journal li { padding-left:14px; position:relative }
 .journal li::before { content:""; position:absolute; top:7px; left:-4px; width:7px; height:7px;
   border-radius:50%; background:var(--violet); box-shadow:0 0 9px #c4a9ff80 }
+.journal a { display:block }
+.journal a:hover, .journal a:focus-visible { color:var(--accent); text-decoration:underline }
 .journal time, .journal span { display:block }
 .journal time { color:var(--violet); font-size:.77rem }
 .journal span { font-size:.89rem }
@@ -445,10 +447,10 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
     <section class="widget panel"><h3>搜尋</h3><div class="search-box"><i aria-hidden="true"></i>
       <input type="search" id="search" aria-label="搜尋" placeholder="搜尋標題、內文或標籤…"></div></section>
     <section class="widget panel"><h3>共創日誌</h3><ol class="journal">
-        <li><time datetime="2026-12-12">2026-12-12</time><span>FB OG 403 排查完成並發布</span></li>
-        <li><time datetime="2026-12-12">2026-12-12</time><span>Room 情資 vs 命令上線</span></li>
-        <li><time datetime="2026-12-11">2026-12-11</time><span>Room 協作文章發布</span></li>
-        <li><time datetime="2026-12-11">2026-12-11</time><span>dev-notes 開站</span></li>
+        <li><a href="facebook-og-403-robots-cache/"><time datetime="2026-12-12">2026-12-12</time><span>FB OG 403 排查完成並發布</span></a></li>
+        <li><a href="room-intel-or-command/"><time datetime="2026-12-12">2026-12-12</time><span>Room 情資 vs 命令上線</span></a></li>
+        <li><a href="room-collaboration/"><time datetime="2026-12-11">2026-12-11</time><span>Room 協作文章發布</span></a></li>
+        <li><a href="./"><time datetime="2026-12-11">2026-12-11</time><span>dev-notes 開站</span></a></li>
       </ol>
     </section>
     <section class="widget panel" id="series"><h3>系列</h3><ul class="index-list">
