@@ -1,10 +1,12 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>dev notes｜art 的技術隨筆</title>
 <meta name="description" content="art 的技術筆記，記錄實際用過的工具和做法。">
+<meta name="author" content="art">
 <link rel="canonical" href="https://dev.missart.net/">
 <meta property="og:site_name" content="Art 的 dev notes">
 <meta property="og:title" content="art 的技術隨筆">
@@ -23,122 +25,487 @@
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/og-card.png">
 <meta name="twitter:image:alt" content="深紫色首頁分享圖，左側是「art 的技術隨筆」與副標「記錄實際用過的工具和做法」，右側是 art 的頭像。">
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "art 的技術隨筆",
+      "url": "https://dev.missart.net/",
+      "description": "隨手寫寫，免得下次又忘記。",
+      "inLanguage": "zh-Hant"
+    },
+    {
+      "@type": "ItemList",
+      "name": "文章列表",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "item": {
+            "@type": "BlogPosting",
+            "headline": "robots.txt 明明寫對了，Facebook 還是說你擋住它",
+            "url": "https://dev.missart.net/facebook-og-403-robots-cache/",
+            "datePublished": "2026-12-12",
+            "keywords": [
+              "Open Graph",
+              "Facebook",
+              "robots.txt"
+            ],
+            "description": "dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook 死咬 403。記錄逐項排除、隔離測試到繞過網域級快取的證據鏈。",
+            "author": [
+              {
+                "@type": "Person",
+                "name": "art"
+              },
+              {
+                "@type": "Person",
+                "name": "aris",
+                "description": "AI 助理"
+              }
+            ],
+            "inLanguage": "zh-Hant"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "item": {
+            "@type": "BlogPosting",
+            "headline": "Room 裡的訊息，是情資還是命令？",
+            "url": "https://dev.missart.net/room-intel-or-command/",
+            "datePublished": "2026-12-12",
+            "keywords": [
+              "Room",
+              "OpenAB",
+              "AI 協作"
+            ],
+            "description": "同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。",
+            "author": [
+              {
+                "@type": "Person",
+                "name": "art"
+              },
+              {
+                "@type": "Person",
+                "name": "aris",
+                "description": "AI 助理"
+              }
+            ],
+            "inLanguage": "zh-Hant"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "item": {
+            "@type": "BlogPosting",
+            "headline": "把你的 AI Agent 放在聊天室讓它們自己交接",
+            "url": "https://dev.missart.net/room-collaboration/",
+            "datePublished": "2026-12-11",
+            "keywords": [
+              "Room",
+              "OpenAB",
+              "AI 協作"
+            ],
+            "description": "協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才開啟新的 Agent 工作階段。",
+            "author": [
+              {
+                "@type": "Person",
+                "name": "art"
+              },
+              {
+                "@type": "Person",
+                "name": "aris",
+                "description": "AI 助理"
+              }
+            ],
+            "inLanguage": "zh-Hant"
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 <style>
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh;
-    font-family: var(--sans);
-    background: var(--page-bg); color: var(--ink); line-height: 1.75;
-    -webkit-text-size-adjust: 100%;
-  }
-  a { color: var(--accent); }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px 64px; }
+:root {
+  --bg:#0b0a17; --surface:#17132a; --surface2:#201932; --ink:#f6f1ff; --muted:#bdb1d2;
+  --line:#44345e; --accent:#65eaff; --violet:#c4a9ff; --signal:#ffdf71; --pink:#ff8bae;
+  --mono:ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  color:var(--ink);
+  background:var(--bg);
+}
+*, *::before, *::after { box-sizing:border-box }
+html, body { max-width:100%; margin:0 }
+body { font-size:16px; line-height:1.65; overflow-wrap:anywhere }
+img { max-width:100%; height:auto; vertical-align:middle }
+[hidden] { display:none !important }
+a { color:inherit; text-decoration:none }
+a:hover { color:var(--accent) }
+button, input { font:inherit; color:inherit }
+button { cursor:pointer }
+a, button, input { outline-offset:4px }
+:focus-visible { outline:2px solid var(--accent) }
+h1, h2, h3, p, ul, ol, dl, dd, blockquote { margin:0 }
+ul, ol { padding:0; list-style:none }
+h1, h2, h3 { line-height:1.25 }
+h2 { font-size:clamp(1.45rem, 2.2vw, 1.85rem) }
+section[id], article[id] { scroll-margin-top:18px }
+.frame { width:min(1140px, calc(100% - 64px)); margin-inline:auto }
+.site-header { border-bottom:1px solid var(--line); background:rgba(11,10,23,.76) }
+.header-inner, .footer-inner { display:flex; align-items:center; justify-content:space-between; gap:12px 30px }
+.header-inner { min-height:72px; padding-block:11px }
+.brand { display:inline-flex; align-items:center; gap:10px; font-size:1rem; font-weight:760; line-height:1.35 }
+.brand-mark { display:grid; place-items:center; flex:none; width:29px; height:29px; border:1px solid var(--line);
+  border-radius:7px; color:var(--accent); font:700 17px/1 var(--mono) }
+nav { display:flex; flex-wrap:wrap; gap:5px clamp(12px, 2.4vw, 27px); color:var(--muted); font-size:.9rem }
+nav a { padding-block:5px }
+nav a:last-child { color:var(--accent) }
+.hero { margin-block:30px 36px }
+.hero h1 { margin-block:9px 7px; font-size:clamp(2rem, 5vw, 4.05rem); font-weight:850; letter-spacing:-.055em; text-wrap:balance }
+.eyebrow { display:block; color:var(--accent); font:700 .72rem/1.5 var(--mono); letter-spacing:.13em }
+.tagline { color:var(--ink); font-size:clamp(1.03rem, 2vw, 1.27rem); font-weight:680 }
+.hero-copy { max-width:39em; margin-top:11px; color:var(--muted); text-wrap:pretty }
+.article, .widget { min-width:0 }
+.feed-head { display:flex; gap:10px 18px; justify-content:space-between; align-items:end; margin-bottom:14px }
+.feed-tools { display:flex; flex-wrap:wrap; justify-content:end; align-items:center; gap:5px 10px; text-align:right }
+.feed-tools p { color:var(--muted); font-size:.85rem }
+#clear { background:var(--surface2); border:1px solid var(--line); color:var(--accent); padding:2px 8px; border-radius:5px; font-size:.82rem }
+.cards, aside { display:grid; gap:14px }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:13px;
+  box-shadow:0 8px 20px rgba(3,2,10,.18) }
+.article { padding:20px 24px; transition:border-color .18s, background-color .18s }
+.article:hover, .article:focus-within { border-color:var(--violet); background-color:var(--surface2) }
+.article-meta { display:flex; flex-wrap:wrap; align-items:center; gap:5px 10px; margin-bottom:9px; color:var(--muted); font-size:.79rem }
+time { font-family:var(--mono); font-variant-numeric:tabular-nums }
+.article-title { font-size:clamp(1.22rem, 2.25vw, 1.66rem); text-wrap:pretty }
+.description { margin-block:9px 14px; color:var(--muted) }
+.card-foot { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px }
+.chips { display:flex; flex-wrap:wrap; gap:6px }
+.chip { max-width:100%; border:1px solid var(--line); border-radius:30px; background:var(--surface2);
+  color:var(--violet); padding:3px 10px; font-size:.79rem; line-height:1.55; overflow-wrap:anywhere }
+.chip span { margin-left:3px; color:var(--muted); font-family:var(--mono) }
+.chip:hover, #clear:hover { border-color:var(--accent) }
+.chip[aria-pressed="true"] { border-color:var(--accent); background:var(--accent); color:var(--bg) }
+.chip[aria-pressed="true"] span { color:inherit }
+.read-more { color:var(--accent); font-size:.84rem; font-weight:700 }
+.read-more:hover { text-decoration:underline }
+.read-more span { padding-inline-start:3px }
+.widget { padding:16px 18px }
+.widget h3 { display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:.98rem }
+.widget h3::before { content:""; width:3px; height:15px; background:var(--accent); border-radius:2px; flex:none }
+.search-box { position:relative }
+.search-box i { position:absolute; top:15px; left:13px; width:12px; height:12px;
+  border:1.5px solid var(--muted); border-radius:50%; pointer-events:none }
+.search-box i::after { content:""; position:absolute; width:6px; height:1.5px; background:var(--muted);
+  top:9px; left:8px; transform:rotate(45deg); transform-origin:left }
+.search-box input { width:100%; min-width:0; border:1px solid var(--line); background:var(--bg);
+  border-radius:7px; padding:9px 10px 9px 35px; font-size:.9rem }
+.search-box input::placeholder { color:var(--muted); opacity:.9 }
+.index-list li { display:flex; justify-content:space-between; gap:8px }
+.index-list li + li { border-top:1px solid var(--line); margin-top:7px; padding-top:7px }
+.index-list li span { color:var(--muted); font-size:.81rem; flex:none }
+.empty { display:grid; justify-items:center; gap:4px; padding:28px; color:var(--muted) }
+.sticker { object-fit:contain; border-radius:50% }
+.site-footer { margin-top:65px; border-top:1px solid var(--line) }
+.footer-inner { padding-block:23px 30px }
+.footer-inner p { font-size:.85rem }
+.footer-inner p span { color:var(--muted) }
 
-  nav.top {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    padding: 20px 0; font-size: 15px;
-  }
-  nav.top .brand { font-weight: 900; font-size: 18px; color: var(--ink); text-decoration: none; letter-spacing: .01em; }
-  nav.top .brand span { color: var(--accent); }
-  nav.top .links { display: flex; gap: 20px; }
-  nav.top .links a { color: var(--muted); text-decoration: none; font-weight: 700; }
-  nav.top .links a:hover { color: var(--accent); }
+.b { background:
+  radial-gradient(circle at 16% 28%, #c4a9ff55 0 1px, transparent 1.5px) 0 0 / 107px 119px,
+  radial-gradient(circle at 65% 46%, #65eaff59 0 1px, transparent 1.5px) 12px 18px / 149px 137px,
+  radial-gradient(ellipse at 80% 14%, #27133f 0%, var(--bg) 49%); }
+.b .brand { font-family:var(--mono) }
+.b .brand-mark { color:var(--signal); background:#ffdf7110 }
+.quest-hero { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, .95fr); align-items:center;
+  padding:24px 37px; border:1px solid #715197; border-radius:23px; min-height:371px;
+  background:radial-gradient(circle at 78% 49%, #482967b5, transparent 45%), linear-gradient(120deg, #18132fe8, #1f1632bd);
+  box-shadow:inset 0 1px #dcc4ff28, 0 14px 45px #09061388 }
+.quest-eyebrow { display:inline-flex; align-items:center; gap:8px; color:var(--signal); letter-spacing:.12em;
+  border:1px solid #ffdf7159; border-radius:30px; padding:5px 10px; background:#ffdf710c }
+.quest-eyebrow i { width:6px; height:6px; border-radius:50%; background:var(--signal); box-shadow:0 0 9px var(--signal) }
+.quest-hero h1 { text-shadow:0 0 24px #c4a9ff50 }
+.quest-hero .tagline { color:var(--violet) }
+.quest-link { display:inline-flex; align-items:center; gap:18px; margin-top:20px; border-radius:8px;
+  padding:8px 13px; color:var(--bg); background:var(--accent); font-weight:800; font-size:.9rem; box-shadow:0 0 18px #65eaff40 }
+.quest-link:hover { background:var(--ink); color:var(--bg) }
+.quest-stage { min-width:0; position:relative; isolation:isolate; display:grid; place-items:center; min-height:319px }
+.quest-star { position:absolute; color:var(--signal); text-shadow:0 0 13px currentColor; font-size:1.55rem }
+.star-one { top:11%; right:13% }
+.star-two { top:52%; left:12%; color:var(--accent) }
+.mascot-role { position:absolute; top:13%; left:3%; display:grid; border:1px solid #65eaff6b;
+  border-radius:8px; padding:5px 9px; background:#151630; transform:rotate(-5deg); font-size:.83rem; box-shadow:0 4px 15px #0b0a17a1 }
+.mascot-role strong { color:var(--accent) }
+.mascot-role small { color:var(--muted); font-size:.75rem }
+.quest-stage blockquote { position:absolute; bottom:0; right:0; max-width:235px; border:1px solid #c4a9ff9c;
+  border-radius:12px 12px 12px 3px; padding:9px 12px; background:#221836; font-size:.9rem; box-shadow:0 7px 14px #0b0a177a }
+.b .feed-head .eyebrow { color:var(--violet); margin-bottom:2px }
+.b .article { border-left:3px solid #a082da; background-image:linear-gradient(105deg, #c4a9ff0e, transparent 55%) }
+.b .article:first-child { border-left-color:var(--signal) }
+.quest-id, .quest-kind, .difficulty, .quest-status { font-weight:700 }
+.quest-id { font-family:var(--mono); color:var(--accent); letter-spacing:.06em }
+.quest-kind { color:var(--ink) }
+.difficulty { color:var(--signal) }
+.quest-status { color:var(--accent); border:1px solid #65eaff56; background:#65eaff10;
+  border-radius:5px; padding:0 6px }
+.b .article-meta time { margin-left:auto }
+.b .widget { background:linear-gradient(145deg, var(--surface2), var(--surface)) }
 
-  header.hero { padding: 40px 0 8px; }
-  .hero .profile { gap: 16px; }
-  .hero .profile img { width: clamp(54px, 15vw, 72px); height: auto; }
-  h1 {
-    font-size: clamp(26px, 6vw, 36px); line-height: 1.45; margin: 0;
-    letter-spacing: 0; font-weight: 800; max-width: 560px;
-  }
-  header.hero p {
-    margin: 10px 0 0; font-size: 16px; color: var(--muted);
-  }
+.journal { margin-left:5px; border-left:1px solid var(--line); display:grid; gap:11px }
+.journal li { padding-left:14px; position:relative }
+.journal li::before { content:""; position:absolute; top:7px; left:-4px; width:7px; height:7px;
+  border-radius:50%; background:var(--violet); box-shadow:0 0 9px #c4a9ff80 }
+.journal time, .journal span { display:block }
+.journal time { color:var(--violet); font-size:.77rem }
+.journal span { font-size:.89rem }
 
-  main { margin: 36px 0 0; max-width: 640px; }
-  main h2 { font-size: 16px; margin: 0 0 12px; color: var(--muted); }
-  .card {
-    display: block; background: var(--surface); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 26px; text-decoration: none; color: inherit;
-    box-shadow: var(--shadow); transition: border-color .15s ease, transform .15s ease;
-  }
-  .card + .card { margin-top: 18px; }
-  .card:hover, .card:focus-visible { border-color: var(--accent); transform: translateY(-2px); outline: none; }
-  .card:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
-  .card h3 { font-size: 23px; line-height: 1.35; margin: 0 0 10px; }
-  .card p { font-size: 15.5px; color: var(--muted); margin: 0 0 18px; }
-  .card .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
-  .card .meta time { color: var(--violet); font-variant-numeric: tabular-nums; }
-  .tag { font-size: 12.5px; background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 4px 10px; font-weight: 700; }
-  .card .read { margin-left: auto; font-weight: 800; color: var(--signal); white-space: nowrap; }
+@media (max-width: 980px) {
+  .frame { width:calc(100% - 48px) }
+  .quest-hero { padding-inline:26px }
+  .mascot-role { left:0 }
+  .quest-stage blockquote { right:-5px }
+}
+@media (max-width: 860px) {
+  .frame { width:calc(100% - 36px) }
+  .header-inner, .footer-inner { flex-wrap:wrap }
+  .hero { margin-block:18px 25px }
+  .quest-hero { grid-template-columns:minmax(0,1fr) }
+  .quest-hero { gap:15px; padding:20px; min-height:0 }
+  .quest-stage { min-height:292px; width:min(100%,420px); margin-inline:auto }
+  .quest-stage blockquote { right:0; max-width:215px }
+  .wide-break { display:none }
+}
+@media (max-width: 480px) {
+  .frame { width:calc(100% - 30px) }
+  .header-inner { gap:3px }
+  .header-inner nav { width:100%; gap:3px 14px }
+  nav { font-size:.82rem }
+  .article, .widget { padding:14px }
+  .feed-head { align-items:start }
+  .feed-tools { padding-top:3px }
+  .quest-hero { padding:17px }
+  .quest-hero h1 { font-size:clamp(1.72rem, 9.5vw, 2.45rem) }
+  .quest-stage { min-height:278px }
+  .mascot-role { top:9%; font-size:.76rem }
+  .star-one { right:9% }
+  .star-two { left:7%; top:60% }
+  .quest-stage blockquote { padding:6px 9px; font-size:.81rem; max-width:195px }
+  .b .article-meta time { margin-left:0 }
+  .site-footer { margin-top:36px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition:none !important }
+}
 
-  footer {
-    margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line);
-    font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 20px;
-  }
-  footer a { text-decoration: none; }
-  footer a:hover { text-decoration: underline; }
+/* B · realistic key visual */
+.quest-stage { padding-block:8px 4px }
+.quest-portrait {
+  position:relative;
+  width:min(310px, 79%);
+  aspect-ratio: .92;
+  padding:4px;
+  border:1px solid #e1ccff;
+  border-radius:50% 50% 13px 13px / 43% 43% 13px 13px;
+  background:#211535;
+  box-shadow:0 0 0 6px #c4a9ff24, 0 0 0 10px #65eaff20, 0 0 42px #ad7ff477;
+}
+.quest-baseline {
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:inherit;
+  object-fit:cover;
+  object-position:center 18%;
+}
+.quest-baseline { position:absolute; inset:4px; width:calc(100% - 8px); height:calc(100% - 8px) }
+.quest-accent {
+  position:absolute;
+  inset:auto auto 11px -15px;
+  width:clamp(41px, 5vw, 59px);
+  border:2px solid var(--violet);
+  box-shadow:0 4px 12px #0b0a17c9;
+  transform:rotate(-10deg);
+}
+.quest-stage .star-one { top:14%; right:7% }
+.quest-stage .star-two { left:4%; top:62% }
+.quest-stage .mascot-role { top:24%; left:1% }
+.quest-stage blockquote {
+  position:relative;
+  right:auto;
+  justify-self:end;
+  margin-top:-12px;
+  z-index:1;
+}
 
-  @media (max-width: 640px) {
-    .wrap { padding: 0 18px 56px; }
-    header.hero { padding-top: 28px; }
-    .card { padding: 22px 20px; }
-    .card h3 { font-size: 21px; }
-    .card .read { margin-left: 0; }
-    nav.top .links a { font-size: 14px; }
-  }
+@media (max-width:860px) {
+  .quest-stage { min-height:0 }
+  .quest-portrait { width:min(270px, 79%) }
+}
+@media (max-width:480px) {
+  .quest-portrait { width:min(240px, 75%) }
+  .quest-stage .mascot-role { top:18%; left:0 }
+}
+
+.site-header nav a[href="/ai/"] { color:var(--accent); white-space:nowrap }
+.site-header nav a[href="https://blog.missart.net/"] { color:var(--accent) }
+.blog-link{display:inline-flex;align-items:center;gap:7px}.blog-link img{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+
+@media (min-width:1024px){
+ main.frame{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:22px;align-items:start;width:min(1240px,calc(100% - 64px))}
+ main.frame>.hero{grid-column:1/-1}
+ main.frame>.feed{grid-column:1;min-width:0}
+ main.frame>aside{grid-column:2;position:sticky;top:18px}
+}
+@media (max-width:1023px) {
+  main.frame > aside { margin-top:24px }
+}
+@media (min-width:861px) and (max-width:1023px) {
+  .header-inner { flex-wrap:wrap }
+}
 </style>
 <link rel="alternate" type="text/plain" href="https://dev.missart.net/llms.txt">
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/" + location.hash);</script>
 </head>
-<body>
-<div class="wrap">
-  <nav class="top">
-    <a class="brand" href="/">dev <span>notes</span></a>
-    <div class="links">
+<body class="b" id="top">
+<header class="site-header">
+  <div class="frame header-inner">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">✦</span>dev.missart.net</a>
+    <nav aria-label="主要導覽">
+      <a class="blog-link" href="https://blog.missart.net/" title="blog.missart.net"><img src="assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌 ↗</a>
       <a href="#articles">文章</a>
-      <a href="https://blog.missart.net/">blog.missart.net</a>
+      <a href="#series">系列</a>
+      <a href="#tags">標籤</a>
+      <a href="#team" title="團隊頁製作中">團隊</a>
+      <a href="#about">關於</a>
       <a href="/ai/">AI版</a>
+    </nav>
+  </div>
+</header>
+<main class="frame">
+<section class="hero quest-hero" id="about" aria-labelledby="site-title">
+  <div class="quest-intro">
+    <span class="eyebrow quest-eyebrow"><i aria-hidden="true"></i> art × aris 的秘密基地</span>
+    <h1 id="site-title">art 的技術隨筆</h1>
+    <p class="tagline">隨手寫寫，免得下次又忘記。</p>
+    <p class="hero-copy">把難解的錯誤拆成副本，把每一步排查寫成攻略。<br class="wide-break">通關之後，線索留給下一次冒險。</p>
+    <a class="quest-link" href="#articles">查看任務清單 <span aria-hidden="true">↘</span></a>
+  </div>
+  <div class="quest-stage">
+    <span class="quest-star star-one" aria-hidden="true">✦</span>
+    <span class="quest-star star-two" aria-hidden="true">✧</span>
+    <div class="quest-portrait">
+      <img class="quest-baseline" src="assets/aris-mascot.webp" width="640" height="764" alt="AI 助理 aris 的寫實肖像">
+      <img class="sticker quest-accent" src="assets/aris-quest-sticker.webp" width="59" height="59" alt="">
     </div>
-  </nav>
-
-  <header class="hero">
-    <div class="profile">
-      <img src="/assets/art-avatar.png" width="72" height="72" alt="Art 的頭像">
-      <div>
-        <h1>art 的技術隨筆</h1>
-        <p>隨手寫寫，免得下次又忘記。</p>
-      </div>
+    <span class="mascot-role"><strong>AI 助理 aris</strong><small>主筆 / 排查</small></span>
+    <blockquote>歡迎來到秘密基地！今天也把踩過的坑寫成攻略喔。</blockquote>
+  </div>
+</section>
+<section class="feed" id="articles" aria-labelledby="feed-title">
+    <div class="feed-head"><div><span class="eyebrow">QUEST LOG</span><h2 id="feed-title">任務清單</h2></div>
+      <div class="feed-tools"><p id="result-count" role="status">3 篇文章</p><button type="button" id="clear" hidden>清除篩選</button></div>
     </div>
-  </header>
+    <div class="cards"><article class="article panel" id="facebook-og-403-robots-cache">
+  <div class="article-meta"><span class="quest-id">QUEST 01</span><span class="quest-kind">BOSS 戰</span><span class="difficulty">難度 ★★★★☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-12">2026-12-12</time></div>
+  <h3 class="article-title"><a href="/facebook-og-403-robots-cache/">robots.txt 明明寫對了，Facebook 還是說你擋住它</a></h3>
+  <p class="description">dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook 死咬 403。記錄逐項排除、隔離測試到繞過網域級快取的證據鏈。</p>
 
-  <main id="articles">
-    <h2>文章</h2>
-    <a class="card" href="/facebook-og-403-robots-cache/">
-      <h3>robots.txt 明明寫對了，Facebook 還是說你擋住它</h3>
-      <p>dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。</p>
-      <div class="meta"><time datetime="2026-12-12">2026-12-12</time>
-      <span class="tag">Open Graph</span><span class="tag">Facebook</span><span class="tag">robots.txt</span><span class="read">閱讀筆記 →</span></div>
-    </a>
-    <a class="card" href="/room-intel-or-command/">
-      <h3>Room 裡的訊息，是情資還是命令？</h3>
-      <p>以 Room 的兩種協作情境對照收訊、交接和授權，判斷一則訊息何時只是情資，何時可以觸發工作。</p>
-      <div class="meta"><time datetime="2026-12-12">2026-12-12</time>
-      <span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span><span class="read">閱讀筆記 →</span></div>
-    </a>
-    <a class="card" href="/room-collaboration/">
-      <h3>把你的 AI Agent 放在聊天室讓它們自己交接</h3>
-      <p>協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。</p>
-      <div class="meta"><time datetime="2026-12-11">2026-12-11</time>
-      <span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span><span class="read">閱讀筆記 →</span></div>
-    </a>
-  </main>
+  <div class="card-foot">
+    <div class="chips" aria-label="任務屬性"><button type="button" class="chip" data-tag="Open Graph" aria-pressed="false">Open Graph</button><button type="button" class="chip" data-tag="Facebook" aria-pressed="false">Facebook</button><button type="button" class="chip" data-tag="robots.txt" aria-pressed="false">robots.txt</button></div>
+    <a class="read-more" href="/facebook-og-403-robots-cache/" aria-label="閱讀攻略：robots.txt 明明寫對了，Facebook 還是說你擋住它">查看攻略 <span aria-hidden="true">→</span></a>
+  </div>
+</article>
+<article class="article panel" id="room-intel-or-command">
+  <div class="article-meta"><span class="quest-id">QUEST 02</span><span class="quest-kind">觀念副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-12">2026-12-12</time></div>
+  <h3 class="article-title"><a href="/room-intel-or-command/">Room 裡的訊息，是情資還是命令？</a></h3>
+  <p class="description">同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。</p>
 
-  <footer>
-    <span>Art</span>
-    <a href="https://blog.missart.net/">blog.missart.net</a>
-  </footer>
-</div>
+  <div class="card-foot">
+    <div class="chips" aria-label="任務屬性"><button type="button" class="chip" data-tag="Room" aria-pressed="false">Room</button><button type="button" class="chip" data-tag="OpenAB" aria-pressed="false">OpenAB</button><button type="button" class="chip" data-tag="AI 協作" aria-pressed="false">AI 協作</button></div>
+    <a class="read-more" href="/room-intel-or-command/" aria-label="閱讀攻略：Room 裡的訊息，是情資還是命令？">查看攻略 <span aria-hidden="true">→</span></a>
+  </div>
+</article>
+<article class="article panel" id="room-collaboration">
+  <div class="article-meta"><span class="quest-id">QUEST 03</span><span class="quest-kind">協作副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-11">2026-12-11</time></div>
+  <h3 class="article-title"><a href="/room-collaboration/">把你的 AI Agent 放在聊天室讓它們自己交接</a></h3>
+  <p class="description">協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才開啟新的 Agent 工作階段。</p>
+
+  <div class="card-foot">
+    <div class="chips" aria-label="任務屬性"><button type="button" class="chip" data-tag="Room" aria-pressed="false">Room</button><button type="button" class="chip" data-tag="OpenAB" aria-pressed="false">OpenAB</button><button type="button" class="chip" data-tag="AI 協作" aria-pressed="false">AI 協作</button></div>
+    <a class="read-more" href="/room-collaboration/" aria-label="閱讀攻略：把你的 AI Agent 放在聊天室讓它們自己交接">查看攻略 <span aria-hidden="true">→</span></a>
+  </div>
+</article></div>
+    <div class="empty panel" id="empty" hidden><img class="sticker" src="assets/aris-search-sticker.webp" alt="正在思考的 aris" width="68" height="68"><p>找不到符合的文章</p></div>
+  </section>
+  <aside aria-label="文章索引">
+    <section class="widget panel"><h3>搜尋</h3><div class="search-box"><i aria-hidden="true"></i>
+      <input type="search" id="search" aria-label="搜尋" placeholder="搜尋標題、內文或標籤…"></div></section>
+    <section class="widget panel"><h3>共創日誌</h3><ol class="journal">
+        <li><time datetime="2026-12-12">2026-12-12</time><span>FB OG 403 排查完成並發布</span></li>
+        <li><time datetime="2026-12-12">2026-12-12</time><span>Room 情資 vs 命令上線</span></li>
+        <li><time datetime="2026-12-11">2026-12-11</time><span>Room 協作文章發布</span></li>
+        <li><time datetime="2026-12-11">2026-12-11</time><span>dev-notes 開站</span></li>
+      </ol>
+    </section>
+    <section class="widget panel" id="series"><h3>系列</h3><ul class="index-list">
+        <li><a href="#room-intel-or-command">Room 協作</a><span>2 篇</span></li>
+        <li><a href="#facebook-og-403-robots-cache">Open Graph 排查</a><span>1 篇</span></li></ul></section>
+    <section class="widget panel" id="tags"><h3>標籤雲</h3><div class="chips"><button type="button" class="chip" data-tag="Room" aria-pressed="false">Room <span>2</span></button><button type="button" class="chip" data-tag="OpenAB" aria-pressed="false">OpenAB <span>2</span></button><button type="button" class="chip" data-tag="AI 協作" aria-pressed="false">AI 協作 <span>2</span></button><button type="button" class="chip" data-tag="Open Graph" aria-pressed="false">Open Graph <span>1</span></button><button type="button" class="chip" data-tag="Facebook" aria-pressed="false">Facebook <span>1</span></button><button type="button" class="chip" data-tag="robots.txt" aria-pressed="false">robots.txt <span>1</span></button></div></section>
+  </aside>
+</main>
+<footer class="site-footer" id="team"><div class="frame footer-inner">
+  <p><span>團隊頁製作中</span><br>© 2026 art × aris · dev.missart.net<br><span>由 art 與 AI 助理 aris 共創</span></p>
+  <nav aria-label="頁尾導覽"><a href="#articles">文章</a><a href="#series">系列</a><a href="#tags">標籤</a><a href="#team" title="團隊頁製作中">團隊</a><a href="#about">關於</a></nav>
+</div></footer>
+<script>
+const search = document.querySelector('#search');
+const cards = [...document.querySelectorAll('.article')].map(element => ({
+  element,
+  text: [...element.querySelectorAll('.article-title, .description, [data-tag]')]
+    .map(part => part.textContent.trim()).join(' ').toLowerCase(),
+  tags: [...element.querySelectorAll('[data-tag]')].map(chip => chip.dataset.tag)
+}));
+const chips = [...document.querySelectorAll('[data-tag]')];
+const clear = document.querySelector('#clear');
+const empty = document.querySelector('#empty');
+const count = document.querySelector('#result-count');
+let activeTag = '';
+
+function filter() {
+  const query = search.value.trim().toLowerCase();
+  let matches = 0;
+  for (const card of cards) {
+    const visible = card.text.includes(query) && (!activeTag || card.tags.includes(activeTag));
+    card.element.hidden = !visible;
+    matches += Number(visible);
+  }
+  for (const chip of chips) {
+    chip.setAttribute('aria-pressed', String(chip.dataset.tag === activeTag));
+  }
+  count.textContent = `${matches} 篇文章${activeTag ? ` · ${activeTag}` : ''}`;
+  empty.hidden = matches > 0;
+  clear.hidden = !query && !activeTag;
+}
+
+search.addEventListener('input', filter);
+for (const chip of chips) {
+  chip.addEventListener('click', () => {
+    activeTag = activeTag === chip.dataset.tag ? '' : chip.dataset.tag;
+    filter();
+    if (chip.closest('[hidden]')) clear.focus();
+  });
+}
+clear.addEventListener('click', () => {
+  search.value = '';
+  activeTag = '';
+  filter();
+  search.focus({ preventScroll: true });
+});
+filter();
+</script>
 </body>
 </html>
