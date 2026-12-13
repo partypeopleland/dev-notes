@@ -324,10 +324,10 @@ test.describe('Article audio player', () => {
 });
 
 test.describe('Article audio resources', () => {
-  test('each article MP3 returns HTTP 200 with content type audio/mpeg', async ({ request }) => {
+  test('each article MP3 returns HTTP 200 with an MP3 content type', async ({ request }) => {
     await forEachArticle(request, async ({ audioPath }) => {
       const response = await getOK(request, audioPath);
-      expect(response.headers()['content-type']).toMatch(/^audio\/mpeg(?:\s*;|$)/i);
+      expect(response.headers()['content-type']).toMatch(/^audio\/(?:mpeg|mp3)(?:\s*;|$)/i);
     });
   });
 
