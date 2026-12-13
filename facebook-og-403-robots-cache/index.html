@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>robots.txt 明明寫對了，Facebook 還是說你擋住它 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=9406d7821f2a">
+<link rel="stylesheet" href="/assets/theme.css?v=e7e7b46990b1">
 <link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
 <meta name="description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
 <meta name="author" content="Art">
@@ -20,6 +20,11 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="左側是標題「robots.txt 明明寫對了，Facebook 還是說你擋住它」，最後一行「你擋住它」以紫色標出。右側是光環中的 art 頭像，底部只有 dev.missart.net。">
+<meta property="article:published_time" content="2026-12-12">
+<meta property="article:tag" content="Open Graph">
+<meta property="article:tag" content="Facebook">
+<meta property="article:tag" content="robots.txt">
+<meta property="article:tag" content="GitHub Pages">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="robots.txt 明明寫對了，Facebook 還是說你擋住它">
 <meta name="twitter:description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
@@ -35,22 +40,17 @@
 <header>
   <h1>robots.txt 明明寫對了，Facebook 還是說你擋住它</h1>
   <p class="lede">幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。</p>
-  <div class="meta-row">
-    <a class="profile" rel="author" href="https://blog.missart.net/">
-      <img src="/assets/art-avatar.png" width="36" height="36" alt="">
-      <strong>Art</strong>
-    </a>
-    <time datetime="2026-12-12">2026-12-12</time>
-    <span class="tag">Open Graph</span><span class="tag">Facebook</span><span class="tag">robots.txt</span><span class="tag">GitHub Pages</span>
-  </div>
 </header>
 <section class="article-audio" aria-label="文章朗讀">
-  <div class="audio-intro">
-    <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
-    <div class="audio-caption" aria-live="off">
-      <p class="audio-greeting"><b>aris：</b>今天這篇讓我來說明～</p>
-      <p class="audio-subtitle" hidden></p>
+  <div class="audio-heading">
+    <div class="audio-intro">
+      <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
+      <div class="audio-caption" aria-live="off">
+        <p class="audio-greeting"><b>aris：</b>今天這篇讓我來說明～</p>
+        <p class="audio-subtitle" hidden></p>
+      </div>
     </div>
+    <div class="article-tags"><span class="tag">Open Graph</span><span class="tag">Facebook</span><span class="tag">robots.txt</span><span class="tag">GitHub Pages</span></div>
   </div>
   <audio preload="metadata" src="audio.mp3" hidden></audio>
   <div class="audio-controls" hidden>

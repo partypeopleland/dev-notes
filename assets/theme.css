@@ -52,7 +52,38 @@
 
 .article-audio [hidden] { display: none; }
 
+.audio-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .2rem .65rem;
+}
+
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+  max-inline-size: 100%;
+}
+
+.article-tags .tag {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  padding: 1px .45rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: .7rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.wrap > .article-tags { margin-block: 1rem; }
+
 .audio-intro {
+  flex: none;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;

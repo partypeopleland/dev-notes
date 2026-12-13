@@ -247,7 +247,10 @@ class Article:
         self.date = meta.get("article:published_time") or document.first("time").attrs["datetime"]
         header = document.first("header")
         self.lede = next((node for node in header.find("p") if "lede" in node.classes()), None)
-        self.tags = [compact(node.text()) for node in header.find() if "tag" in node.classes()]
+        self.tags = [node.attrs["content"] for node in document.find("meta")
+                     if node.attrs.get("property") == "article:tag"]
+        if not self.tags:
+            self.tags = [compact(node.text()) for node in header.find() if "tag" in node.classes()]
         self.styles = [urljoin(self.url, node.attrs["href"]) for node in document.find("link")
                        if node.attrs.get("rel") == "stylesheet"
                        and urljoin(self.url, node.attrs["href"]).partition("?")[0] != SITE + "/assets/theme.css"]

@@ -374,6 +374,24 @@ test.describe('播放器版面', () => {
     });
   });
 
+  test('each listed article shows its published tags as plain chips inside the player', async ({ page, request }) => {
+    await forEachArticle(request, async ({ path }) => {
+      await openPage(page, path);
+      const tags = await page.locator('meta[property="article:tag"]').evaluateAll(
+        (elements) => elements.map((element) => element.content),
+      );
+      const player = articlePlayer(page);
+      const chips = player.locator('.tag');
+      await expect(chips).toHaveCount(tags.length);
+      if (tags.length) await expect(chips).toHaveText(tags);
+      for (const chip of await chips.all()) {
+        await expect(chip).toBeVisible();
+        expect(await chip.evaluate((element) => element.tagName === 'SPAN' && !element.closest('a, button')))
+          .toBe(true);
+      }
+      await expect(page.locator('.wrap > header .tag')).toHaveCount(0);
+    });
+  });
 });
 
 test.describe('字幕時間軸', () => {
@@ -523,15 +541,19 @@ test.describe('行動版', () => {
         lineHeight: parseFloat(getComputedStyle(element).lineHeight),
       }));
       expect(layout.height).toBeLessThanOrEqual(2 * layout.lineHeight + 1);
-      // The previous player measured 119.9–120.6px at this viewport.
-      expect((await player.boundingBox()).height).toBeLessThanOrEqual(124);
+      // At 390px the player measured 117.97px before tags and 139.72px with one row.
+      expect((await player.boundingBox()).height).toBeLessThanOrEqual(140);
       const toggle = player.getByRole('button', { name: '朗讀稿' });
       for (const open of [false, true]) {
         if (open) await toggle.click();
         expect(await player.evaluate((element) => {
           const bounds = element.getBoundingClientRect();
+          const tagsFit = [...element.querySelectorAll('.tag')].every((tag) => {
+            const chip = tag.getBoundingClientRect();
+            return chip.left >= bounds.left && chip.right <= bounds.right && tag.scrollWidth <= tag.clientWidth;
+          });
           return bounds.left >= 0 && bounds.right <= innerWidth &&
-            element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth;
+            tagsFit && element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth;
         }), article.path).toBe(true);
       }
     });
@@ -556,6 +578,28 @@ test.describe('Article audio resources', () => {
 });
 
 test.describe('Articles', () => {
+  test('article headers omit the Art avatar and date while homepage cards show the published date', async ({ page, request }) => {
+    await forEachArticle(request, async ({ markdownPath, path, aiPath }) => {
+      const markdown = await (await getOK(request, markdownPath)).text();
+      const date = markdown.match(/^- 日期：(\d{4}-\d{2}-\d{2})$/m)?.[1];
+      expect(date, `published date for ${path}`).toBeDefined();
+      await openPage(page, path);
+      const header = page.locator('.wrap > header');
+      await expect(header).toBeVisible();
+      await expect(header.locator('img[src*="art-avatar"]')).toHaveCount(0);
+      await expect(header.locator('time')).toHaveCount(0);
+      await expect(header).not.toContainText(date);
+      await expect(page.locator('meta[property="article:published_time"]')).toHaveAttribute('content', date);
+      await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/assets/art-avatar.png');
+      await openPage(page, '/');
+      const card = page.locator(cardSelector).filter({ has: page.locator(`h3 a[href="${path}"]`) });
+      await expect(card.locator('time')).toHaveText(date);
+      await expect(card.locator('time')).toHaveAttribute('datetime', date);
+      await openPage(page, aiPath);
+      await expect(page.locator('time')).toHaveText(date);
+    });
+  });
+
   test('each article tab shows its panel and hides the other panels', async ({ page, request }) => {
     await forEachArticle(request, async ({ path }) => {
       await openPage(page, path);
