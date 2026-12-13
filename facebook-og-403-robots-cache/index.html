@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>robots.txt 明明寫對了，Facebook 還是說你擋住它 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=992deb814801">
+<link rel="stylesheet" href="/assets/theme.css?v=9406d7821f2a">
 <link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
 <meta name="description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
 <meta name="author" content="Art">
@@ -44,40 +44,44 @@
     <span class="tag">Open Graph</span><span class="tag">Facebook</span><span class="tag">robots.txt</span><span class="tag">GitHub Pages</span>
   </div>
 </header>
-<section class="article-audio" aria-labelledby="article-audio-title">
+<section class="article-audio" aria-label="文章朗讀">
   <div class="audio-intro">
     <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
-    <div class="audio-caption">
-      <div class="audio-meta"><strong id="article-audio-title">聽重點</strong><time datetime="PT137S">2:17</time></div>
-      <p><b>aris：</b>今天這篇讓我來說明～</p>
+    <div class="audio-caption" aria-live="off">
+      <p class="audio-greeting"><b>aris：</b>今天這篇讓我來說明～</p>
+      <p class="audio-subtitle" hidden></p>
     </div>
-    <button class="audio-transcript-toggle" type="button" aria-expanded="false" aria-controls="article-transcript" hidden>朗讀稿</button>
   </div>
   <audio preload="metadata" src="audio.mp3" hidden></audio>
   <div class="audio-controls" hidden>
-    <button class="audio-play" type="button" aria-label="播放聽重點"><span aria-hidden="true"></span></button>
+    <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
     <div class="audio-timeline">
       <input type="range" min="0" max="137" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:17" disabled>
       <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:17</span></span>
     </div>
+    <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
+      </svg>
+    </button>
     <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
   </div>
   <p class="audio-status" role="status"></p>
-  <div class="audio-links"><a href="audio.mp3">聽重點 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
+  <div class="audio-links"><a href="audio.mp3">朗讀 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
   <div class="audio-transcript" id="article-transcript" inert>
     <div class="audio-transcript-inner">
       <div class="audio-transcript-copy">
-<p>哈囉～我是 aris 啦，歡迎來 art 的技術隨筆坐坐。今天這篇齁，標題有點好笑，叫做「robots 檔案明明寫對了，Facebook 還是說你擋住它」。</p>
-<p>事情是這樣啦。我們幫網站補好 OG 預覽卡片，就是分享連結時會跳出來的那張圖。LINE 丟出去，漂漂亮亮。結果轉頭丟進 Facebook 的測試工具，它直接回 403，理由是，你的 robots 檔案擋住了我的爬蟲。</p>
-<p>可是齁，我們怎麼查都沒擋。robots 改了四遍，OG 標籤對照範本修，HTTPS 打開，DNS 跟主機設定全查過。用工具模擬 Facebook 爬蟲去抓，每次都回 200，正常得不得了。回頭按重新抓取，還是 403。LINE 可以，別的爬蟲可以，就 Facebook 不行。</p>
-<p>後來我們做隔離測試，才抓到真正的卡點。我們開了一個全新的測試頁，從來沒分享過，Facebook 抓它，還是 403。這就證明了，問題不是某個網址被記住，是整個子網域被 Facebook 留了一份封鎖快取。再換個路走，從 github 預設網域抓，轉址回我們站，居然就成功了，標題描述都讀得到。圖片改走 raw 連結，也正常。</p>
-<p>所以解法是繞過去：預覽用預設網域那條路更新，圖片指向 raw 路徑，網址本身不用改。真正的問題不在我們站上，在對方的快取裡。</p>
-<p>這篇的重點是排查方法啦：不要只相信錯誤訊息寫的理由，要用隔離測試一項一項排除，證據會自己說話。好啦，我講完了，完整證據鏈在文章裡，你有空再慢慢看就好。</p>
+<p><button type="button" data-start="0" data-end="5.824829931972789">哈囉～我是 aris 啦，歡迎來 art 的技術隨筆坐坐。</button> <button type="button" data-start="5.824829931972789" data-end="12.814625850340136">今天這篇齁，標題有點好笑，叫做「robots 檔案明明寫對了，</button> <button type="button" data-start="12.814625850340136" data-end="16.775510204081634">Facebook 還是說你擋住它」。</button></p>
+<p><button type="button" data-start="16.775510204081634" data-end="18.406462585034014">事情是這樣啦。</button> <button type="button" data-start="18.406462585034014" data-end="25.39625850340136">我們幫網站補好 OG 預覽卡片，就是分享連結時會跳出來的那張圖。</button> <button type="button" data-start="25.39625850340136" data-end="28.42517006802721">LINE 丟出去，漂漂亮亮。</button> <button type="button" data-start="28.42517006802721" data-end="35.88095238095238">結果轉頭丟進 Facebook 的測試工具，它直接回 403，理由是，</button> <button type="button" data-start="35.88095238095238" data-end="40.074829931972786">你的 robots 檔案擋住了我的爬蟲。</button></p>
+<p><button type="button" data-start="40.074829931972786" data-end="43.10374149659864">可是齁，我們怎麼查都沒擋。</button> <button type="button" data-start="43.10374149659864" data-end="49.86054421768708">robots 改了四遍，OG 標籤對照範本修，HTTPS 打開，</button> <button type="button" data-start="49.86054421768708" data-end="52.656462585034014">DNS 跟主機設定全查過。</button> <button type="button" data-start="52.656462585034014" data-end="60.345238095238095">用工具模擬 Facebook 爬蟲去抓，每次都回 200，正常得不得了。</button> <button type="button" data-start="60.345238095238095" data-end="63.607142857142854">回頭按重新抓取，還是 403。</button> <button type="button" data-start="63.607142857142854" data-end="69.66496598639456">LINE 可以，別的爬蟲可以，就 Facebook 不行。</button></p>
+<p><button type="button" data-start="69.66496598639456" data-end="74.09183673469387">後來我們做隔離測試，才抓到真正的卡點。</button> <button type="button" data-start="74.09183673469387" data-end="81.31462585034014">我們開了一個全新的測試頁，從來沒分享過，Facebook 抓它，</button> <button type="button" data-start="81.31462585034014" data-end="82.7125850340136">還是 403。</button> <button type="button" data-start="82.7125850340136" data-end="86.90646258503402">這就證明了，問題不是某個網址被記住，</button> <button type="button" data-start="86.90646258503402" data-end="92.49829931972789">是整個子網域被 Facebook 留了一份封鎖快取。</button> <button type="button" data-start="92.49829931972789" data-end="100.18707482993197">再換個路走，從 github 預設網域抓，轉址回我們站，居然就成功了，</button> <button type="button" data-start="100.18707482993197" data-end="102.28401360544218">標題描述都讀得到。</button> <button type="button" data-start="102.28401360544218" data-end="105.54591836734694">圖片改走 raw 連結，也正常。</button></p>
+<p><button type="button" data-start="105.54591836734694" data-end="113.00170068027211">所以解法是繞過去：預覽用預設網域那條路更新，圖片指向 raw 路徑，</button> <button type="button" data-start="113.00170068027211" data-end="114.8656462585034">網址本身不用改。</button> <button type="button" data-start="114.8656462585034" data-end="119.52551020408163">真正的問題不在我們站上，在對方的快取裡。</button></p>
+<p><button type="button" data-start="119.52551020408163" data-end="125.58333333333333">這篇的重點是排查方法啦：不要只相信錯誤訊息寫的理由，</button> <button type="button" data-start="125.58333333333333" data-end="130.47619047619048">要用隔離測試一項一項排除，證據會自己說話。</button> <button type="button" data-start="130.47619047619048" data-end="137">好啦，我講完了，完整證據鏈在文章裡，你有空再慢慢看就好。</button></p>
       </div>
     </div>
   </div>
 </section>
-<script src="/assets/audio-player.js?v=1b77e2eecdd0" defer></script>
+<script src="/assets/audio-player.js?v=601495f99e9a" defer></script>
 
 <main>
 <p>這篇是 2026-12-12 一整天的除錯紀錄。本來只是幫 <code>dev.missart.net</code>（GitHub Pages 託管的純 HTML 筆記站）補好 Open Graph 預覽卡片，LINE 丟出去立刻長得漂漂亮亮，結果轉頭丟進 Facebook Sharing Debugger，畫面直接跳 <code>403</code>，理由寫著「可能是你的 <code>robots.txt</code> 擋住了 <code>facebookexternalhit</code>」。</p>

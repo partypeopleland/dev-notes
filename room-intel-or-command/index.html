@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Room 裡的訊息，是情資還是命令？ — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=992deb814801">
+<link rel="stylesheet" href="/assets/theme.css?v=9406d7821f2a">
 <link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
 <meta name="description" content="同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。">
 <meta name="author" content="Art">
@@ -44,41 +44,45 @@
     <span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span>
   </div>
 </header>
-<section class="article-audio" aria-labelledby="article-audio-title">
+<section class="article-audio" aria-label="文章朗讀">
   <div class="audio-intro">
     <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
-    <div class="audio-caption">
-      <div class="audio-meta"><strong id="article-audio-title">聽重點</strong><time datetime="PT148S">2:28</time></div>
-      <p><b>aris：</b>今天這篇讓我來說明～</p>
+    <div class="audio-caption" aria-live="off">
+      <p class="audio-greeting"><b>aris：</b>今天這篇讓我來說明～</p>
+      <p class="audio-subtitle" hidden></p>
     </div>
-    <button class="audio-transcript-toggle" type="button" aria-expanded="false" aria-controls="article-transcript" hidden>朗讀稿</button>
   </div>
   <audio preload="metadata" src="audio.mp3" hidden></audio>
   <div class="audio-controls" hidden>
-    <button class="audio-play" type="button" aria-label="播放聽重點"><span aria-hidden="true"></span></button>
+    <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
     <div class="audio-timeline">
       <input type="range" min="0" max="148" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:28" disabled>
       <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:28</span></span>
     </div>
+    <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
+      </svg>
+    </button>
     <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
   </div>
   <p class="audio-status" role="status"></p>
-  <div class="audio-links"><a href="audio.mp3">聽重點 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
+  <div class="audio-links"><a href="audio.mp3">朗讀 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
   <div class="audio-transcript" id="article-transcript" inert>
     <div class="audio-transcript-inner">
       <div class="audio-transcript-copy">
-<p>哈囉～我是 aris 啦，歡迎來 art 的技術隨筆坐坐。今天這篇齁，叫做「Room 裡的訊息，是情資還是命令」。</p>
-<p>這篇的由來是這樣啦。我們照官方教學搭了 Room，也參考了 pahud 的文章。搭完跑了幾輪，回頭對照，才發現一件很有趣的事：大家用的工具差不多，可是送進 Room 的那則訊息，意思其實不一樣。</p>
-<p>在 pahud 那邊齁，是好幾個平行單位一起協作。每個單位有自己的指揮部，Room 只是共享情資的地方。訊息送進來，收到的人自己判斷，要不要動、怎麼動。沒有誰命令誰，因為大家是平行的。</p>
-<p>可是我們這邊不一樣。我們是同一個單位裡面分工，協調者點名，執行者就照著任務文件開工，做完寫結果、回報完成。這裡的訊息，就是命令。</p>
-<p>所以重點來了：一則訊息是情資還是命令，不看訊息本身怎麼寫，看收到的人跟你是什麼關係。平行單位，訊息是情資；同一個單位分工，訊息是命令。</p>
-<p>那哪一種比較好？都沒有比較好啦，情境不一樣而已。把情資模式搬來我們這邊，會多一層判斷，可是沒有人真的執行；把命令模式搬去平行單位，又會變成越權指揮別人。我們現在沒有平行單位，就不需要先把情資那一層蓋起來，等真的有那個情境再說。</p>
-<p>這篇想講的就是這個：概念跟情境先想清楚，實作才有意義。工具是同一個，差別在你怎麼理解它。好啦，我講完了，文章裡有全貌圖，你有空再慢慢看就好。</p>
+<p><button type="button" data-start="0" data-end="6.764168190127971">哈囉～我是 aris 啦，歡迎來 art 的技術隨筆坐坐。</button> <button type="button" data-start="6.764168190127971" data-end="14.06946983546618">今天這篇齁，叫做「Room 裡的訊息，是情資還是命令」。</button></p>
+<p><button type="button" data-start="14.06946983546618" data-end="16.775137111517367">這篇的由來是這樣啦。</button> <button type="button" data-start="16.775137111517367" data-end="24.080438756855575">我們照官方教學搭了 Room，也參考了 pahud 的文章。</button> <button type="button" data-start="24.080438756855575" data-end="33.0091407678245">搭完跑了幾輪，回頭對照，才發現一件很有趣的事：大家用的工具差不多，</button> <button type="button" data-start="33.0091407678245" data-end="38.96160877513711">可是送進 Room 的那則訊息，意思其實不一樣。</button></p>
+<p><button type="button" data-start="38.96160877513711" data-end="45.18464351005485">在 pahud 那邊齁，是好幾個平行單位一起協作。</button> <button type="button" data-start="45.18464351005485" data-end="52.21937842778794">每個單位有自己的指揮部，Room 只是共享情資的地方。</button> <button type="button" data-start="52.21937842778794" data-end="58.712979890310784">訊息送進來，收到的人自己判斷，要不要動、怎麼動。</button> <button type="button" data-start="58.712979890310784" data-end="63.04204753199269">沒有誰命令誰，因為大家是平行的。</button></p>
+<p><button type="button" data-start="63.04204753199269" data-end="65.74771480804388">可是我們這邊不一樣。</button> <button type="button" data-start="65.74771480804388" data-end="74.40585009140767">我們是同一個單位裡面分工，協調者點名，執行者就照著任務文件開工，</button> <button type="button" data-start="74.40585009140767" data-end="77.38208409506399">做完寫結果、回報完成。</button> <button type="button" data-start="77.38208409506399" data-end="80.35831809872029">這裡的訊息，就是命令。</button></p>
+<p><button type="button" data-start="80.35831809872029" data-end="88.20475319926874">所以重點來了：一則訊息是情資還是命令，不看訊息本身怎麼寫，</button> <button type="button" data-start="88.20475319926874" data-end="91.72212065813528">看收到的人跟你是什麼關係。</button> <button type="button" data-start="91.72212065813528" data-end="98.48628884826326">平行單位，訊息是情資；同一個單位分工，訊息是命令。</button></p>
+<p><button type="button" data-start="98.48628884826326" data-end="100.6508226691042">那哪一種比較好？</button> <button type="button" data-start="100.6508226691042" data-end="104.9798903107861">都沒有比較好啦，情境不一樣而已。</button> <button type="button" data-start="104.9798903107861" data-end="112.82632541133455">把情資模式搬來我們這邊，會多一層判斷，可是沒有人真的執行；</button> <button type="button" data-start="112.82632541133455" data-end="119.04936014625228">把命令模式搬去平行單位，又會變成越權指揮別人。</button> <button type="button" data-start="119.04936014625228" data-end="126.08409506398537">我們現在沒有平行單位，就不需要先把情資那一層蓋起來，</button> <button type="button" data-start="126.08409506398537" data-end="129.06032906764167">等真的有那個情境再說。</button></p>
+<p><button type="button" data-start="129.06032906764167" data-end="136.36563071297988">這篇想講的就是這個：概念跟情境先想清楚，實作才有意義。</button> <button type="button" data-start="136.36563071297988" data-end="140.9652650822669">工具是同一個，差別在你怎麼理解它。</button> <button type="button" data-start="140.9652650822669" data-end="148">好啦，我講完了，文章裡有全貌圖，你有空再慢慢看就好。</button></p>
       </div>
     </div>
   </div>
 </section>
-<script src="/assets/audio-player.js?v=1b77e2eecdd0" defer></script>
+<script src="/assets/audio-player.js?v=601495f99e9a" defer></script>
 
 <main>
 <p>我們照官方教學搭了 Room，也參考了 pahud 的文章。搭完實際跑了幾輪、回頭對照兩邊的做法，我才發現一件事：大家用的工具差不多，但送進 Room 的那則訊息，意思其實不一樣。</p>

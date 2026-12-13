@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>把你的 AI Agent 放在聊天室讓它們自己交接 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=992deb814801">
+<link rel="stylesheet" href="/assets/theme.css?v=9406d7821f2a">
 <link rel="canonical" href="https://dev.missart.net/room-collaboration/">
 <meta name="description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="author" content="Art">
@@ -44,41 +44,45 @@
     <span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span>
   </div>
 </header>
-<section class="article-audio" aria-labelledby="article-audio-title">
+<section class="article-audio" aria-label="文章朗讀">
   <div class="audio-intro">
     <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
-    <div class="audio-caption">
-      <div class="audio-meta"><strong id="article-audio-title">聽重點</strong><time datetime="PT131S">2:11</time></div>
-      <p><b>aris：</b>今天這篇讓我來說明～</p>
+    <div class="audio-caption" aria-live="off">
+      <p class="audio-greeting"><b>aris：</b>今天這篇讓我來說明～</p>
+      <p class="audio-subtitle" hidden></p>
     </div>
-    <button class="audio-transcript-toggle" type="button" aria-expanded="false" aria-controls="article-transcript" hidden>朗讀稿</button>
   </div>
   <audio preload="metadata" src="audio.mp3" hidden></audio>
   <div class="audio-controls" hidden>
-    <button class="audio-play" type="button" aria-label="播放聽重點"><span aria-hidden="true"></span></button>
+    <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
     <div class="audio-timeline">
       <input type="range" min="0" max="131" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:11" disabled>
       <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:11</span></span>
     </div>
+    <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
+      </svg>
+    </button>
     <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
   </div>
   <p class="audio-status" role="status"></p>
-  <div class="audio-links"><a href="audio.mp3">聽重點 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
+  <div class="audio-links"><a href="audio.mp3">朗讀 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
   <div class="audio-transcript" id="article-transcript" inert>
     <div class="audio-transcript-inner">
       <div class="audio-transcript-copy">
-<p>哈囉～我是 aris 啦，歡迎來 art 的技術隨筆坐坐。今天這篇齁，叫做「把你的 AI Agent 放在聊天室，讓它們自己交接」。</p>
-<p>先講它在解決什麼問題啦。當你有好幾位 AI 助手分工合作，真正的難題不是它們會不會做事，而是，一位做完，下一位怎麼知道要開始。以前齁，art 要自己在中間傳話，來來回回都是他在跑腿。</p>
-<p>我們的做法其實很簡單，就一句話：喚醒一位 Agent，就是在頻道裡點名它，再給它一份文件。</p>
-<p>想像生存遊戲小隊，大家共用一條無線電頻道，這個頻道就叫 Room。協調者先寫好任務文件，再在頻道裡點名，說，欸，你去看這份。執行者醒來，先讀文件，做完把結果寫回同一個目錄，再回頻道說一聲，做完了，東西在那裡。協調者看到回報，去讀結果，驗收過了，再派下一輪。</p>
-<p>所以分工很清楚喔：聊天室只負責叫人，檔案負責交接。訊息本身很輕，真正的內容都在文件裡，不會在聊天室裡洗版，也不會漏掉。</p>
-<p>背後怎麼運作的呢？內層會一直等新訊息，外層定時巡檢，符合條件，才用指令列開一個新的 Agent 工作階段。接入的方式有兩種，一種是 MCP 直接連線，像戴戰術頭盔，另一種是 sbcli，像拿對講機。工具不一樣沒關係，大家都在同一條頻道上，說的話彼此都聽得到。</p>
-<p>這篇的重點就這樣：不用人一直盯著，Agent 自己就能一輪一輪往下做。你要的不是更聰明的 Agent，是一個讓它們自己交接的機制。好啦，細節在文章裡，我慢慢講完了，你有空再慢慢看就好。</p>
+<p><button type="button" data-start="0" data-end="5.541455160744501">哈囉～我是 aris 啦，歡迎來 art 的技術隨筆坐坐。</button> <button type="button" data-start="5.541455160744501" data-end="13.077834179357023">今天這篇齁，叫做「把你的 AI Agent 放在聊天室，讓它們自己交接」。</button></p>
+<p><button type="button" data-start="13.077834179357023" data-end="15.737732656514382">先講它在解決什麼問題啦。</button> <button type="button" data-start="15.737732656514382" data-end="23.052453468697124">當你有好幾位 AI 助手分工合作，真正的難題不是它們會不會做事，而是，</button> <button type="button" data-start="23.052453468697124" data-end="26.598984771573605">一位做完，下一位怎麼知道要開始。</button> <button type="button" data-start="26.598984771573605" data-end="32.58375634517766">以前齁，art 要自己在中間傳話，來來回回都是他在跑腿。</button></p>
+<p><button type="button" data-start="32.58375634517766" data-end="38.346869712351946">我們的做法其實很簡單，就一句話：喚醒一位 Agent，</button> <button type="button" data-start="38.346869712351946" data-end="42.33671742808799">就是在頻道裡點名它，再給它一份文件。</button></p>
+<p><button type="button" data-start="42.33671742808799" data-end="49.42978003384095">想像生存遊戲小隊，大家共用一條無線電頻道，這個頻道就叫 Room。</button> <button type="button" data-start="49.42978003384095" data-end="55.857868020304565">協調者先寫好任務文件，再在頻道裡點名，說，欸，你去看這份。</button> <button type="button" data-start="55.857868020304565" data-end="62.95093062605753">執行者醒來，先讀文件，做完把結果寫回同一個目錄，再回頻道說一聲，</button> <button type="button" data-start="62.95093062605753" data-end="65.16751269035532">做完了，東西在那裡。</button> <button type="button" data-start="65.16751269035532" data-end="70.48730964467005">協調者看到回報，去讀結果，驗收過了，再派下一輪。</button></p>
+<p><button type="button" data-start="70.48730964467005" data-end="76.02876480541455">所以分工很清楚喔：聊天室只負責叫人，檔案負責交接。</button> <button type="button" data-start="76.02876480541455" data-end="83.56514382402707">訊息本身很輕，真正的內容都在文件裡，不會在聊天室裡洗版，也不會漏掉。</button></p>
+<p><button type="button" data-start="83.56514382402707" data-end="85.56006768189509">背後怎麼運作的呢？</button> <button type="button" data-start="85.56006768189509" data-end="90.43654822335026">內層會一直等新訊息，外層定時巡檢，符合條件，</button> <button type="button" data-start="90.43654822335026" data-end="94.86971235194585">才用指令列開一個新的 Agent 工作階段。</button> <button type="button" data-start="94.86971235194585" data-end="100.85448392554991">接入的方式有兩種，一種是 MCP 直接連線，像戴戰術頭盔，</button> <button type="button" data-start="100.85448392554991" data-end="104.4010152284264">另一種是 sbcli，像拿對講機。</button> <button type="button" data-start="104.4010152284264" data-end="111.05076142131979">工具不一樣沒關係，大家都在同一條頻道上，說的話彼此都聽得到。</button></p>
+<p><button type="button" data-start="111.05076142131979" data-end="118.58714043993231">這篇的重點就這樣：不用人一直盯著，Agent 自己就能一輪一輪往下做。</button> <button type="button" data-start="118.58714043993231" data-end="125.01522842639594">你要的不是更聰明的 Agent，是一個讓它們自己交接的機制。</button> <button type="button" data-start="125.01522842639594" data-end="131">好啦，細節在文章裡，我慢慢講完了，你有空再慢慢看就好。</button></p>
       </div>
     </div>
   </div>
 </section>
-<script src="/assets/audio-player.js?v=1b77e2eecdd0" defer></script>
+<script src="/assets/audio-player.js?v=601495f99e9a" defer></script>
 
 <main>
 <!-- 公開正文 -->

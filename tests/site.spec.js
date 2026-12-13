@@ -308,15 +308,61 @@ test('sitemap lists the homepage, articles, and team pages', async ({ page, requ
   expect((await robots.text()).split(/\r?\n/)).toContain(`Sitemap: ${site}sitemap.xml`);
 });
 
-test.describe('Article audio player', () => {
+function articlePlayer(page) {
+  return page.getByRole('region', { name: '文章朗讀' });
+}
+
+async function openAudio(page, request, { path, audioPath }) {
+  if (!process.env.BASE_URL) {
+    // Python's local server sends full files. Supply byte ranges for seeking in Chromium.
+    const mp3 = await (await getOK(request, audioPath)).body();
+    await page.route(`**${audioPath}`, async (route) => {
+      const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '');
+      if (!range) return route.continue();
+      const start = Number(range[1]);
+      const end = range[2] ? Math.min(Number(range[2]), mp3.length - 1) : mp3.length - 1;
+      await route.fulfill({
+        status: 206,
+        contentType: 'audio/mpeg',
+        headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${mp3.length}` },
+        body: mp3.subarray(start, end + 1),
+      });
+    });
+  }
+  await openPage(page, path);
+  const player = articlePlayer(page);
+  await expect(player.getByRole('slider', { name: '播放進度' })).toBeEnabled();
+  const audio = player.locator('audio');
+  await audio.evaluate((media) => { media.muted = true; });
+  return player;
+}
+
+function captionCues(player) {
+  return player.locator('.audio-transcript button').evaluateAll((buttons) => buttons.map((button) => ({
+    text: button.textContent.trim(), start: Number(button.dataset.start), end: Number(button.dataset.end),
+  })));
+}
+
+test.describe('播放器版面', () => {
   test('each listed article shows the custom controls and loads the aris avatar', async ({ page, request }) => {
     await forEachArticle(request, async ({ path, audioPath }) => {
       await openPage(page, path);
-      const player = page.getByRole('region', { name: '聽重點' });
-      const play = player.getByRole('button', { name: '播放聽重點' });
+      const player = articlePlayer(page);
+      const play = player.getByRole('button', { name: '播放朗讀' });
       await expect(play).toBeVisible();
       const { width, height } = await play.boundingBox();
       expect(Math.min(width, height)).toBeGreaterThanOrEqual(40);
+      await expect(player.locator('.audio-caption')).toHaveAttribute('aria-live', 'off');
+      await expect(player.getByText('aris：今天這篇讓我來說明～')).toBeVisible();
+      await expect(player).not.toContainText('聽重點');
+      const toggle = player.getByRole('button', { name: '朗讀稿' });
+      const speed = player.getByRole('button', { name: '播放速度 1×' });
+      await expect(toggle.locator('svg')).toBeVisible();
+      await expect(toggle).toHaveAttribute('aria-label', '朗讀稿');
+      expect(await toggle.evaluate((button) => button.nextElementSibling?.getAttribute('aria-label')))
+        .toBe(await speed.getAttribute('aria-label'));
+      await expect(player.getByRole('slider', { name: '播放進度' })).toBeVisible();
+      await expect(player.locator('.audio-clock')).toHaveText(/^0:00 \/ \d+:\d{2}$/);
       await expectLoaded(player.locator('img'));
       const audio = player.locator('audio');
       await expect(audio).toBeHidden();
@@ -328,29 +374,15 @@ test.describe('Article audio player', () => {
     });
   });
 
+});
+
+test.describe('字幕時間軸', () => {
   test('each listed article plays, pauses, seeks by keyboard, and cycles playback speed', async ({ page, request }) => {
-    await forEachArticle(request, async ({ path, audioPath }) => {
-      if (!process.env.BASE_URL) {
-        // The local Python server sends full files. Supply byte ranges so Chromium can seek the real MP3.
-        const mp3 = await (await getOK(request, audioPath)).body();
-        await page.route(`**${audioPath}`, async (route) => {
-          const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '');
-          if (!range) return route.continue();
-          const start = Number(range[1]);
-          const end = range[2] ? Math.min(Number(range[2]), mp3.length - 1) : mp3.length - 1;
-          await route.fulfill({
-            status: 206,
-            contentType: 'audio/mpeg',
-            headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${mp3.length}` },
-            body: mp3.subarray(start, end + 1),
-          });
-        });
-      }
-      await openPage(page, path);
-      const player = page.getByRole('region', { name: '聽重點' });
+    await forEachArticle(request, async (article) => {
+      const player = await openAudio(page, request, article);
       const audio = player.locator('audio');
-      const play = player.getByRole('button', { name: '播放聽重點' });
-      const pause = player.getByRole('button', { name: '暫停聽重點' });
+      const play = player.getByRole('button', { name: '播放朗讀' });
+      const pause = player.getByRole('button', { name: '暫停朗讀' });
       await play.click();
       await expect(pause).toBeVisible();
       await expect.poll(() => audio.evaluate((media) => media.currentTime)).toBeGreaterThan(0);
@@ -375,34 +407,133 @@ test.describe('Article audio player', () => {
     });
   });
 
-  test('each listed article expands and collapses its transcript within a 390px viewport', async ({ page, request }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await forEachArticle(request, async ({ path, scriptPath }) => {
-      await openPage(page, path);
-      const player = page.getByRole('region', { name: '聽重點' });
+  test('subtitles follow playing, pausing, and seeking, and reset when playback ends', async ({ page, request }) => {
+    await forEachArticle(request, async (article) => {
+      const player = await openAudio(page, request, article);
+      const audio = player.locator('audio');
+      const subtitle = player.locator('.audio-subtitle');
+      const play = player.getByRole('button', { name: '播放朗讀' });
+      const pause = player.getByRole('button', { name: '暫停朗讀' });
+      const cues = await captionCues(player);
+      const later = cues[Math.floor(cues.length / 2)];
+      const earlier = cues[1];
+      expect(later.text).not.toBe(earlier.text);
+
+      await play.click();
+      await expect(pause).toBeVisible();
+      await expect(subtitle).toHaveText(cues[0].text);
+      await audio.evaluate((media, time) => {
+        media.currentTime = time;
+        media.dispatchEvent(new Event('timeupdate'));
+      }, (later.start + later.end) / 2);
+      await expect(subtitle).toHaveText(later.text);
+      await pause.click();
+      await expect(audio).toHaveJSProperty('paused', true);
+      await expect(subtitle).toHaveText(later.text);
+
+      await audio.evaluate((media, time) => { media.currentTime = time; }, (earlier.start + earlier.end) / 2);
+      await expect(subtitle).toHaveText(earlier.text);
+
+      await play.click();
+      await audio.evaluate((media) => { media.currentTime = media.duration - 0.1; });
+      await expect(audio).toHaveJSProperty('ended', true);
+      await expect(play).toBeVisible();
+      await expect(player.getByText('aris：今天這篇讓我來說明～')).toBeVisible();
+      await expect(subtitle).toBeHidden();
+    });
+  });
+});
+
+test.describe('朗讀稿互動', () => {
+  test('the transcript preserves script text and supports seeking in all playback states', async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await forEachArticle(request, async (article) => {
+      const player = await openAudio(page, request, article);
+      const audio = player.locator('audio');
       const toggle = player.getByRole('button', { name: '朗讀稿' });
       const transcript = player.locator(`#${await toggle.getAttribute('aria-controls')}`);
-      const script = (await (await getOK(request, scriptPath)).text()).trim();
-      const paragraphs = script.split(/\r?\n[^\S\r\n]*\r?\n(?:[^\S\r\n]*\r?\n)*/);
-      async function expectNoOverflow() {
-        expect(await player.evaluate((element) => {
-          const bounds = element.getBoundingClientRect();
-          return bounds.left >= 0 && bounds.right <= innerWidth &&
-            element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth;
-        }), path).toBe(true);
-      }
+      const copy = transcript.locator('.audio-transcript-copy');
+      const subtitle = player.locator('.audio-subtitle');
+      const play = player.getByRole('button', { name: '播放朗讀' });
+      const pause = player.getByRole('button', { name: '暫停朗讀' });
+      const cues = await captionCues(player);
+      const script = await (await getOK(request, article.scriptPath)).text();
+      expect(cues.map(({ text }) => text).join('').replace(/\s/g, '')).toBe(script.replace(/\s/g, ''));
 
-      await expectNoOverflow();
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
       await expect(transcript).toBeHidden();
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await expect(transcript).toBeVisible();
-      await expect(transcript.locator('p')).toHaveText(paragraphs);
-      await expectNoOverflow();
+      await expect(copy).toHaveCSS('scroll-behavior', 'auto');
+      const buttons = transcript.getByRole('button');
+      const index = Math.floor(cues.length * 0.8);
+      const target = cues[index];
+      const pageY = await page.evaluate(() => scrollY);
+      await audio.evaluate((media, time) => { media.currentTime = time; }, (target.start + target.end) / 2);
+      await expect(buttons.nth(index)).toHaveAttribute('aria-current', 'true');
+      await expect(subtitle).toHaveText(target.text);
+      expect(await copy.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      await expect(buttons.nth(index)).toBeInViewport();
+      expect(await page.evaluate(() => scrollY)).toBe(pageY);
+
+      await buttons.nth(index - 1).focus();
+      await page.keyboard.press('Enter');
+      await expect(audio).toHaveJSProperty('paused', true);
+      await expect.poll(() => audio.evaluate((media) => media.currentTime)).toBeCloseTo(cues[index - 1].start, 2);
+      await expect(buttons.nth(index - 1)).toHaveAttribute('aria-current', 'true');
+      await expect(subtitle).toHaveText(cues[index - 1].text);
+
+      await play.click();
+      await expect(player.locator('.audio-avatar')).toHaveCSS('animation-name', 'none');
+      await buttons.nth(index).click();
+      await expect(pause).toBeVisible();
+      await expect(subtitle).toHaveText(target.text);
+      await expect(buttons.nth(index)).toHaveAttribute('aria-current', 'true');
+
+      await audio.evaluate((media) => { media.currentTime = media.duration - 0.1; });
+      await expect(audio).toHaveJSProperty('ended', true);
+      await expect(transcript.locator('[aria-current]')).toHaveCount(0);
+      await buttons.first().click();
+      await expect(pause).toBeVisible();
+      await expect(subtitle).toHaveText(cues[0].text);
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
       await expect(transcript).toBeHidden();
+    });
+  });
+});
+
+test.describe('行動版', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
+
+  test('the longest caption wraps within two lines and the player stays compact', async ({ page, request }) => {
+    await forEachArticle(request, async (article) => {
+      const player = await openAudio(page, request, article);
+      const audio = player.locator('audio');
+      const cues = await captionCues(player);
+      const longest = cues.reduce((a, b) => a.text.replace(/\s/g, '').length >= b.text.replace(/\s/g, '').length ? a : b);
+      const subtitle = player.locator('.audio-subtitle');
+      await page.evaluate(() => document.fonts.ready);
+      await audio.evaluate((media, time) => { media.currentTime = time; }, (longest.start + longest.end) / 2);
+      await expect(subtitle).toHaveText(longest.text);
+
+      const layout = await subtitle.evaluate((element) => ({
+        height: element.scrollHeight,
+        lineHeight: parseFloat(getComputedStyle(element).lineHeight),
+      }));
+      expect(layout.height).toBeLessThanOrEqual(2 * layout.lineHeight + 1);
+      // The previous player measured 119.9–120.6px at this viewport.
+      expect((await player.boundingBox()).height).toBeLessThanOrEqual(124);
+      const toggle = player.getByRole('button', { name: '朗讀稿' });
+      for (const open of [false, true]) {
+        if (open) await toggle.click();
+        expect(await player.evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
+          return bounds.left >= 0 && bounds.right <= innerWidth &&
+            element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth;
+        }), article.path).toBe(true);
+      }
     });
   });
 });

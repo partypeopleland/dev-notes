@@ -6,7 +6,7 @@
 - 原文：<https://dev.missart.net/facebook-og-403-robots-cache/>
 - AI HTML：<https://dev.missart.net/ai/facebook-og-403-robots-cache/>
 - 摘要：dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。
-- [聽重點 MP3](<https://dev.missart.net/facebook-og-403-robots-cache/audio.mp3>) · [朗讀稿](<https://dev.missart.net/facebook-og-403-robots-cache/audio-script.txt>)
+- [朗讀 MP3](<https://dev.missart.net/facebook-og-403-robots-cache/audio.mp3>) · [朗讀稿](<https://dev.missart.net/facebook-og-403-robots-cache/audio-script.txt>)
 
 幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。
 
