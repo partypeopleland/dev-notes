@@ -309,16 +309,100 @@ test('sitemap lists the homepage, articles, and team pages', async ({ page, requ
 });
 
 test.describe('Article audio player', () => {
-  test('every article listed in llms.txt has a visible MP3 player with native controls and metadata preload', async ({ page, request }) => {
+  test('each listed article shows the custom controls and loads the aris avatar', async ({ page, request }) => {
     await forEachArticle(request, async ({ path, audioPath }) => {
       await openPage(page, path);
-      const audio = page.locator('.article-audio audio');
-      await expect(audio).toBeVisible();
-      await expect(audio).toHaveJSProperty('controls', true);
+      const player = page.getByRole('region', { name: '聽重點' });
+      const play = player.getByRole('button', { name: '播放聽重點' });
+      await expect(play).toBeVisible();
+      const { width, height } = await play.boundingBox();
+      expect(Math.min(width, height)).toBeGreaterThanOrEqual(40);
+      await expectLoaded(player.locator('img'));
+      const audio = player.locator('audio');
+      await expect(audio).toBeHidden();
+      await expect(audio).toHaveJSProperty('controls', false);
       await expect(audio).toHaveAttribute('preload', 'metadata');
       const src = new URL(await audio.getAttribute('src'), page.url());
       expect([new URL(page.url()).origin, new URL(site).origin]).toContain(src.origin);
       expect(src.pathname).toBe(audioPath);
+    });
+  });
+
+  test('each listed article plays, pauses, seeks by keyboard, and cycles playback speed', async ({ page, request }) => {
+    await forEachArticle(request, async ({ path, audioPath }) => {
+      if (!process.env.BASE_URL) {
+        // The local Python server sends full files. Supply byte ranges so Chromium can seek the real MP3.
+        const mp3 = await (await getOK(request, audioPath)).body();
+        await page.route(`**${audioPath}`, async (route) => {
+          const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '');
+          if (!range) return route.continue();
+          const start = Number(range[1]);
+          const end = range[2] ? Math.min(Number(range[2]), mp3.length - 1) : mp3.length - 1;
+          await route.fulfill({
+            status: 206,
+            contentType: 'audio/mpeg',
+            headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${mp3.length}` },
+            body: mp3.subarray(start, end + 1),
+          });
+        });
+      }
+      await openPage(page, path);
+      const player = page.getByRole('region', { name: '聽重點' });
+      const audio = player.locator('audio');
+      const play = player.getByRole('button', { name: '播放聽重點' });
+      const pause = player.getByRole('button', { name: '暫停聽重點' });
+      await play.click();
+      await expect(pause).toBeVisible();
+      await expect.poll(() => audio.evaluate((media) => media.currentTime)).toBeGreaterThan(0);
+      await pause.click();
+      await expect(play).toBeVisible();
+      await expect(audio).toHaveJSProperty('paused', true);
+
+      const seek = player.getByRole('slider', { name: '播放進度' });
+      await expect(seek).toBeEnabled();
+      const halfway = (Number(await seek.getAttribute('max')) / 2).toFixed(1);
+      await seek.fill(halfway);
+      await expect.poll(() => audio.evaluate((media) => media.currentTime)).toBeCloseTo(Number(halfway), 1);
+      await seek.press('Home');
+      await expect.poll(() => audio.evaluate((media) => media.currentTime)).toBe(0);
+      await expect(seek).toHaveAttribute('aria-valuetext', /^0:00 \/ \d+:\d{2}$/);
+
+      for (const [before, after] of [[1, 1.25], [1.25, 1.5], [1.5, 1]]) {
+        await player.getByRole('button', { name: `播放速度 ${before}×` }).click();
+        await expect(player.getByRole('button', { name: `播放速度 ${after}×` })).toBeVisible();
+        await expect(audio).toHaveJSProperty('playbackRate', after);
+      }
+    });
+  });
+
+  test('each listed article expands and collapses its transcript within a 390px viewport', async ({ page, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await forEachArticle(request, async ({ path, scriptPath }) => {
+      await openPage(page, path);
+      const player = page.getByRole('region', { name: '聽重點' });
+      const toggle = player.getByRole('button', { name: '朗讀稿' });
+      const transcript = player.locator(`#${await toggle.getAttribute('aria-controls')}`);
+      const script = (await (await getOK(request, scriptPath)).text()).trim();
+      const paragraphs = script.split(/\r?\n[^\S\r\n]*\r?\n(?:[^\S\r\n]*\r?\n)*/);
+      async function expectNoOverflow() {
+        expect(await player.evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
+          return bounds.left >= 0 && bounds.right <= innerWidth &&
+            element.scrollWidth <= element.clientWidth && document.documentElement.scrollWidth <= innerWidth;
+        }), path).toBe(true);
+      }
+
+      await expectNoOverflow();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(transcript).toBeHidden();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(transcript).toBeVisible();
+      await expect(transcript.locator('p')).toHaveText(paragraphs);
+      await expectNoOverflow();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(transcript).toBeHidden();
     });
   });
 });

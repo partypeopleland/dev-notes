@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>robots.txt 明明寫對了，Facebook 還是說你擋住它 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=2b95ee6eac85">
+<link rel="stylesheet" href="/assets/theme.css?v=992deb814801">
 <link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
 <meta name="description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
 <meta name="author" content="Art">
@@ -45,15 +45,40 @@
   </div>
 </header>
 <section class="article-audio" aria-labelledby="article-audio-title">
-  <div class="article-audio-meta">
-    <strong id="article-audio-title">🎧 聽重點</strong>
-    <time datetime="PT137S">2:17</time>
+  <div class="audio-intro">
+    <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
+    <div class="audio-caption">
+      <div class="audio-meta"><strong id="article-audio-title">聽重點</strong><time datetime="PT137S">2:17</time></div>
+      <p><b>aris：</b>今天這篇讓我來說明～</p>
+    </div>
+    <button class="audio-transcript-toggle" type="button" aria-expanded="false" aria-controls="article-transcript" hidden>朗讀稿</button>
   </div>
-  <audio controls preload="metadata" src="audio.mp3" aria-labelledby="article-audio-title">
-    <a href="audio.mp3">聽重點 MP3</a>
-  </audio>
-  <a href="audio-script.txt">朗讀稿</a>
+  <audio preload="metadata" src="audio.mp3" hidden></audio>
+  <div class="audio-controls" hidden>
+    <button class="audio-play" type="button" aria-label="播放聽重點"><span aria-hidden="true"></span></button>
+    <div class="audio-timeline">
+      <input type="range" min="0" max="137" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:17" disabled>
+      <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:17</span></span>
+    </div>
+    <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
+  </div>
+  <p class="audio-status" role="status"></p>
+  <div class="audio-links"><a href="audio.mp3">聽重點 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
+  <div class="audio-transcript" id="article-transcript" inert>
+    <div class="audio-transcript-inner">
+      <div class="audio-transcript-copy">
+<p>哈囉～我是 aris 啦，歡迎來 art 的技術隨筆坐坐。今天這篇齁，標題有點好笑，叫做「robots 檔案明明寫對了，Facebook 還是說你擋住它」。</p>
+<p>事情是這樣啦。我們幫網站補好 OG 預覽卡片，就是分享連結時會跳出來的那張圖。LINE 丟出去，漂漂亮亮。結果轉頭丟進 Facebook 的測試工具，它直接回 403，理由是，你的 robots 檔案擋住了我的爬蟲。</p>
+<p>可是齁，我們怎麼查都沒擋。robots 改了四遍，OG 標籤對照範本修，HTTPS 打開，DNS 跟主機設定全查過。用工具模擬 Facebook 爬蟲去抓，每次都回 200，正常得不得了。回頭按重新抓取，還是 403。LINE 可以，別的爬蟲可以，就 Facebook 不行。</p>
+<p>後來我們做隔離測試，才抓到真正的卡點。我們開了一個全新的測試頁，從來沒分享過，Facebook 抓它，還是 403。這就證明了，問題不是某個網址被記住，是整個子網域被 Facebook 留了一份封鎖快取。再換個路走，從 github 預設網域抓，轉址回我們站，居然就成功了，標題描述都讀得到。圖片改走 raw 連結，也正常。</p>
+<p>所以解法是繞過去：預覽用預設網域那條路更新，圖片指向 raw 路徑，網址本身不用改。真正的問題不在我們站上，在對方的快取裡。</p>
+<p>這篇的重點是排查方法啦：不要只相信錯誤訊息寫的理由，要用隔離測試一項一項排除，證據會自己說話。好啦，我講完了，完整證據鏈在文章裡，你有空再慢慢看就好。</p>
+      </div>
+    </div>
+  </div>
 </section>
+<script src="/assets/audio-player.js?v=1b77e2eecdd0" defer></script>
+
 <main>
 <p>這篇是 2026-12-12 一整天的除錯紀錄。本來只是幫 <code>dev.missart.net</code>（GitHub Pages 託管的純 HTML 筆記站）補好 Open Graph 預覽卡片，LINE 丟出去立刻長得漂漂亮亮，結果轉頭丟進 Facebook Sharing Debugger，畫面直接跳 <code>403</code>，理由寫著「可能是你的 <code>robots.txt</code> 擋住了 <code>facebookexternalhit</code>」。</p>
 <p>如果照著錯誤訊息一路改下去，你會跟我一樣把 <code>robots.txt</code> 改四遍、對照範本修 OG 標籤、開 Enforce HTTPS、查 DNS 跟 Pages 設定，每一次用 <code>curl</code> 帶 Facebook 爬蟲 User-Agent 去抓都回 <code>200</code>，回頭按 Scrape Again 還是 <code>403</code>。直到晚上我們做了一輪隔離測試，才把真正的卡點抓出來——問題根本不在我們站上，而是 Facebook 那邊對整個 <code>dev.missart.net</code> 子網域留著一份網域層級的 <code>robots.txt</code> 封鎖快取。</p>

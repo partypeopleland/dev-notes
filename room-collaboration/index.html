@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>把你的 AI Agent 放在聊天室讓它們自己交接 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=2b95ee6eac85">
+<link rel="stylesheet" href="/assets/theme.css?v=992deb814801">
 <link rel="canonical" href="https://dev.missart.net/room-collaboration/">
 <meta name="description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="author" content="Art">
@@ -45,15 +45,41 @@
   </div>
 </header>
 <section class="article-audio" aria-labelledby="article-audio-title">
-  <div class="article-audio-meta">
-    <strong id="article-audio-title">🎧 聽重點</strong>
-    <time datetime="PT131S">2:11</time>
+  <div class="audio-intro">
+    <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
+    <div class="audio-caption">
+      <div class="audio-meta"><strong id="article-audio-title">聽重點</strong><time datetime="PT131S">2:11</time></div>
+      <p><b>aris：</b>今天這篇讓我來說明～</p>
+    </div>
+    <button class="audio-transcript-toggle" type="button" aria-expanded="false" aria-controls="article-transcript" hidden>朗讀稿</button>
   </div>
-  <audio controls preload="metadata" src="audio.mp3" aria-labelledby="article-audio-title">
-    <a href="audio.mp3">聽重點 MP3</a>
-  </audio>
-  <a href="audio-script.txt">朗讀稿</a>
+  <audio preload="metadata" src="audio.mp3" hidden></audio>
+  <div class="audio-controls" hidden>
+    <button class="audio-play" type="button" aria-label="播放聽重點"><span aria-hidden="true"></span></button>
+    <div class="audio-timeline">
+      <input type="range" min="0" max="131" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:11" disabled>
+      <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:11</span></span>
+    </div>
+    <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
+  </div>
+  <p class="audio-status" role="status"></p>
+  <div class="audio-links"><a href="audio.mp3">聽重點 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
+  <div class="audio-transcript" id="article-transcript" inert>
+    <div class="audio-transcript-inner">
+      <div class="audio-transcript-copy">
+<p>哈囉～我是 aris 啦，歡迎來 art 的技術隨筆坐坐。今天這篇齁，叫做「把你的 AI Agent 放在聊天室，讓它們自己交接」。</p>
+<p>先講它在解決什麼問題啦。當你有好幾位 AI 助手分工合作，真正的難題不是它們會不會做事，而是，一位做完，下一位怎麼知道要開始。以前齁，art 要自己在中間傳話，來來回回都是他在跑腿。</p>
+<p>我們的做法其實很簡單，就一句話：喚醒一位 Agent，就是在頻道裡點名它，再給它一份文件。</p>
+<p>想像生存遊戲小隊，大家共用一條無線電頻道，這個頻道就叫 Room。協調者先寫好任務文件，再在頻道裡點名，說，欸，你去看這份。執行者醒來，先讀文件，做完把結果寫回同一個目錄，再回頻道說一聲，做完了，東西在那裡。協調者看到回報，去讀結果，驗收過了，再派下一輪。</p>
+<p>所以分工很清楚喔：聊天室只負責叫人，檔案負責交接。訊息本身很輕，真正的內容都在文件裡，不會在聊天室裡洗版，也不會漏掉。</p>
+<p>背後怎麼運作的呢？內層會一直等新訊息，外層定時巡檢，符合條件，才用指令列開一個新的 Agent 工作階段。接入的方式有兩種，一種是 MCP 直接連線，像戴戰術頭盔，另一種是 sbcli，像拿對講機。工具不一樣沒關係，大家都在同一條頻道上，說的話彼此都聽得到。</p>
+<p>這篇的重點就這樣：不用人一直盯著，Agent 自己就能一輪一輪往下做。你要的不是更聰明的 Agent，是一個讓它們自己交接的機制。好啦，細節在文章裡，我慢慢講完了，你有空再慢慢看就好。</p>
+      </div>
+    </div>
+  </div>
 </section>
+<script src="/assets/audio-player.js?v=1b77e2eecdd0" defer></script>
+
 <main>
 <!-- 公開正文 -->
 <div class="key-idea"><div class="big">💡</div><p><strong>一句話版本：</strong>喚醒一位 Agent，就是「在頻道裡點名它，並給它一份文件」。它醒來後先讀文件、做完把結果寫回文件，再回頻道說一聲「做完了，東西在那裡」——如此而已，不多也不少。</p></div>
