@@ -3,6 +3,7 @@
 import argparse
 from ast import literal_eval
 from dataclasses import dataclass, field
+from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -249,7 +250,11 @@ class Article:
         self.tags = [compact(node.text()) for node in header.find() if "tag" in node.classes()]
         self.styles = [urljoin(self.url, node.attrs["href"]) for node in document.find("link")
                        if node.attrs.get("rel") == "stylesheet"
-                       and urljoin(self.url, node.attrs["href"]) != SITE + "/assets/theme.css"]
+                       and urljoin(self.url, node.attrs["href"]).partition("?")[0] != SITE + "/assets/theme.css"]
+        audio = next((node for node in document.find("section") if "article-audio" in node.classes()), None)
+        self.audio_links = [element("a", link.text(), href=urljoin(self.url, link.attrs["href"]))
+                            for link in audio.find("a")] if audio else []
+        self.audio_markdown = " · ".join(map(md_inline, self.audio_links))
         main = document.first("main")
         self.tabs = {}
         self.tool_summaries = {}
@@ -324,24 +329,29 @@ class Article:
                 f"- 標籤：{markdown_text('、'.join(self.tags))}",
                 f"- 原文：<{self.url}>", f"- AI HTML：<{self.ai_url}>",
                 f"- 摘要：{markdown_text(self.summary)}"]
+        if self.audio_markdown:
+            meta.append(f"- {self.audio_markdown}")
         body = ([self.lede] if self.lede else []) + self.body
         return f"# {markdown_text(self.title)}\n\n" + "\n".join(meta) + "\n\n" + md_flow(body) + "\n"
 
-    def html(self):
+    def html(self, theme_url):
         details = element("dl", element("dt", "作者"), element("dd", AUTHORS),
                           element("dt", "日期"), element("dd", element("time", self.date, datetime=self.date)),
                           element("dt", "標籤"), element("dd", "、".join(self.tags)),
                           element("dt", "摘要"), element("dd", self.summary),
                           element("dt", "原文"), element("dd", element("a", self.url, href=self.url)))
+        if self.audio_links:
+            details.children.extend([element("dt", "聽重點"),
+                                     *(element("dd", link) for link in self.audio_links)])
         nav = element("nav", element("a", "AI 版索引", href="/ai/"), " · ",
                       element("a", "Markdown", href=self.md_url))
         header = element("header", element("h1", self.title), details,
                          *([self.lede] if self.lede else []))
         return html_page(self.title, html_node(nav) + html_node(header) + html_node(self.body[0]),
-                         self.url, self.md_url, self.styles)
+                         self.url, self.md_url, self.styles, theme_url=theme_url)
 
 
-def html_page(title, body, canonical, alternate, styles=()):
+def html_page(title, body, canonical, alternate, styles=(), *, theme_url):
     body = re.sub(r"(?m)^[ \t]+$", "", body)
     stylesheet_links = "".join(f'<link rel="stylesheet" href="{escape(url)}">\n' for url in styles)
     mime = "text/markdown" if alternate.endswith(".md") else "text/plain"
@@ -354,7 +364,7 @@ def html_page(title, body, canonical, alternate, styles=()):
 <title>{escape(title)} · dev notes AI 版</title>
 <link rel="canonical" href="{escape(canonical)}">
 <link rel="alternate" type="{mime}" href="{escape(alternate)}">
-<link rel="stylesheet" href="/assets/theme.css">
+<link rel="stylesheet" href="{escape(theme_url)}">
 {stylesheet_links}<style>
 body {{ background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }}
 .ai-page {{ max-width: 68rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; overflow-wrap: anywhere; }}
@@ -406,6 +416,8 @@ def write(root, relative_path, text):
 
 
 def main(root):
+    theme_version = sha256((root / "assets/theme.css").read_bytes()).hexdigest()[:12]
+    theme_url = f"/assets/theme.css?v={theme_version}"
     articles = []
     for path in sorted(root.glob("*/index.html")):
         if path.parent.name in {"ai", "og-test"}:
@@ -418,26 +430,31 @@ def main(root):
     articles.sort(key=lambda article: article.date, reverse=True)
 
     index_items = [element("li", element("a", article.title, href=article.ai_url), " · ",
-                           element("a", "Markdown", href=article.md_url), element("p", article.summary))
+                           element("a", "Markdown", href=article.md_url),
+                           *(item for link in article.audio_links for item in (" · ", link)),
+                           element("p", article.summary))
                    for article in articles]
     index = element("main", element("h1", "dev notes AI 版"), element("p", INTRO),
                     element("p", element("a", "原站首頁", href="/"), " · ",
                             element("a", "llms.txt", href="/llms.txt")), element("ul", *index_items))
     entries = [f"- [{markdown_text(article.title)}]({article.md_url})"
-               f"（[AI HTML]({article.ai_url})） — {article.summary}" for article in articles]
+               f"（[AI HTML]({article.ai_url})）"
+               f"{' · ' + article.audio_markdown if article.audio_markdown else ''}"
+               f" — {article.summary}" for article in articles]
     llms = (f"# Art 的 dev notes\n\n> {INTRO}\n\n"
             "在首頁或文章網址加上 `?view=ai`，瀏覽器會開啟對應 AI 版。"
             "`/<slug>.md` 提供純 Markdown，`/ai/<slug>/` 提供所有頁籤一次展開的 HTML。"
             f"[AI 版索引]({SITE}/ai/)列出所有文章。\n\n## 文章\n\n" + "\n".join(entries) + "\n")
 
-    outputs = {"ai/index.html": html_page("文章索引", html_node(index), f"{SITE}/ai/", f"{SITE}/llms.txt"),
+    outputs = {"ai/index.html": html_page("文章索引", html_node(index), f"{SITE}/ai/", f"{SITE}/llms.txt",
+                                          theme_url=theme_url),
                "llms.txt": llms,
                "index.html": human_links((root / "index.html").read_text(encoding="utf-8"),
                                          "/ai/", f"{SITE}/llms.txt", "text/plain")}
     for article in articles:
         ai_path = f"/ai/{article.slug}/"
         outputs.update({f"{article.slug}.md": article.markdown(),
-                        f"ai/{article.slug}/index.html": article.html(),
+                        f"ai/{article.slug}/index.html": article.html(theme_url),
                         f"{article.slug}/index.html": human_links(article.source, ai_path,
                                                                   article.md_url, "text/markdown")})
     for path, content in outputs.items():

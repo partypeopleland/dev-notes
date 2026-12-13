@@ -40,3 +40,36 @@
 .profile:hover {
   color: var(--accent);
 }
+
+.article-audio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: .65rem;
+  margin-block: 1rem 1.5rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.article-audio-meta {
+  display: flex;
+  align-items: baseline;
+  gap: .75rem;
+}
+
+.article-audio strong,
+.article-audio a {
+  color: var(--accent);
+}
+
+.article-audio time {
+  color: var(--muted);
+  font: .85rem var(--mono);
+}
+
+.article-audio audio {
+  display: block;
+  width: min(100%, 28rem);
+}

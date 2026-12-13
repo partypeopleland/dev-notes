@@ -1,6 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const { test, expect } = require('@playwright/test');
 
+const site = 'https://dev.missart.net/';
 const cardSelector = '#articles article';
 const titleWords = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
 const searchable = (value) => value.trim().toLowerCase();
@@ -68,7 +69,11 @@ async function articlesFromIndex(request) {
   const articles = [...markdown.matchAll(/^\s*-\s+\[([^\]\n]+)\]\(([^\s)]+\.md)\)/gm)].map(([, title, link]) => {
     const markdownPath = new URL(link, response.url()).pathname;
     const slug = markdownPath.slice(1, -3);
-    return { title, markdownPath, path: `/${slug}/`, aiPath: `/ai/${slug}/` };
+    const path = `/${slug}/`;
+    return {
+      title, markdownPath, path, aiPath: `/ai/${slug}/`,
+      audioPath: `${path}audio.mp3`, scriptPath: `${path}audio-script.txt`,
+    };
   });
   expect(articles.length, 'article Markdown links in /llms.txt').toBeGreaterThan(0);
   return articles;
@@ -78,6 +83,11 @@ async function forEachArticle(request, check) {
   for (const article of await articlesFromIndex(request)) {
     await test.step(article.path, () => check(article));
   }
+}
+
+function expectMarkdownLink(markdown, path) {
+  const url = new URL(path, site).href;
+  expect(markdown.includes(`](${url})`) || markdown.includes(`<${url}>`), `link to ${url}`).toBe(true);
 }
 
 test.describe('Homepage interactions', () => {
@@ -232,10 +242,43 @@ test.describe('AI views', () => {
       await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
     });
   });
+
+  test('llms.txt links to the MP3 and script for every listed article', async ({ request }) => {
+    const index = await (await getOK(request, '/llms.txt')).text();
+    await forEachArticle(request, async ({ audioPath, scriptPath }) => {
+      expectMarkdownLink(index, audioPath);
+      expectMarkdownLink(index, scriptPath);
+    });
+  });
+
+  test('each article Markdown links to its MP3 and script', async ({ request }) => {
+    await forEachArticle(request, async ({ markdownPath, audioPath, scriptPath }) => {
+      const markdown = await (await getOK(request, markdownPath)).text();
+      expectMarkdownLink(markdown, audioPath);
+      expectMarkdownLink(markdown, scriptPath);
+    });
+  });
+
+  test('the AI index links to the MP3 and script for every listed article', async ({ page, request }) => {
+    await openPage(page, '/ai/');
+    await forEachArticle(request, async ({ audioPath, scriptPath }) => {
+      for (const path of [audioPath, scriptPath]) {
+        await expect(page.locator(`a[href="${new URL(path, site).href}"]`)).toBeVisible();
+      }
+    });
+  });
+
+  test('each AI article links to its MP3 and script', async ({ page, request }) => {
+    await forEachArticle(request, async ({ aiPath, audioPath, scriptPath }) => {
+      await openPage(page, aiPath);
+      for (const path of [audioPath, scriptPath]) {
+        await expect(page.locator(`a[href="${new URL(path, site).href}"]`)).toBeVisible();
+      }
+    });
+  });
 });
 
 test('sitemap lists the homepage and the articles in llms.txt', async ({ page, request }) => {
-  const site = 'https://dev.missart.net/';
   const articles = await articlesFromIndex(request);
   const expected = [site, ...articles.map(({ path }) => new URL(path, site).href)];
   const response = await getOK(request, '/sitemap.xml');
@@ -257,6 +300,38 @@ test('sitemap lists the homepage and the articles in llms.txt', async ({ page, r
 
   const robots = await getOK(request, '/robots.txt');
   expect((await robots.text()).split(/\r?\n/)).toContain(`Sitemap: ${site}sitemap.xml`);
+});
+
+test.describe('Article audio player', () => {
+  test('every article listed in llms.txt has a visible MP3 player with native controls and metadata preload', async ({ page, request }) => {
+    await forEachArticle(request, async ({ path, audioPath }) => {
+      await openPage(page, path);
+      const audio = page.locator('.article-audio audio');
+      await expect(audio).toBeVisible();
+      await expect(audio).toHaveJSProperty('controls', true);
+      await expect(audio).toHaveAttribute('preload', 'metadata');
+      const src = new URL(await audio.getAttribute('src'), page.url());
+      expect([new URL(page.url()).origin, new URL(site).origin]).toContain(src.origin);
+      expect(src.pathname).toBe(audioPath);
+    });
+  });
+});
+
+test.describe('Article audio resources', () => {
+  test('each article MP3 returns HTTP 200 with content type audio/mpeg', async ({ request }) => {
+    await forEachArticle(request, async ({ audioPath }) => {
+      const response = await getOK(request, audioPath);
+      expect(response.headers()['content-type']).toMatch(/^audio\/mpeg(?:\s*;|$)/i);
+    });
+  });
+
+  test('each article audio script returns HTTP 200 with nonempty plain text', async ({ request }) => {
+    await forEachArticle(request, async ({ scriptPath }) => {
+      const response = await getOK(request, scriptPath);
+      expect(response.headers()['content-type']).toMatch(/^text\/plain(?:\s*;|$)/i);
+      expect(await response.text()).toMatch(/\S/);
+    });
+  });
 });
 
 test.describe('Articles', () => {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>把你的 AI Agent 放在聊天室讓它們自己交接 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css">
+<link rel="stylesheet" href="/assets/theme.css?v=2b95ee6eac85">
 <link rel="canonical" href="https://dev.missart.net/room-collaboration/">
 <meta name="description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="author" content="Art">
@@ -44,6 +44,16 @@
     <span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span>
   </div>
 </header>
+<section class="article-audio" aria-labelledby="article-audio-title">
+  <div class="article-audio-meta">
+    <strong id="article-audio-title">🎧 聽重點</strong>
+    <time datetime="PT131S">2:11</time>
+  </div>
+  <audio controls preload="metadata" src="audio.mp3" aria-labelledby="article-audio-title">
+    <a href="audio.mp3">聽重點 MP3</a>
+  </audio>
+  <a href="audio-script.txt">朗讀稿</a>
+</section>
 <main>
 <!-- 公開正文 -->
 <div class="key-idea"><div class="big">💡</div><p><strong>一句話版本：</strong>喚醒一位 Agent，就是「在頻道裡點名它，並給它一份文件」。它醒來後先讀文件、做完把結果寫回文件，再回頻道說一聲「做完了，東西在那裡」——如此而已，不多也不少。</p></div>

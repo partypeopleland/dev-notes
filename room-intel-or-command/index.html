@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Room 裡的訊息，是情資還是命令？ — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css">
+<link rel="stylesheet" href="/assets/theme.css?v=2b95ee6eac85">
 <link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
 <meta name="description" content="同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。">
 <meta name="author" content="Art">
@@ -44,6 +44,16 @@
     <span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span>
   </div>
 </header>
+<section class="article-audio" aria-labelledby="article-audio-title">
+  <div class="article-audio-meta">
+    <strong id="article-audio-title">🎧 聽重點</strong>
+    <time datetime="PT148S">2:28</time>
+  </div>
+  <audio controls preload="metadata" src="audio.mp3" aria-labelledby="article-audio-title">
+    <a href="audio.mp3">聽重點 MP3</a>
+  </audio>
+  <a href="audio-script.txt">朗讀稿</a>
+</section>
 <main>
 <p>我們照官方教學搭了 Room，也參考了 pahud 的文章。搭完實際跑了幾輪、回頭對照兩邊的做法，我才發現一件事：大家用的工具差不多，但送進 Room 的那則訊息，意思其實不一樣。</p>
 <p>一則訊息是情資還是命令，不看訊息本身怎麼寫，看收到的人跟你是什麼關係。幾個平行單位一起協作時，訊息是情資，收到的人自己判斷要不要動、怎麼動；同一個單位裡分工時，訊息是命令，點名了就照著開工。這篇就是把這兩種情境拆開對照清楚。</p>

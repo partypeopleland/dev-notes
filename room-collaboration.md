@@ -6,6 +6,7 @@
 - 原文：<https://dev.missart.net/room-collaboration/>
 - AI HTML：<https://dev.missart.net/ai/room-collaboration/>
 - 摘要：協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。
+- [聽重點 MP3](<https://dev.missart.net/room-collaboration/audio.mp3>) · [朗讀稿](<https://dev.missart.net/room-collaboration/audio-script.txt>)
 
 用一個輕量的訊息頻道（Room）負責叫人，用檔案負責交接。內層長輪詢等新訊息，外層定時巡檢，符合條件才用指令列啟動 Agent。
 

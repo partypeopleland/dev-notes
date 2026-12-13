@@ -6,6 +6,7 @@
 - 原文：<https://dev.missart.net/room-intel-or-command/>
 - AI HTML：<https://dev.missart.net/ai/room-intel-or-command/>
 - 摘要：同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。
+- [聽重點 MP3](<https://dev.missart.net/room-intel-or-command/audio.mp3>) · [朗讀稿](<https://dev.missart.net/room-intel-or-command/audio-script.txt>)
 
 同一個 Room，在 pahud 那邊是情資，在我們這邊是命令。差別不在工具，在情境。
 

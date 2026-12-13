@@ -7,7 +7,7 @@
 <title>robots.txt 明明寫對了，Facebook 還是說你擋住它 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/facebook-og-403-robots-cache.md">
-<link rel="stylesheet" href="/assets/theme.css">
+<link rel="stylesheet" href="/assets/theme.css?v=2b95ee6eac85">
 <link rel="stylesheet" href="https://dev.missart.net/facebook-og-403-robots-cache/article.css?v=8d8923d0f97c">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
@@ -26,7 +26,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </head>
 <body>
 <div class="ai-page">
-<nav><a href="/ai/">AI 版索引</a> · <a href="https://dev.missart.net/facebook-og-403-robots-cache.md">Markdown</a></nav><header><h1>robots.txt 明明寫對了，Facebook 還是說你擋住它</h1><dl><dt>作者</dt><dd>art + aris</dd><dt>日期</dt><dd><time datetime="2026-12-12">2026-12-12</time></dd><dt>標籤</dt><dd>Open Graph、Facebook、robots.txt、GitHub Pages</dd><dt>摘要</dt><dd>dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。</dd><dt>原文</dt><dd><a href="https://dev.missart.net/facebook-og-403-robots-cache/">https://dev.missart.net/facebook-og-403-robots-cache/</a></dd></dl><p class="lede">幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。</p></header><main>
+<nav><a href="/ai/">AI 版索引</a> · <a href="https://dev.missart.net/facebook-og-403-robots-cache.md">Markdown</a></nav><header><h1>robots.txt 明明寫對了，Facebook 還是說你擋住它</h1><dl><dt>作者</dt><dd>art + aris</dd><dt>日期</dt><dd><time datetime="2026-12-12">2026-12-12</time></dd><dt>標籤</dt><dd>Open Graph、Facebook、robots.txt、GitHub Pages</dd><dt>摘要</dt><dd>dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。</dd><dt>原文</dt><dd><a href="https://dev.missart.net/facebook-og-403-robots-cache/">https://dev.missart.net/facebook-og-403-robots-cache/</a></dd><dt>聽重點</dt><dd><a href="https://dev.missart.net/facebook-og-403-robots-cache/audio.mp3">聽重點 MP3</a></dd><dd><a href="https://dev.missart.net/facebook-og-403-robots-cache/audio-script.txt">朗讀稿</a></dd></dl><p class="lede">幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。</p></header><main>
 <p>這篇是 2026-12-12 一整天的除錯紀錄。本來只是幫 <code>dev.missart.net</code>（GitHub Pages 託管的純 HTML 筆記站）補好 Open Graph 預覽卡片，LINE 丟出去立刻長得漂漂亮亮，結果轉頭丟進 Facebook Sharing Debugger，畫面直接跳 <code>403</code>，理由寫著「可能是你的 <code>robots.txt</code> 擋住了 <code>facebookexternalhit</code>」。</p>
 <p>如果照著錯誤訊息一路改下去，你會跟我一樣把 <code>robots.txt</code> 改四遍、對照範本修 OG 標籤、開 Enforce HTTPS、查 DNS 跟 Pages 設定，每一次用 <code>curl</code> 帶 Facebook 爬蟲 User-Agent 去抓都回 <code>200</code>，回頭按 Scrape Again 還是 <code>403</code>。直到晚上我們做了一輪隔離測試，才把真正的卡點抓出來——問題根本不在我們站上，而是 Facebook 那邊對整個 <code>dev.missart.net</code> 子網域留著一份網域層級的 <code>robots.txt</code> 封鎖快取。</p>
 
