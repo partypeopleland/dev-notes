@@ -19,19 +19,19 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="robots.txt 明明寫對了，Facebook 還是說你擋住它：Facebook OG 403 排查與隔離測試紀錄">
+<meta property="og:image:alt" content="左側是標題「robots.txt 明明寫對了，Facebook 還是說你擋住它」，最後一行「你擋住它」以紫色標出。右側是光環中的 art 頭像，底部只有 dev.missart.net。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="robots.txt 明明寫對了，Facebook 還是說你擋住它">
 <meta name="twitter:description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/facebook-og-403-robots-cache/og-card.png">
-<meta name="twitter:image:alt" content="robots.txt 明明寫對了，Facebook 還是說你擋住它：Facebook OG 403 排查與隔離測試紀錄">
+<meta name="twitter:image:alt" content="左側是標題「robots.txt 明明寫對了，Facebook 還是說你擋住它」，最後一行「你擋住它」以紫色標出。右側是光環中的 art 頭像，底部只有 dev.missart.net。">
 <link rel="stylesheet" href="article.css?v=8d8923d0f97c">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/facebook-og-403-robots-cache.md">
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/facebook-og-403-robots-cache/" + location.hash);</script>
 </head>
 <body>
 <div class="wrap">
-<nav><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a> · <a href="/ai/facebook-og-403-robots-cache/">AI版</a></nav>
+<nav aria-label="主要導覽"><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a> · <a href="/team/">團隊</a> · <a href="/ai/facebook-og-403-robots-cache/">AI版</a></nav>
 <header>
   <h1>robots.txt 明明寫對了，Facebook 還是說你擋住它</h1>
   <p class="lede">幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。</p>
@@ -461,7 +461,7 @@
   <p>文章先救回來了，另外兩個角落的現況也老實記下來：</p>
   <ul>
     <li><strong>首頁（<code>https://dev.missart.net/</code>）</strong>：我們替首頁補上了專屬 THEME04 風格的 <code>/og-card.png</code>（commit <code>2513e17</code>），不過 Facebook 手上那份首頁快取目前還是舊的。因為首頁網址不可能為了快取去改名，我們決定先放著，等 Facebook 快取自然過期。</li>
-    <li><strong>臨時測試頁（<code>/og-test/</code>）</strong>：隔離測試時建出來確認「新路徑也會吃 403」的頁面，目前還留在線上，等這波觀察告一段落再處理。</li>
+    <li><strong>臨時測試頁（<code>/og-test/</code>）</strong>：隔離測試時建出來確認「新路徑也會吃 403」的頁面，觀察結束後已下線。</li>
   </ul>
 
   <div class="callout signal">

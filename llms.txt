@@ -9,3 +9,9 @@
 - [robots.txt 明明寫對了，Facebook 還是說你擋住它](https://dev.missart.net/facebook-og-403-robots-cache.md)（[AI HTML](https://dev.missart.net/ai/facebook-og-403-robots-cache/)） · [聽重點 MP3](<https://dev.missart.net/facebook-og-403-robots-cache/audio.mp3>) · [朗讀稿](<https://dev.missart.net/facebook-og-403-robots-cache/audio-script.txt>) — dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。
 - [Room 裡的訊息，是情資還是命令？](https://dev.missart.net/room-intel-or-command.md)（[AI HTML](https://dev.missart.net/ai/room-intel-or-command/)） · [聽重點 MP3](<https://dev.missart.net/room-intel-or-command/audio.mp3>) · [朗讀稿](<https://dev.missart.net/room-intel-or-command/audio-script.txt>) — 同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。
 - [把你的 AI Agent 放在聊天室讓它們自己交接](https://dev.missart.net/room-collaboration.md)（[AI HTML](https://dev.missart.net/ai/room-collaboration/)） · [聽重點 MP3](<https://dev.missart.net/room-collaboration/audio.mp3>) · [朗讀稿](<https://dev.missart.net/room-collaboration/audio-script.txt>) — 協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。
+
+## 團隊
+
+- [團隊](https://dev.missart.net/team/) — dev notes 的出勤名單，看看 aris、hana、vera 和 clara 各忙些什麼。
+- [aris｜主秘書／看板娘](https://dev.missart.net/team/aris/) — aris 管發布和個人庶務，也幫我起草 dev notes、整理每日摘要和報告。
+- [hana｜art-bots 管理 bot](https://dev.missart.net/team/hana/) — hana 在 art-bots pod 做管理，也幫忙審查角色設計、一起看要怎麼改。

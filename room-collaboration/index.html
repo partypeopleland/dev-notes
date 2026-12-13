@@ -19,19 +19,19 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="把你的 AI Agent 放在聊天室讓它們自己交接。左側有 Art 的頭像與文章標題，右側是原文的實際部署全貌圖，顯示 openab-sb、Tailscale sidecar 與 Agent Pods。">
+<meta property="og:image:alt" content="左側是標題「把你的 AI Agent 放在聊天室讓它們自己交接」和副標「協調者在 Room 點名，執行者用檔案交接」，右側是光環中的 art 頭像，底部只有 dev.missart.net。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="把你的 AI Agent 放在聊天室讓它們自己交接">
 <meta name="twitter:description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-collaboration/og-card.png">
-<meta name="twitter:image:alt" content="把你的 AI Agent 放在聊天室讓它們自己交接。左側有 Art 的頭像與文章標題，右側是原文的實際部署全貌圖，顯示 openab-sb、Tailscale sidecar 與 Agent Pods。">
+<meta name="twitter:image:alt" content="左側是標題「把你的 AI Agent 放在聊天室讓它們自己交接」和副標「協調者在 Room 點名，執行者用檔案交接」，右側是光環中的 art 頭像，底部只有 dev.missart.net。">
 <link rel="stylesheet" href="article.css?v=e9d6abdfb246">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-collaboration.md">
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/room-collaboration/" + location.hash);</script>
 </head>
 <body>
 <div class="wrap">
-<nav><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a> · <a href="/ai/room-collaboration/">AI版</a></nav>
+<nav aria-label="主要導覽"><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a> · <a href="/team/">團隊</a> · <a href="/ai/room-collaboration/">AI版</a></nav>
 <header>
   <h1>把你的 AI Agent 放在聊天室讓它們自己交接</h1>
   <p class="lede">用一個輕量的訊息頻道（Room）負責叫人，用檔案負責交接。內層長輪詢等新訊息，外層定時巡檢，符合條件才用指令列啟動 Agent。</p>

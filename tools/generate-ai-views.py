@@ -420,7 +420,7 @@ def main(root):
     theme_url = f"/assets/theme.css?v={theme_version}"
     articles = []
     for path in sorted(root.glob("*/index.html")):
-        if path.parent.name in {"ai", "og-test"}:
+        if path.parent.name in {"ai", "team"}:
             continue
         source = path.read_text(encoding="utf-8")
         document = Document(source).root
@@ -428,6 +428,15 @@ def main(root):
                for node in document.find("meta")):
             articles.append(Article(path, source, document))
     articles.sort(key=lambda article: article.date, reverse=True)
+
+    team = root / "team"
+    team_pages = []
+    for path in [team / "index.html", *sorted(team.glob("*/index.html"))]:
+        if not path.is_file():
+            continue
+        page = Document(path.read_text(encoding="utf-8")).root
+        meta = {node.attrs.get("property"): node.attrs.get("content") for node in page.find("meta")}
+        team_pages.append((meta["og:title"], meta["og:url"], meta["og:description"]))
 
     index_items = [element("li", element("a", article.title, href=article.ai_url), " · ",
                            element("a", "Markdown", href=article.md_url),
@@ -445,6 +454,16 @@ def main(root):
             "在首頁或文章網址加上 `?view=ai`，瀏覽器會開啟對應 AI 版。"
             "`/<slug>.md` 提供純 Markdown，`/ai/<slug>/` 提供所有頁籤一次展開的 HTML。"
             f"[AI 版索引]({SITE}/ai/)列出所有文章。\n\n## 文章\n\n" + "\n".join(entries) + "\n")
+
+    if team_pages:
+        index.children.extend([
+            element("h2", "團隊"),
+            element("ul", *(element("li", element("a", title, href=url), element("p", summary))
+                            for title, url, summary in team_pages)),
+        ])
+        llms += "\n## 團隊\n\n" + "".join(
+            f"- [{markdown_text(title)}]({url}) — {summary}\n" for title, url, summary in team_pages
+        )
 
     outputs = {"ai/index.html": html_page("文章索引", html_node(index), f"{SITE}/ai/", f"{SITE}/llms.txt",
                                           theme_url=theme_url),

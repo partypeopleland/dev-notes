@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { test, expect } = require('@playwright/test');
 
 const site = 'https://dev.missart.net/';
+const teamPaths = ['/team/', '/team/aris/', '/team/hana/'];
 const cardSelector = '#articles article';
 const titleWords = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
 const searchable = (value) => value.trim().toLowerCase();
@@ -190,9 +191,14 @@ test.describe('Navigation', () => {
     await expectLoaded(firstLink.locator('img'));
   });
 
-  test('main navigation includes the team entry', async ({ page }) => {
-    await openPage(page, '/');
-    await expect(mainNav(page).getByRole('link', { name: '團隊', exact: true })).toBeVisible();
+  test('main navigation links to the team on the homepage, articles, and team pages', async ({ page, request }) => {
+    const articles = await articlesFromIndex(request);
+    for (const path of ['/', ...articles.map((article) => article.path), ...teamPaths]) {
+      await openPage(page, path);
+      const link = mainNav(page).getByRole('link', { name: '團隊', exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', '/team/');
+    }
   });
 
   test('main navigation links to the AI index', async ({ page }) => {
@@ -278,9 +284,9 @@ test.describe('AI views', () => {
   });
 });
 
-test('sitemap lists the homepage and the articles in llms.txt', async ({ page, request }) => {
+test('sitemap lists the homepage, articles, and team pages', async ({ page, request }) => {
   const articles = await articlesFromIndex(request);
-  const expected = [site, ...articles.map(({ path }) => new URL(path, site).href)];
+  const expected = ['/', ...articles.map(({ path }) => path), ...teamPaths].map((path) => new URL(path, site).href);
   const response = await getOK(request, '/sitemap.xml');
   const sitemap = await page.evaluate((xml) => {
     const document = new DOMParser().parseFromString(xml, 'application/xml');
@@ -369,6 +375,10 @@ test.describe('Articles', () => {
       await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /\S/);
       const image = await page.locator('meta[property="og:image"]').getAttribute('content');
       expect(new URL(image).hostname).toBe('raw.githubusercontent.com');
+      const alt = await page.locator('meta[property="og:image:alt"]').getAttribute('content');
+      expect(alt).toContain('光環中的 art 頭像');
+      expect(alt).toContain('底部只有 dev.missart.net');
+      await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute('content', alt);
     });
   });
 });
@@ -378,9 +388,9 @@ test.describe('Layout and images', () => {
     test.describe(`${name} ${width}px`, () => {
       test.use({ viewport: { width, height }, isMobile: name === 'mobile' });
 
-      test('has no horizontal overflow on the homepage or an article', async ({ page, request }) => {
+      test('has no horizontal overflow on the homepage, an article, or team pages', async ({ page, request }) => {
         const [article] = await articlesFromIndex(request);
-        for (const path of ['/', article.path]) {
+        for (const path of ['/', article.path, ...teamPaths]) {
           await openPage(page, path);
           const layout = await page.evaluate(async () => {
             await document.fonts.ready;
@@ -401,5 +411,62 @@ test.describe('Layout and images', () => {
     const portrait = page.locator('.quest-portrait');
     await expectLoaded(portrait.getByRole('img', { name: /aris/i }));
     await expectLoaded(portrait.locator('img.sticker'));
+  });
+});
+
+test.describe('Team', () => {
+  test('team index shows all four members and loads the two portraits', async ({ page }) => {
+    await openPage(page, '/team/');
+    await expect(page.getByRole('heading', { name: '團隊', level: 1 })).toBeVisible();
+    for (const name of ['aris', 'hana', 'vera', 'clara']) {
+      const card = page.getByRole('article', { name, exact: true });
+      await expect(card).toBeVisible();
+      if (name === 'aris' || name === 'hana') {
+        await expectLoaded(card.locator('img'));
+      } else {
+        await expect(card.getByText('製作中')).toBeVisible();
+        await expect(card.getByRole('link')).toHaveCount(0);
+      }
+    }
+  });
+
+  for (const name of ['aris', 'hana']) {
+    test(`${name} card opens the member page and loads the portrait`, async ({ page }) => {
+      await openPage(page, '/team/');
+      const link = page.getByRole('link', { name, exact: true });
+      await expect(link).toHaveAttribute('href', `/team/${name}/`);
+      const [response] = await Promise.all([page.waitForNavigation(), link.click()]);
+      expect(response?.status()).toBe(200);
+      await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+      await expectLoaded(page.getByRole('main').getByRole('img'));
+    });
+  }
+
+  test('team pages expose canonical and share metadata and are discoverable from AI indexes', async ({ page, request }) => {
+    const llms = await (await getOK(request, '/llms.txt')).text();
+    for (const path of teamPaths) {
+      const canonical = new URL(path, site).href;
+      expectMarkdownLink(llms, path);
+      await openPage(page, path);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+      await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /\S/);
+      await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', /\S/);
+      const image = await page.locator('meta[property="og:image"]').getAttribute('content');
+      expect(new URL(image).hostname).toBe('raw.githubusercontent.com');
+      await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image);
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    }
+    await openPage(page, '/ai/');
+    for (const path of teamPaths) {
+      await expect(page.locator(`a[href="${new URL(path, site).href}"]`)).toBeVisible();
+    }
+  });
+
+  test('the retired OG test page returns HTTP 404 with or without a cache-busting query', async ({ request }) => {
+    for (const path of ['/og-test/', `/og-test/?check=${randomUUID()}`]) {
+      expect((await request.get(path)).status(), path).toBe(404);
+    }
   });
 });
