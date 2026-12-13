@@ -234,6 +234,31 @@ test.describe('AI views', () => {
   });
 });
 
+test('sitemap lists the homepage and the articles in llms.txt', async ({ page, request }) => {
+  const site = 'https://dev.missart.net/';
+  const articles = await articlesFromIndex(request);
+  const expected = [site, ...articles.map(({ path }) => new URL(path, site).href)];
+  const response = await getOK(request, '/sitemap.xml');
+  const sitemap = await page.evaluate((xml) => {
+    const document = new DOMParser().parseFromString(xml, 'application/xml');
+    const root = document.documentElement;
+    return {
+      valid: !document.querySelector('parsererror'),
+      name: root.localName,
+      namespace: root.namespaceURI,
+      urls: [...root.getElementsByTagNameNS(root.namespaceURI, 'url')].map((entry) =>
+        entry.getElementsByTagNameNS(root.namespaceURI, 'loc')[0]?.textContent),
+    };
+  }, await response.text());
+  expect(sitemap.valid).toBe(true);
+  expect(sitemap.name).toBe('urlset');
+  expect(sitemap.namespace).toBe('http://www.sitemaps.org/schemas/sitemap/0.9');
+  expect(sitemap.urls.sort()).toEqual(expected.sort());
+
+  const robots = await getOK(request, '/robots.txt');
+  expect((await robots.text()).split(/\r?\n/)).toContain(`Sitemap: ${site}sitemap.xml`);
+});
+
 test.describe('Articles', () => {
   test('each article tab shows its panel and hides the other panels', async ({ page, request }) => {
     await forEachArticle(request, async ({ path }) => {
