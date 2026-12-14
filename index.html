@@ -360,32 +360,7 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
 
 .site-header nav a[href="/ai/"] { color:var(--accent); white-space:nowrap }
 .site-header nav a[href="https://blog.missart.net/"] { color:var(--accent) }
-.chibi-toggle{font:inherit;color:var(--muted);background:none;border:1px solid var(--line);border-radius:20px;padding:2px 10px;cursor:pointer;white-space:nowrap}.chibi-toggle[aria-pressed="true"]{color:var(--signal);border-color:#ffdf7166}.chibi-toggle:hover{color:var(--ink)}
 .blog-link{display:inline-flex;align-items:center;gap:7px}.blog-link img{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
-
-
-/* Chibi aris + hana play on the mascot frame like it is a building. */
-.chibi-layer { position:absolute; inset:0; z-index:4; pointer-events:none; overflow:visible }
-.chibi { position:absolute; left:0; top:0; width:58px; opacity:0; will-change:transform,opacity;
-  filter:drop-shadow(0 5px 5px #09061399) }
-.chibi img { display:block; width:100%; height:auto; transform-origin:50% 92% }
-.chibi .chibi-emote { position:absolute; top:-13px; right:-7px; color:var(--signal);
-  font:700 .82rem var(--mono); text-shadow:0 0 8px #ffdf7188; opacity:0; transform:translateY(4px) scale(.7);
-  transition:opacity .25s, transform .25s }
-.chibi.show-emote .chibi-emote { opacity:1; transform:translateY(0) scale(1) }
-.chibi.flipped .chibi-emote { transform:translateY(4px) scale(-.7,.7) }
-.chibi.flipped.show-emote .chibi-emote { transform:translateY(0) scale(-1,1) }
-.chibi.walking img { animation:chibi-walk .34s ease-in-out infinite alternate }
-.chibi.sitting img { transform:scaleY(.93) rotate(-2deg) }
-.chibi.resting img { animation:chibi-sway 2.6s ease-in-out infinite alternate }
-.chibi.bouncing img { animation:chibi-bounce .42s ease-in-out 3 alternate }
-@keyframes chibi-walk { from { transform:translateY(0) rotate(-2.5deg) } to { transform:translateY(-4px) rotate(2.5deg) } }
-@keyframes chibi-sway { from { transform:scaleY(.93) rotate(-3deg) } to { transform:scaleY(.93) rotate(1deg) } }
-@keyframes chibi-bounce { from { transform:translateY(0) scaleY(.94) } to { transform:translateY(-11px) scaleY(1.02) } }
-@media (max-width:480px) { .chibi { width:46px } }
-@media (prefers-reduced-motion: reduce) {
-  .chibi img { animation:none !important }
-}
 
 @media (min-width:1024px){
  main.frame{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:22px;align-items:start;width:min(1240px,calc(100% - 64px))}
@@ -412,7 +387,6 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
       <a href="#articles">文章</a>
       <a href="/team/">團隊</a>
       <a href="/ai/">AI版</a>
-      <button type="button" class="chibi-toggle" id="chibi-toggle" aria-pressed="true" title="開關看板娘小人動畫">✦ 小人</button>
     </nav>
   </div>
 </header>
@@ -431,10 +405,6 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
     <div class="quest-portrait">
       <img class="quest-baseline" src="assets/aris-mascot.webp" width="640" height="764" alt="AI 助理 aris 的寫實肖像">
       <img class="sticker quest-accent" id="aris-greeting-sticker" src="assets/aris-quest-sticker.webp" width="59" height="59" alt="" aria-hidden="true">
-    </div>
-    <div class="chibi-layer" id="chibi-layer" aria-hidden="true">
-      <span class="chibi" id="chibi-aris"><span class="chibi-emote">✦</span><img src="assets/aris-chibi.webp" width="210" height="380" alt=""></span>
-      <span class="chibi" id="chibi-hana"><span class="chibi-emote">♥</span><img src="assets/hana-chibi.webp" width="164" height="380" alt=""></span>
     </div>
     <span class="mascot-role"><strong>AI 助理 aris</strong><small>主筆 / 排查</small></span>
     <blockquote id="aris-greeting" data-period="default">歡迎來到秘密基地！今天也把踩過的坑寫成攻略喔。</blockquote>
@@ -532,156 +502,6 @@ if (greetingBubble && greetingSticker) {
   greetingSticker.src = greetings[period].sticker;
   greetingSticker.dataset.period = period;
 }
-
-// Chibi aris and hana occasionally drop in and treat the mascot portrait
-// frame as a building: walking its edges, chasing, meeting and resting.
-// Fourteen routes are picked at random (never the same one twice in a row);
-// ?chibi=fast starts immediately and ?chibiRoute=N forces a route, which is
-// handy for screenshots and tests. Reduced motion gets a static sitting pair.
-(() => {
-  const stage = document.querySelector('.quest-stage');
-  const layer = document.querySelector('#chibi-layer');
-  if (!stage || !layer) return;
-  const actors = {
-    aris: document.querySelector('#chibi-aris'),
-    hana: document.querySelector('#chibi-hana'),
-  };
-  const params = new URLSearchParams(location.search);
-  const fast = params.has('chibi');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const toggle = document.querySelector('#chibi-toggle');
-  let enabled = true;
-  try { enabled = localStorage.getItem('devnotes-chibi') !== 'off'; } catch (_) {}
-  function applyToggle() {
-    if (toggle) toggle.setAttribute('aria-pressed', String(enabled));
-    layer.style.display = enabled ? '' : 'none';
-    layer.dataset.enabled = String(enabled);
-    if (!enabled) {
-      layer.dataset.state = 'off';
-      for (const el of Object.values(actors)) el.getAnimations().forEach(a => a.cancel());
-    }
-  }
-  if (toggle) toggle.addEventListener('click', () => {
-    enabled = !enabled;
-    try { localStorage.setItem('devnotes-chibi', enabled ? 'on' : 'off'); } catch (_) {}
-    applyToggle();
-    if (enabled && !reduced && layer.dataset.state === 'off') run();
-    if (enabled && reduced) layer.dataset.state = 'static';
-  });
-  applyToggle();
-  // Named spots as fractions of the stage box. top* / bottom* sit on the
-  // portrait frame edges; bubble is the greeting bubble's top edge.
-  const spots = {
-    skyL: [.30, -.28], skyR: [.62, -.28], skyC: [.46, -.30],
-    topL: [.24, -.015], topC: [.45, -.03], topR: [.66, -.015],
-    midL: [.13, .34], midR: [.76, .34],
-    botL: [.24, .52], botC: [.45, .535], botR: [.66, .52],
-    sitL: [.32, .555], sitR: [.52, .555],
-    bubble: [.74, .62], role: [.05, .13], peekL: [.16, .45], peekR: [.72, .45],
-  };
-  const state = new Map();
-  const wait = ms => new Promise(r => setTimeout(r, fast ? Math.min(ms, 350) : ms));
-  function place(el, spot, extra = {}) {
-    const r = stage.getBoundingClientRect();
-    const [fx, fy] = spots[spot];
-    const x = fx * r.width, y = fy * r.height;
-    const flip = extra.flip ? -1 : 1;
-    const rot = extra.rot || 0;
-    el.style.opacity = extra.opacity ?? 1;
-    el.classList.toggle('flipped', flip < 0);
-    el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scaleX(${flip})`;
-    state.set(el, spot);
-    return [x, y];
-  }
-  async function move(el, spot, ms = 1600, extra = {}) {
-    const r = stage.getBoundingClientRect();
-    const [fx, fy] = spots[spot];
-    const toX = fx * r.width, toY = fy * r.height;
-    const from = getComputedStyle(el).transform;
-    const flip = extra.flip ?? (toX < (state.get(el + ':x') ?? toX));
-    el.classList.remove('sitting', 'resting');
-    if (!extra.noWalk) el.classList.add('walking');
-    const anim = el.animate([
-      { transform: from === 'none' ? `translate(${toX}px, ${toY - 90}px)` : from, opacity: el.style.opacity || 1 },
-      { transform: `translate(${toX}px, ${toY}px) rotate(${extra.rot || 0}deg) scaleX(${flip ? -1 : 1})`, opacity: extra.opacity ?? 1 },
-    ], { duration: fast ? Math.min(ms, 500) : ms, easing: extra.easing || 'ease-in-out', fill: 'forwards' });
-    await anim.finished.catch(() => {});
-    el.classList.remove('walking');
-    place(el, spot, { ...extra, flip });
-    state.set(el + ':x', toX);
-  }
-  async function drop(el, spot) {
-    const [fx] = spots[spot];
-    const r = stage.getBoundingClientRect();
-    el.style.opacity = 0;
-    el.style.transform = `translate(${fx * r.width}px, ${-0.30 * r.height}px) rotate(-7deg)`;
-    await wait(60);
-    await move(el, spot, 950, { noWalk: true, easing: 'cubic-bezier(.25,1.35,.45,1)' });
-    el.classList.add('bouncing');
-    await wait(500);
-    el.classList.remove('bouncing');
-  }
-  function emote(el, text, ms = 1500) {
-    const e = el.querySelector('.chibi-emote');
-    e.textContent = text;
-    el.classList.add('show-emote');
-    setTimeout(() => el.classList.remove('show-emote'), fast ? 500 : ms);
-  }
-  async function sit(el, spot = 'sitL', emoteText = 'Z z') {
-    if (spot) await move(el, spot, 1300);
-    el.classList.add('sitting', 'resting');
-    if (emoteText) emote(el, emoteText, 2600);
-  }
-  async function bounce(el, text = '♥') {
-    emote(el, text);
-    el.classList.add('bouncing');
-    await wait(900);
-    el.classList.remove('bouncing');
-  }
-  const both = (...jobs) => Promise.all(jobs);
-  const A = actors.aris, H = actors.hana;
-  const routes = [
-    async () => { await drop(A, 'topL'); await move(A, 'topR', 2600); await move(A, 'botR', 1700); await drop(H, 'botL'); await both(sit(A, 'sitR'), sit(H, 'sitL')); },
-    async () => { await drop(H, 'topR'); await drop(A, 'topL'); await move(H, 'bubble', 1900); await move(A, 'topR', 2100); await move(A, 'botR', 1500); await both(sit(A, 'sitR'), sit(H, null, '✦')); },
-    async () => { await both(drop(A, 'topL'), drop(H, 'topR')); await both(move(A, 'topC', 1800), move(H, 'topC', 1800, { flip: true })); await both(bounce(A), bounce(H, '✦')); await both(sit(A, 'sitL'), sit(H, 'sitR')); },
-    async () => { await drop(A, 'botL'); const walk = move(A, 'botR', 3200); await wait(700); await drop(H, 'botL'); await both(walk, move(H, 'botC', 2600)); await both(sit(A, 'sitR'), sit(H, 'sitL')); },
-    async () => { await drop(H, 'topC'); await drop(A, 'peekL'); await move(A, 'peekR', 900, { opacity: .45 }); await move(H, 'topR', 1500); await move(A, 'botR', 1100, { opacity: 1 }); await both(bounce(A, '✦'), bounce(H)); await both(sit(A, 'sitR'), sit(H, 'sitL')); },
-    async () => { await drop(A, 'bubble'); await sit(A, null, '✦'); await drop(H, 'botL'); await move(H, 'botC', 1900); await move(A, 'botR', 1300, { easing: 'cubic-bezier(.25,1.3,.45,1)' }); await both(sit(A, 'sitR'), sit(H, 'sitL')); },
-    async () => { await both(drop(A, 'topL'), drop(H, 'botR')); await both(move(A, 'topR', 2400), move(H, 'botL', 2400, { flip: true })); await both(move(A, 'botR', 1600), move(H, 'topL', 1600)); await both(sit(A, 'sitR'), sit(H, 'sitL')); },
-    async () => { await both(drop(A, 'botR'), drop(H, 'topL')); await both(move(A, 'botL', 2400, { flip: true }), move(H, 'topR', 2400)); await both(move(A, 'topL', 1600), move(H, 'botR', 1600)); await both(sit(A, 'sitL'), sit(H, 'sitR')); },
-    async () => { await drop(A, 'topL'); await move(A, 'topC', 1500, { rot: 14 }); emote(A, '!', 1200); await drop(H, 'topR'); await move(H, 'topC', 1300, { flip: true }); await bounce(A, '♥'); await both(sit(A, 'sitL'), sit(H, 'sitR')); },
-    async () => { await drop(H, 'role'); await sit(H, null, '✦'); await drop(A, 'topR'); await bounce(A, '✦'); await move(A, 'topL', 2300, { flip: true }); await both(move(A, 'sitL', 1500), move(H, 'sitR', 1900)); await both(sit(A, null), sit(H, null)); },
-    async () => { await drop(A, 'peekL'); A.style.opacity = .35; await drop(H, 'topR'); await move(H, 'topL', 2000, { flip: true }); await move(H, 'botL', 1600, { flip: true }); A.style.opacity = 1; await both(bounce(A, '✦'), bounce(H, '!')); await both(sit(A, 'sitL'), sit(H, 'sitR')); },
-    async () => { await both(drop(A, 'midL'), drop(H, 'midR')); await both(move(A, 'sitL', 3000), move(H, 'sitR', 3000, { flip: true })); await both(sit(A, null, 'Z z'), sit(H, null, 'Z z')); },
-    async () => { await both(drop(A, 'topL'), drop(H, 'topL')); await both(move(A, 'topR', 1700), move(H, 'topR', 2100)); await both(bounce(A, '✦'), bounce(H, '♥')); await both(move(A, 'botL', 2200, { flip: true }), move(H, 'botR', 1500)); await both(sit(A, 'sitL'), sit(H, 'sitR')); },
-    async () => { await both(drop(A, 'botL'), drop(H, 'botR')); for (let i = 0; i < 3; i++) { await both(move(A, 'botC', 700), move(H, 'botC', 700, { flip: true })); await both(move(A, 'botL', 700, { flip: true }), move(H, 'botR', 700)); } await both(bounce(A), bounce(H)); await both(sit(A, 'sitL'), sit(H, 'sitR')); },
-  ];
-  layer.dataset.routeCount = routes.length;
-  if (!enabled) { layer.dataset.state = 'off'; }
-  else if (reduced) {
-    place(A, 'sitL'); place(H, 'sitR', { flip: true });
-    A.classList.add('sitting'); H.classList.add('sitting');
-    layer.dataset.state = 'static';
-    return;
-  }
-  let last = -1, visible = true;
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
-  async function run() {
-    while (!enabled || document.hidden || !visible) await wait(2000);
-    let idx = Number(params.get('chibiRoute'));
-    if (!Number.isInteger(idx) || idx < 0 || idx >= routes.length) {
-      do { idx = Math.floor(Math.random() * routes.length); } while (idx === last);
-    }
-    last = idx;
-    layer.dataset.route = idx;
-    layer.dataset.state = 'playing';
-    try { await routes[idx](); } catch (_) { /* a resize mid-route is fine */ }
-    layer.dataset.state = 'resting';
-    setTimeout(run, fast ? 2500 : 14000 + Math.random() * 12000);
-  }
-  setTimeout(run, fast ? 150 : 2600);
-})();
-
 const search = document.querySelector('#search');
 const cards = [...document.querySelectorAll('.article')].map(element => ({
   element,
