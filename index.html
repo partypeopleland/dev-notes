@@ -139,6 +139,7 @@
   background:var(--bg);
 }
 *, *::before, *::after { box-sizing:border-box }
+html { scroll-behavior:auto }
 html, body { max-width:100%; margin:0 }
 body { font-size:16px; line-height:1.65; overflow-wrap:anywhere }
 img { max-width:100%; height:auto; vertical-align:middle }
@@ -384,10 +385,7 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
     <nav aria-label="主要導覽">
       <a class="blog-link" href="https://blog.missart.net/" title="blog.missart.net"><img src="assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌 ↗</a>
       <a href="#articles">文章</a>
-      <a href="#series">系列</a>
-      <a href="#tags">標籤</a>
       <a href="/team/">團隊</a>
-      <a href="#about">關於</a>
       <a href="/ai/">AI版</a>
     </nav>
   </div>
@@ -466,7 +464,7 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
 </main>
 <footer class="site-footer" id="team"><div class="frame footer-inner">
   <p><span>團隊頁製作中</span><br>© 2026 art × aris · dev.missart.net<br><span>由 art 與 AI 助理 aris 共創</span></p>
-  <nav aria-label="頁尾導覽"><a href="#articles">文章</a><a href="#series">系列</a><a href="#tags">標籤</a><a href="/team/">團隊</a><a href="#about">關於</a></nav>
+  <nav aria-label="頁尾導覽"><a href="#articles">文章</a><a href="/team/">團隊</a></nav>
 </div></footer>
 <script>
 // aris greets by the visitor's local time; the bubble height is reserved in

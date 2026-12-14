@@ -46,7 +46,7 @@ function showFragment() {
   const index = panels.indexOf(target.closest(".room-panel"));
   if (index === -1) return;
   activateTab(index);
-  target.scrollIntoView();
+  target.scrollIntoView({ behavior: 'auto' });
   target.tabIndex = -1;
   target.focus({ preventScroll: true });
   if (target === panels[index]) target.tabIndex = 0;

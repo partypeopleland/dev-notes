@@ -293,6 +293,44 @@ test.describe('Navigation', () => {
     await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveAttribute('href', '/ai/');
   });
 
+  test('main navigation omits about, series, and tags links site-wide', async ({ page, request }) => {
+    const articles = await articlesFromIndex(request);
+    for (const path of ['/', ...articles.map((article) => article.path), ...teamPaths]) {
+      await openPage(page, path);
+      for (const name of ['關於', '系列', '標籤']) {
+        await expect(mainNav(page).getByRole('link', { name, exact: true }), `${path} ${name}`).toHaveCount(0);
+      }
+    }
+    for (const path of ['/', ...teamPaths]) {
+      await openPage(page, path);
+      await expect(mainNav(page).getByRole('link', { name: /art\s*的辦公桌/i })).toHaveAttribute('href', 'https://blog.missart.net/');
+      await expect(mainNav(page).getByRole('link', { name: '文章', exact: true })).toBeVisible();
+      await expect(mainNav(page).getByRole('link', { name: '團隊', exact: true })).toHaveAttribute('href', '/team/');
+      await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveAttribute('href', '/ai/');
+    }
+    await openPage(page, '/');
+    const footerNav = page.getByRole('navigation', { name: '頁尾導覽' });
+    for (const name of ['關於', '系列', '標籤']) {
+      await expect(footerNav.getByRole('link', { name, exact: true })).toHaveCount(0);
+    }
+  });
+
+  test('pages and their assets do not use smooth scrolling', async ({ page, request }) => {
+    const articles = await articlesFromIndex(request);
+    for (const path of ['/', ...articles.map((article) => article.path), ...teamPaths]) {
+      await openPage(page, path);
+      await expect(page.locator('html'), path).toHaveCSS('scroll-behavior', 'auto');
+      expect(await page.content(), path).not.toMatch(/scroll-behavior\s*:\s*smooth|behavior\s*:\s*['"]smooth['"]/);
+      const assets = await page.evaluate(() => [...document.querySelectorAll('link[rel="stylesheet"], script[src]')]
+        .map((element) => element.href || element.src)
+        .filter((url) => new URL(url).origin === location.origin));
+      for (const url of assets) {
+        const text = await (await getOK(request, url)).text();
+        expect(text, url).not.toMatch(/scroll-behavior\s*:\s*smooth|behavior\s*:\s*['"]smooth['"]/);
+      }
+    }
+  });
+
   test('all quest card links return HTTP 200', async ({ page, request }) => {
     await openPage(page, '/');
     const cards = page.locator(cardSelector);

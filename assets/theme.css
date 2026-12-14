@@ -21,6 +21,8 @@
   --page-bg: radial-gradient(ellipse at 96% 0%, #241443 0%, transparent 58%), var(--bg);
 }
 
+html { scroll-behavior: auto; }
+
 .profile {
   display: inline-flex;
   align-items: center;
@@ -275,7 +277,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .is-playing .audio-avatar { animation: audio-ring 1.8s ease-out infinite; }
-  .audio-transcript-copy { scroll-behavior: smooth; }
 }
 
 @keyframes audio-ring {

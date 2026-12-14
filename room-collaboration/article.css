@@ -5,7 +5,7 @@
   --amber:var(--signal); --amber-bg:#30233c; --cyan-bg:var(--accent-soft); --violet-bg:#2a2047; --pink-bg:#3b1d3e;
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:auto}
 body{margin:0;font-family:var(--sans);background:var(--page-bg);color:var(--ink);line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 a{color:var(--accent)}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px 64px}
