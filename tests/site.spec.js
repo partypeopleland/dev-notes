@@ -170,6 +170,88 @@ test.describe('Homepage interactions', () => {
   });
 });
 
+
+test.describe('首頁時段問候', () => {
+  const cases = [
+    [5, 'morning', '早安！咖啡先喝，坑我們慢慢拆。今天想先看哪個副本？', 'aris-greeting-morning.webp'],
+    [11, 'morning', '早安！咖啡先喝，坑我們慢慢拆。今天想先看哪個副本？', 'aris-greeting-morning.webp'],
+    [12, 'afternoon', '午安～下午最適合來翻攻略了，挑一個任務開始吧。', 'aris-greeting-afternoon.webp'],
+    [17, 'afternoon', '午安～下午最適合來翻攻略了，挑一個任務開始吧。', 'aris-greeting-afternoon.webp'],
+    [18, 'evening', '晚上好，今天辛苦了。坐下來，我陪你把線索整理完。', 'aris-greeting-evening.webp'],
+    [22, 'evening', '晚上好，今天辛苦了。坐下來，我陪你把線索整理完。', 'aris-greeting-evening.webp'],
+    [23, 'late', '這麼晚還沒睡呀……看完這篇就去休息，好嗎？我陪你。', 'aris-greeting-late.webp'],
+    [4, 'late', '這麼晚還沒睡呀……看完這篇就去休息，好嗎？我陪你。', 'aris-greeting-late.webp'],
+  ];
+  for (const [hour, period, line, sticker] of cases) {
+    test(`${hour} 點顯示 ${period} 問候語與心情貼圖`, async ({ page }) => {
+      await page.addInitScript((mockedHour) => {
+        const RealDate = Date;
+        class MockDate extends RealDate {
+          constructor(...args) {
+            super(...(args.length ? args : [2026, 11, 15, mockedHour, 0, 0]));
+          }
+          static now() { return new RealDate(2026, 11, 15, mockedHour, 0, 0).getTime(); }
+        }
+        window.Date = MockDate;
+      }, hour);
+      await openPage(page, '/');
+      const bubble = page.locator('#aris-greeting');
+      await expect(bubble).toHaveText(line);
+      await expect(bubble).toHaveAttribute('data-period', period);
+      const mood = page.locator('#aris-greeting-sticker');
+      await expect(mood).toHaveAttribute('src', `assets/${sticker}`);
+      await expect(mood).toHaveAttribute('data-period', period);
+      await expectLoaded(mood);
+      // The bubble reserves its height, so greeting swaps do not shift layout.
+      const box = await bubble.boundingBox();
+      expect(box.height, 'greeting bubble height').toBeGreaterThan(60);
+    });
+  }
+});
+
+test.describe('文章結尾結算', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
+
+  test('每篇文章結尾有任務完成結算，下一站依首頁列表順序且連結有效', async ({ page, request }) => {
+    await openPage(page, '/');
+    const cards = await page.locator(`${cardSelector} h3 a`).evaluateAll((links) => links.map((link) => ({
+      href: new URL(link.href).pathname,
+      title: link.textContent.trim(),
+    })));
+    expect(cards.length, 'homepage cards').toBeGreaterThan(1);
+    for (const [index, card] of cards.entries()) {
+      await test.step(card.href, async () => {
+        const next = cards[(index + 1) % cards.length];
+        const wrap = index === cards.length - 1;
+        await openPage(page, card.href);
+        const settlement = page.locator('.quest-complete');
+        await expect(settlement).toBeVisible();
+        await expect(settlement).toHaveAttribute('data-wrap', String(wrap));
+        await expect(settlement.getByRole('heading', { name: '這個副本，通關了！' })).toBeVisible();
+        await expect(settlement).toContainText('QUEST COMPLETE');
+        await expectLoaded(settlement.locator('.quest-complete-sticker'));
+        const afterMain = await page.evaluate(() => {
+          const main = document.querySelector('.wrap > main');
+          const block = document.querySelector('.quest-complete');
+          return !main.contains(block)
+            && Boolean(main.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING);
+        });
+        expect(afterMain, 'settlement follows the article body').toBe(true);
+        const nextLink = settlement.locator('a.quest-next');
+        await expect(nextLink).toHaveAttribute('href', next.href);
+        await expect(nextLink).toContainText(next.title);
+        await expect(nextLink).toContainText(wrap ? '繞回第一個副本' : '下一站副本');
+        await getOK(request, next.href);
+        const layout = await page.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          content: document.documentElement.scrollWidth,
+        }));
+        expect(layout.content, `${card.href} at 390px`).toBeLessThanOrEqual(layout.viewport);
+      });
+    }
+  });
+});
+
 test.describe('Navigation', () => {
   test('co-creation journal links to listed articles or the homepage', async ({ page, request }) => {
     const articles = await articlesFromIndex(request);
