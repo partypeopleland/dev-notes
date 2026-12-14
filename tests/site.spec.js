@@ -949,3 +949,38 @@ test.describe('Team', () => {
     }
   });
 });
+
+test.describe('homepage chibi mascots', () => {
+  test('aris and hana chibi load with at least ten random routes', async ({ page }) => {
+    await page.goto('/?chibi=fast&chibiRoute=2');
+    const layer = page.locator('#chibi-layer');
+    await expect(layer).toHaveAttribute('data-route-count', /^(1[0-9]|[2-9][0-9])$/);
+    for (const id of ['#chibi-aris', '#chibi-hana']) {
+      const img = page.locator(`${id} img`);
+      await expect(img).toBeVisible();
+      expect(await img.evaluate(el => el.naturalWidth)).toBeGreaterThan(0);
+    }
+    await expect(layer).toHaveAttribute('data-state', /playing|resting/, { timeout: 10000 });
+    await expect(page.locator('#chibi-aris')).toHaveCSS('opacity', '1', { timeout: 10000 });
+  });
+
+  test('navbar toggle disables chibi animation and persists', async ({ page }) => {
+    await page.goto('/');
+    const toggle = page.locator('#chibi-toggle');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#chibi-layer')).toBeHidden();
+    await page.reload();
+    await expect(page.locator('#chibi-toggle')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#chibi-layer')).toBeHidden();
+  });
+
+  test('chibi pair is static under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('#chibi-layer')).toHaveAttribute('data-state', 'static');
+    const animation = await page.locator('#chibi-aris img').evaluate(el => getComputedStyle(el).animationName);
+    expect(animation).toBe('none');
+  });
+});
