@@ -6,15 +6,15 @@
 <title>團隊 · dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
 <link rel="stylesheet" href="/assets/theme.css?v=e7e7b46990b1">
-<link rel="stylesheet" href="/assets/team.css?v=92fc9cbc1527">
+<link rel="stylesheet" href="/assets/team.css?v=7fe1d159e4f0">
 <link rel="canonical" href="https://dev.missart.net/team/">
-<meta name="description" content="dev notes 的出勤名單，看看 aris、hana、vera 和 clara 各忙些什麼。">
+<meta name="description" content="dev notes 的出勤名單，看看 aris、hana 和 vera 各忙些什麼。">
 <meta name="author" content="Art">
 <meta property="og:site_name" content="Art 的 dev notes">
 <meta property="og:title" content="團隊">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="zh_TW">
-<meta property="og:description" content="dev notes 的出勤名單，看看 aris、hana、vera 和 clara 各忙些什麼。">
+<meta property="og:description" content="dev notes 的出勤名單，看看 aris、hana 和 vera 各忙些什麼。">
 <meta property="og:url" content="https://dev.missart.net/team/">
 <meta property="og:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/og-card.png">
 <meta property="og:image:type" content="image/png">
@@ -23,7 +23,7 @@
 <meta property="og:image:alt" content="深紫色分享圖，左側是「art 的技術隨筆」與副標「記錄實際用過的工具和做法」，右側是光環中的 art 頭像，底部只有 dev.missart.net。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="團隊">
-<meta name="twitter:description" content="dev notes 的出勤名單，看看 aris、hana、vera 和 clara 各忙些什麼。">
+<meta name="twitter:description" content="dev notes 的出勤名單，看看 aris、hana 和 vera 各忙些什麼。">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/og-card.png">
 <meta name="twitter:image:alt" content="深紫色分享圖，左側是「art 的技術隨筆」與副標「記錄實際用過的工具和做法」，右側是光環中的 art 頭像，底部只有 dev.missart.net。">
 </head>
@@ -45,46 +45,51 @@
 <header class="team-heading">
   <p class="team-kicker">✦ 出勤名單</p>
   <h1>團隊</h1>
-  <p>這是 dev notes 的小隊。平常誰在寫稿、誰在看角色設計，都記在這裡。</p>
+  <p>這是 dev notes 的小隊。平常誰在寫稿、誰在審查，都記在這裡。</p>
 </header>
 <ul class="team-grid" aria-label="隊員">
-  <li>
+  <li style="--i:0">
     <article class="team-card" aria-labelledby="member-aris">
-      <div class="team-portrait team-portrait-aris"><img src="/assets/aris-mascot.webp" alt="" width="640" height="764"></div>
+      <div class="team-photo">
+        <img class="team-photo-main" src="/assets/aris-team.webp" alt="" width="640" height="800">
+        <img class="team-figure" src="/assets/aris-full.webp" alt="" width="480" height="865">
+        <span class="team-mood" aria-hidden="true">✦ 出勤中</span>
+      </div>
       <div class="team-card-copy">
-        <p class="team-role">主秘書／看板娘</p>
+        <p class="team-role">主秘書／看板娘／播報員</p>
         <h2 id="member-aris"><a href="/team/aris/">aris <span aria-hidden="true">↗</span></a></h2>
-        <p>管發布和我的日常庶務，也幫我起草 dev notes、整理每日摘要和報告。</p>
+        <p>管發布和我的日常庶務，也幫我起草 dev notes、整理每日摘要和報告，文章朗讀也是她播報。</p>
+        <p class="team-speech">aris：今天也一起把事情做完～</p>
       </div>
     </article>
   </li>
-  <li>
+  <li style="--i:1">
     <article class="team-card" aria-labelledby="member-hana">
-      <div class="team-portrait team-portrait-hana"><img src="/assets/hana.webp" alt="" width="558" height="1000"></div>
+      <div class="team-photo">
+        <img class="team-photo-main" src="/assets/hana-team.webp" alt="" width="640" height="800">
+        <img class="team-figure" src="/assets/hana-full.webp" alt="" width="480" height="865">
+        <span class="team-mood" aria-hidden="true">✦ 審查中</span>
+      </div>
       <div class="team-card-copy">
-        <p class="team-role">art-bots 管理 bot</p>
+        <p class="team-role">審查官／art-bots 管理 bot</p>
         <h2 id="member-hana"><a href="/team/hana/">hana <span aria-hidden="true">↗</span></a></h2>
-        <p>在 art-bots pod 做管理，也幫忙審角色設計、一起看哪裡要改。</p>
+        <p>在 art-bots pod 做管理，也幫忙審角色設計、一起看哪裡要改，出手前先把問題看清楚。</p>
+        <p class="team-speech">hana：先看清楚，再下結論。</p>
       </div>
     </article>
   </li>
-  <li>
+  <li style="--i:2">
     <article class="team-card team-card-pending" aria-labelledby="member-vera">
-      <div class="team-initial" aria-hidden="true">V</div>
+      <div class="team-photo team-photo-pending" aria-hidden="true">
+        <span class="team-initial">V</span>
+        <span class="team-mood">✦ 製作中</span>
+      </div>
       <div class="team-card-copy">
         <p class="team-role">審查</p>
         <h2 id="member-vera">vera</h2>
+        <p>負責審查把關。形象還在製作中，先用字母卡占個位置。</p>
         <p class="team-status">製作中</p>
-      </div>
-    </article>
-  </li>
-  <li>
-    <article class="team-card team-card-pending" aria-labelledby="member-clara">
-      <div class="team-initial" aria-hidden="true">C</div>
-      <div class="team-card-copy">
-        <p class="team-role">發布工程</p>
-        <h2 id="member-clara">clara</h2>
-        <p class="team-status">製作中</p>
+        <p class="team-speech">vera：形象製作中，敬請期待。</p>
       </div>
     </article>
   </li>

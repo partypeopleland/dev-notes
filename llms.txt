@@ -12,6 +12,6 @@
 
 ## 團隊
 
-- [團隊](https://dev.missart.net/team/) — dev notes 的出勤名單，看看 aris、hana、vera 和 clara 各忙些什麼。
-- [aris｜主秘書／看板娘](https://dev.missart.net/team/aris/) — aris 管發布和個人庶務，也幫我起草 dev notes、整理每日摘要和報告。
-- [hana｜art-bots 管理 bot](https://dev.missart.net/team/hana/) — hana 在 art-bots pod 做管理，也幫忙審查角色設計、一起看要怎麼改。
+- [團隊](https://dev.missart.net/team/) — dev notes 的出勤名單，看看 aris、hana 和 vera 各忙些什麼。
+- [aris｜主秘書／看板娘／播報員](https://dev.missart.net/team/aris/) — aris 管發布和個人庶務，也幫我起草 dev notes、整理每日摘要和報告，文章朗讀由她播報。
+- [hana｜審查官／art-bots 管理 bot](https://dev.missart.net/team/hana/) — hana 在 art-bots pod 做管理，也是審查官，幫忙審查角色設計、一起看要怎麼改。

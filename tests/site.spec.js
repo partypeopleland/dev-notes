@@ -3,6 +3,11 @@ const { test, expect } = require('@playwright/test');
 
 const site = 'https://dev.missart.net/';
 const teamPaths = ['/team/', '/team/aris/', '/team/hana/'];
+const playerGreetings = {
+  '/room-collaboration/': 'aris：來，我帶你看 Agent 怎麼自己交接～',
+  '/room-intel-or-command/': 'aris：這篇有點燒腦，我慢慢講給你聽～',
+  '/facebook-og-403-robots-cache/': 'aris：這次的坑很陰險，聽我怎麼抓到它～',
+};
 const cardSelector = '#articles article';
 const titleWords = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
 const searchable = (value) => value.trim().toLowerCase();
@@ -353,7 +358,7 @@ test.describe('播放器版面', () => {
       const { width, height } = await play.boundingBox();
       expect(Math.min(width, height)).toBeGreaterThanOrEqual(40);
       await expect(player.locator('.audio-caption')).toHaveAttribute('aria-live', 'off');
-      await expect(player.getByText('aris：今天這篇讓我來說明～')).toBeVisible();
+      await expect(player.getByText(playerGreetings[path])).toBeVisible();
       await expect(player).not.toContainText('聽重點');
       const toggle = player.getByRole('button', { name: '朗讀稿' });
       const speed = player.getByRole('button', { name: '播放速度 1×' });
@@ -391,6 +396,19 @@ test.describe('播放器版面', () => {
       }
       await expect(page.locator('.wrap > header .tag')).toHaveCount(0);
     });
+  });
+});
+
+test.describe('播放器招呼語', () => {
+  test('each article player greeting is topic-specific and distinct', async ({ page, request }) => {
+    const seen = [];
+    await forEachArticle(request, async ({ path }) => {
+      await openPage(page, path);
+      const greeting = articlePlayer(page).locator('.audio-greeting');
+      await expect(greeting).toHaveText(playerGreetings[path]);
+      seen.push(await greeting.textContent());
+    });
+    expect(new Set(seen).size).toBe(seen.length);
   });
 });
 
@@ -456,7 +474,7 @@ test.describe('字幕時間軸', () => {
       await audio.evaluate((media) => { media.currentTime = media.duration - 0.1; });
       await expect(audio).toHaveJSProperty('ended', true);
       await expect(play).toBeVisible();
-      await expect(player.getByText('aris：今天這篇讓我來說明～')).toBeVisible();
+      await expect(player.getByText(playerGreetings[article.path])).toBeVisible();
       await expect(subtitle).toBeHidden();
     });
   });
@@ -674,19 +692,56 @@ test.describe('Layout and images', () => {
 });
 
 test.describe('Team', () => {
-  test('team index shows all four members and loads the two portraits', async ({ page }) => {
+  test('team index shows aris, hana, and vera in equal cards and loads their images', async ({ page }) => {
     await openPage(page, '/team/');
     await expect(page.getByRole('heading', { name: '團隊', level: 1 })).toBeVisible();
-    for (const name of ['aris', 'hana', 'vera', 'clara']) {
+    await expect(page.locator('.team-card')).toHaveCount(3);
+    await expect(page.locator('.team-card h2')).toHaveText(['aris ↗', 'hana ↗', 'vera']);
+    const boxes = [];
+    for (const name of ['aris', 'hana', 'vera']) {
       const card = page.getByRole('article', { name, exact: true });
       await expect(card).toBeVisible();
-      if (name === 'aris' || name === 'hana') {
-        await expectLoaded(card.locator('img'));
-      } else {
-        await expect(card.getByText('製作中')).toBeVisible();
+      boxes.push(await card.boundingBox());
+      if (name === 'vera') {
+        await expect(card.getByText('製作中').first()).toBeVisible();
         await expect(card.getByRole('link')).toHaveCount(0);
+      } else {
+        const images = card.locator('img');
+        await expect(images).toHaveCount(2);
+        for (const image of await images.all()) await expectLoaded(image);
       }
     }
+    for (const box of boxes.slice(1)) {
+      expect(Math.abs(box.width - boxes[0].width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.height - boxes[0].height)).toBeLessThanOrEqual(1);
+    }
+    const photos = await page.locator('.team-photo').evaluateAll((elements) =>
+      elements.map((element) => {
+        const { width, height } = element.getBoundingClientRect();
+        return { width, height };
+      }));
+    expect(photos).toHaveLength(3);
+    for (const photo of photos) {
+      expect(Math.abs(photo.width - photos[0].width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(photo.height - photos[0].height)).toBeLessThanOrEqual(1);
+      expect(photo.width / photo.height).toBeCloseTo(4 / 5, 2);
+    }
+  });
+
+  test('team cards respect reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openPage(page, '/team/');
+    const motion = await page.locator('.team-card').first().evaluate((card) => {
+      const figure = card.querySelector('.team-figure');
+      return {
+        cardAnimation: getComputedStyle(card.parentElement).animationName,
+        figureAnimation: getComputedStyle(figure).animationName,
+        cardTransition: getComputedStyle(card).transitionDuration,
+      };
+    });
+    expect(motion.cardAnimation).toBe('none');
+    expect(motion.figureAnimation).toBe('none');
+    expect(motion.cardTransition).toBe('0s');
   });
 
   for (const name of ['aris', 'hana']) {
@@ -697,12 +752,18 @@ test.describe('Team', () => {
       const [response] = await Promise.all([page.waitForNavigation(), link.click()]);
       expect(response?.status()).toBe(200);
       await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
-      await expectLoaded(page.getByRole('main').getByRole('img'));
+      const images = page.getByRole('main').locator('img');
+      await expect(images).toHaveCount(2);
+      for (const image of await images.all()) await expectLoaded(image);
+      const photo = await page.locator('.team-member-photo').boundingBox();
+      expect(photo.width / photo.height).toBeCloseTo(4 / 5, 2);
     });
   }
 
   test('team pages expose canonical and share metadata and are discoverable from AI indexes', async ({ page, request }) => {
     const llms = await (await getOK(request, '/llms.txt')).text();
+    expect([...llms.matchAll(/\]\(https:\/\/dev\.missart\.net(\/team\/[^)]*)\)/g)].map(([, path]) => path).sort())
+      .toEqual([...teamPaths].sort());
     for (const path of teamPaths) {
       const canonical = new URL(path, site).href;
       expectMarkdownLink(llms, path);
