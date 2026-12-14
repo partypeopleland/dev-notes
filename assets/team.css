@@ -220,3 +220,76 @@
   .team-member-photo { width: min(100%, 20rem); aspect-ratio: 4 / 5; min-height: 0; }
   .team-quests > div { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 招呼語音：頭像＋對話框＋聲音圖示按鈕（不是播放器） */
+.team-speech-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  margin: .5rem 0 .8rem;
+}
+.team-speech-row .team-speech-large { margin: 0; }
+.team-speech-avatar {
+  flex: none;
+  width: 2.9rem;
+  height: 2.9rem;
+  border: 1px solid var(--violet);
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+.team-voice-button {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--surface2);
+  color: var(--accent);
+  cursor: pointer;
+  transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+.team-voice-button:hover { transform: translateY(-1px); }
+.team-voice-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.team-voice-button svg { width: 1.35rem; height: 1.35rem; }
+.team-voice-speaker { fill: currentColor; }
+.team-voice-wave {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  opacity: .45;
+}
+.team-voice-button.is-playing { background: var(--accent); color: var(--bg); }
+.team-voice-button.is-playing .team-voice-wave { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .team-voice-button.is-playing::after {
+    position: absolute;
+    inset: -1px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    content: "";
+    animation: team-voice-pulse 1.4s ease-out infinite;
+  }
+  .team-voice-button.is-playing .team-voice-wave-1 { animation: team-voice-wave 1s ease-in-out infinite; }
+  .team-voice-button.is-playing .team-voice-wave-2 { animation: team-voice-wave 1s ease-in-out .18s infinite; }
+}
+@keyframes team-voice-pulse {
+  from { opacity: .8; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.45); }
+}
+@keyframes team-voice-wave {
+  0%, 100% { opacity: .35; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-voice-button { transition: none; }
+  .team-voice-button:hover { transform: none; }
+  .team-voice-button.is-playing::after,
+  .team-voice-button.is-playing .team-voice-wave { animation: none; }
+}

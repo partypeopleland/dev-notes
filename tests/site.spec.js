@@ -753,12 +753,51 @@ test.describe('Team', () => {
       expect(response?.status()).toBe(200);
       await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
       const images = page.getByRole('main').locator('img');
-      await expect(images).toHaveCount(2);
+      await expect(images).toHaveCount(3);
       for (const image of await images.all()) await expectLoaded(image);
       const photo = await page.locator('.team-member-photo').boundingBox();
       expect(photo.width / photo.height).toBeCloseTo(4 / 5, 2);
     });
   }
+
+  for (const [name, line] of [
+    ['aris', 'aris：來，今天想先處理哪一件？我陪你慢慢做完～'],
+    ['hana', 'hana：東西先給我看一遍，問題我會一項一項標出來，別想混過去喔。'],
+  ]) {
+    test(`${name} greeting voice button plays and pauses without a player`, async ({ page, request }) => {
+      await openPage(page, `/team/${name}/`);
+      await expect(page.locator('.team-speech-large')).toHaveText(line);
+      const button = page.locator('[data-team-voice]');
+      await expect(button).toBeVisible();
+      await expect(button).toHaveAttribute('aria-label', `播放 ${name} 的招呼語音`);
+      await expect(button).toHaveAttribute('aria-pressed', 'false');
+      await expect(button).toHaveAttribute('data-src', `/assets/${name}-voice.mp3`);
+      await expect(page.locator('audio')).toHaveCount(0);
+      const voiceFile = await request.get(`/assets/${name}-voice.mp3`);
+      expect(voiceFile.status()).toBe(200);
+      expect((await voiceFile.body()).length).toBeGreaterThan(10_000);
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      await expect(button).toHaveClass(/is-playing/);
+      await expect(button).toHaveAttribute('aria-label', `暫停 ${name} 的招呼語音`);
+      await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'false');
+      await expect(button).not.toHaveClass(/is-playing/);
+    });
+  }
+
+  test('voice button animation respects reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openPage(page, '/team/aris/');
+    const button = page.locator('[data-team-voice]');
+    await button.evaluate((element) => element.classList.add('is-playing'));
+    const animation = await button.evaluate((element) => ({
+      pulse: getComputedStyle(element, '::after').animationName,
+      wave: getComputedStyle(element.querySelector('.team-voice-wave-1')).animationName,
+    }));
+    expect(animation.pulse).toBe('none');
+    expect(animation.wave).toBe('none');
+  });
 
   test('team pages expose canonical and share metadata and are discoverable from AI indexes', async ({ page, request }) => {
     const llms = await (await getOK(request, '/llms.txt')).text();
