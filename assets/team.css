@@ -293,3 +293,8 @@
   .team-voice-button.is-playing::after,
   .team-voice-button.is-playing .team-voice-wave { animation: none; }
 }
+@media (max-width: 560px) {
+  .team-speech-row { flex-wrap: nowrap; align-items: flex-start; }
+  .team-speech-row .team-speech-large { flex: 1 1 auto; min-width: 0; }
+  .team-speech-avatar, .team-voice-button { margin-top: .15rem; }
+}
