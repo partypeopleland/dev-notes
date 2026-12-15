@@ -2,7 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { test, expect } = require('@playwright/test');
 
 const site = 'https://dev.missart.net/';
-const teamPaths = ['/team/', '/team/aris/', '/team/hana/'];
+const teamPaths = ['/team/', '/team/aris/', '/team/hana/', '/team/vera/'];
 const playerGreetings = {
   '/room-collaboration/': 'aris：來，我帶你看 Agent 怎麼自己交接～',
   '/room-intel-or-command/': 'aris：這篇有點燒腦，我慢慢講給你聽～',
@@ -932,20 +932,15 @@ test.describe('Team', () => {
     await openPage(page, '/team/');
     await expect(page.getByRole('heading', { name: '團隊', level: 1 })).toBeVisible();
     await expect(page.locator('.team-card')).toHaveCount(3);
-    await expect(page.locator('.team-card h2')).toHaveText(['aris ↗', 'hana ↗', 'vera']);
+    await expect(page.locator('.team-card h2')).toHaveText(['aris ↗', 'hana ↗', 'vera ↗']);
     const boxes = [];
     for (const name of ['aris', 'hana', 'vera']) {
       const card = page.getByRole('article', { name, exact: true });
       await expect(card).toBeVisible();
       boxes.push(await card.boundingBox());
-      if (name === 'vera') {
-        await expect(card.getByText('製作中').first()).toBeVisible();
-        await expect(card.getByRole('link')).toHaveCount(0);
-      } else {
-        const images = card.locator('img');
-        await expect(images).toHaveCount(2);
-        for (const image of await images.all()) await expectLoaded(image);
-      }
+      const images = card.locator('img');
+      await expect(images).toHaveCount(2);
+      for (const image of await images.all()) await expectLoaded(image);
     }
     for (const box of boxes.slice(1)) {
       expect(Math.abs(box.width - boxes[0].width)).toBeLessThanOrEqual(1);
@@ -980,7 +975,7 @@ test.describe('Team', () => {
     expect(motion.cardTransition).toBe('0s');
   });
 
-  for (const name of ['aris', 'hana']) {
+  for (const name of ['aris', 'hana', 'vera']) {
     test(`${name} card opens the member page and loads the portrait`, async ({ page }) => {
       await openPage(page, '/team/');
       const link = page.getByRole('link', { name, exact: true });
