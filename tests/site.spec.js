@@ -809,6 +809,122 @@ test.describe('Layout and images', () => {
     await expectLoaded(portrait.getByRole('img', { name: /aris/i }));
     await expectLoaded(portrait.locator('img.sticker'));
   });
+
+  test.describe('sprite mascots', () => {
+    test('exposes 10+ routes and measured hero platforms', async ({ page }) => {
+      await openPage(page, '/');
+      await expect(page.locator('.sprite')).toHaveCount(2);
+      const info = await page.evaluate(() => ({
+        routes: window.__spritePhysics.routes,
+        platforms: window.__spritePhysics.platforms().map((p) => p.name),
+        sprites: window.__spritePhysics.sprites(),
+      }));
+      expect(info.routes.length).toBeGreaterThanOrEqual(10);
+      expect(new Set(info.routes).size).toBe(info.routes.length);
+      for (const name of ['floor', 'portrait-top', 'portrait-base', 'bubble', 'role']) {
+        expect(info.platforms, name).toContain(name);
+      }
+      expect(info.sprites.map((s) => s.name)).toEqual(['aris', 'hana']);
+      for (const name of ['aris', 'hana']) {
+        const bg = await page.locator(`.sprite-${name}`).evaluate(
+          (el) => getComputedStyle(el).backgroundImage);
+        expect(bg).toContain(`${name}-sprite.webp`);
+      }
+    });
+
+    test('land on bubble and portrait top, feet exactly on the surface', async ({ page }) => {
+      await openPage(page, '/');
+      const landed = await page.evaluate(async () => {
+        const out = {};
+        await window.__spritePhysics.goto('aris', 'bubble', 0.4);
+        out.bubble = window.__spritePhysics.sprites()[0];
+        await window.__spritePhysics.goto('aris', 'portrait-top', 0.5);
+        out.top = window.__spritePhysics.sprites()[0];
+        out.platforms = Object.fromEntries(
+          window.__spritePhysics.platforms().map((p) => [p.name, p]));
+        return out;
+      });
+      expect(landed.bubble.platform).toBe('bubble');
+      expect(Math.abs(landed.bubble.feet - landed.platforms.bubble.top)).toBeLessThanOrEqual(2);
+      expect(landed.top.platform).toBe('portrait-top');
+      expect(Math.abs(landed.top.feet - landed.platforms['portrait-top'].top)).toBeLessThanOrEqual(2);
+    });
+
+    test('never pass through solid UI while a route runs', async ({ page }) => {
+      await openPage(page, '/');
+      const violations = await page.evaluate(async () => {
+        const bad = [];
+        const running = window.__spritePhysics.runRoute('orbit-frame');
+        const t0 = performance.now();
+        while (performance.now() - t0 < 9000) {
+          const solids = window.__spritePhysics.solids();
+          for (const s of window.__spritePhysics.sprites()) {
+            for (const b of solids) {
+              const inset = s.size * 0.30;
+              const overlap = s.cx + s.size / 2 - inset > b.left + 3 &&
+                s.cx - s.size / 2 + inset < b.right - 3 &&
+                s.y + 10 < b.bottom - 3 && s.feet - 8 > b.top + 3;
+              if (overlap) bad.push(`${s.name} in ${b.name}`);
+            }
+          }
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        await running;
+        return [...new Set(bad)];
+      });
+      expect(violations).toEqual([]);
+    });
+
+    test('walk cycle steps sprite frames', async ({ page }) => {
+      await openPage(page, '/');
+      const positions = await page.evaluate(async () => {
+        const seen = new Set();
+        const el = document.querySelector('.sprite-aris');
+        const going = window.__spritePhysics.goto('aris', 'floor', 0.15);
+        const t0 = performance.now();
+        while (performance.now() - t0 < 4000) {
+          seen.add(el.style.backgroundPosition);
+          await new Promise((r) => setTimeout(r, 70));
+        }
+        await going;
+        return [...seen];
+      });
+      expect(positions.length).toBeGreaterThanOrEqual(4);
+    });
+
+    test('navbar toggle persists across reloads', async ({ page }) => {
+      await openPage(page, '/');
+      const toggle = mainNav(page).getByRole('button', { name: '✦小人' });
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.sprite-layer')).toBeVisible();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(page.locator('.sprite-layer')).toBeHidden();
+      await page.reload();
+      await expect(mainNav(page).getByRole('button', { name: '✦小人' }))
+        .toHaveAttribute('aria-pressed', 'false');
+      await expect(page.locator('.sprite-layer')).toBeHidden();
+      await mainNav(page).getByRole('button', { name: '✦小人' }).click();
+      await expect(page.locator('.sprite-layer')).toBeVisible();
+    });
+
+    test('reduced motion sits still on the platforms', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openPage(page, '/');
+      const before = await page.evaluate(() => window.__spritePhysics.sprites());
+      await page.waitForTimeout(1300);
+      const after = await page.evaluate(() => ({
+        sprites: window.__spritePhysics.sprites(),
+        route: window.__spritePhysics.route,
+        reduced: window.__spritePhysics.reducedMotion,
+      }));
+      expect(after.reduced).toBe(true);
+      expect(after.route).toBeNull();
+      expect(after.sprites.map((s) => [s.x, s.y, s.action, s.platform]))
+        .toEqual(before.map((s) => [s.x, s.y, s.action, s.platform]));
+      expect(after.sprites.every((s) => s.action === 'sit' && s.platform)).toBe(true);
+    });
+  });
 });
 
 test.describe('Team', () => {

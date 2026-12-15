@@ -371,6 +371,19 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
 @media (max-width:1023px) {
   main.frame > aside { margin-top:24px }
 }
+
+/* sprite mascots: hero UI elements are the platforms (see sprite-mascots.js) */
+.quest-hero { position:relative }
+.sprite-layer { position:absolute; inset:0; z-index:6; pointer-events:none }
+.sprite { position:absolute; left:0; top:0; background-repeat:no-repeat;
+  filter:drop-shadow(0 3px 3px rgba(3,2,10,.45)); will-change:transform }
+.sprite-toggle { padding:5px 2px; border:0; background:none; color:var(--muted);
+  font-size:.9rem; white-space:nowrap }
+.sprite-toggle:hover { color:var(--accent) }
+.sprite-toggle[aria-pressed="true"] { color:var(--signal) }
+.sprite-toggle[aria-pressed="false"] { opacity:.55 }
+@media (max-width:480px) { .sprite-toggle { font-size:.82rem } }
+
 @media (min-width:861px) and (max-width:1023px) {
   .header-inner { flex-wrap:wrap }
 }
@@ -562,5 +575,6 @@ clear.addEventListener('click', () => {
 });
 filter();
 </script>
+<script src="assets/sprite-mascots.js?v=2c31a9d71c74" defer></script>
 </body>
 </html>
