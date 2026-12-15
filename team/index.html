@@ -7,6 +7,7 @@
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
 <link rel="stylesheet" href="/assets/theme.css?v=392348a57d79">
 <link rel="stylesheet" href="/assets/team.css?v=6c3b07973636">
+<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
 <link rel="canonical" href="https://dev.missart.net/team/">
 <meta name="description" content="dev notes 的出勤名單，看看 aris、hana 和 vera 各忙些什麼。">
 <meta name="author" content="Art">
@@ -28,15 +29,17 @@
 <meta name="twitter:image:alt" content="深紫色分享圖，左側是「art 的技術隨筆」與副標「記錄實際用過的工具和做法」，右側是光環中的 art 頭像，底部只有 dev.missart.net。">
 </head>
 <body class="team-page">
-<header class="team-nav">
-  <nav class="team-frame" aria-label="主要導覽">
-    <a class="profile" href="https://blog.missart.net/"><img src="/assets/art-avatar.png" alt="" width="24" height="24">art的辦公桌 ↗</a>
-    <div class="team-nav-links">
+<header class="site-header">
+  <div class="frame header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>dev.missart.net</a>
+    <nav aria-label="主要導覽">
+      <a class="blog-link" href="/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
       <a href="/#articles">文章</a>
-      <a href="/team/" aria-current="page">團隊</a>
+      <a href="/team/">團隊</a>
       <a href="/ai/">AI版</a>
-    </div>
-  </nav>
+      <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
+    </nav>
+  </div>
 </header>
 <main class="team-frame">
 <header class="team-heading">
@@ -92,6 +95,7 @@
   </li>
 </ul>
 </main>
+<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
 <script src="/assets/team-voice.js?v=230e5b541f44" defer></script>
 </body>
 </html>

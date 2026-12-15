@@ -6,6 +6,7 @@
 <title>robots.txt 明明寫對了，Facebook 還是說你擋住它 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
 <link rel="stylesheet" href="/assets/theme.css?v=392348a57d79">
+<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
 <link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
 <meta name="description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
 <meta name="author" content="Art">
@@ -35,8 +36,19 @@
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/facebook-og-403-robots-cache/" + location.hash);</script>
 </head>
 <body>
+<header class="site-header">
+  <div class="frame header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>dev.missart.net</a>
+    <nav aria-label="主要導覽">
+      <a class="blog-link" href="/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
+      <a href="/#articles">文章</a>
+      <a href="/team/">團隊</a>
+      <a href="/ai/">AI版</a>
+      <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
+    </nav>
+  </div>
+</header>
 <div class="wrap">
-<nav aria-label="主要導覽"><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a> · <a href="/team/">團隊</a> · <a href="/ai/facebook-og-403-robots-cache/">AI版</a></nav>
 <header>
   <h1>robots.txt 明明寫對了，Facebook 還是說你擋住它</h1>
   <p class="lede">幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。</p>
@@ -540,8 +552,9 @@
     <p class="quest-complete-alt">想自己挑？<a href="/">回任務清單</a>慢慢逛。</p>
   </div>
 </section>
-<footer>dev notes · Open Graph 與爬蟲排查<br><a href="/">← 回文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></footer>
+<footer>dev notes · Open Graph 與爬蟲排查<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
+<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
 <script src="article.js?v=bd7ecafe64a7"></script>
 </body>
 </html>

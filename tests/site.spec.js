@@ -270,11 +270,14 @@ test.describe('Navigation', () => {
     }
   });
 
-  test('first navigation link shows the art avatar and points to the blog', async ({ page }) => {
+  test('leftmost brand and first navigation link point home', async ({ page }) => {
     await openPage(page, '/');
+    const brand = page.locator('.site-header .brand');
+    await expect(brand).toHaveAttribute('href', '/');
+    await expect(brand).toContainText('dev.missart.net');
     const firstLink = mainNav(page).getByRole('link').first();
     await expect(firstLink).toHaveAccessibleName(/art\s*的辦公桌/i);
-    await expect(firstLink).toHaveAttribute('href', 'https://blog.missart.net/');
+    await expect(firstLink).toHaveAttribute('href', '/');
     await expectLoaded(firstLink.locator('img'));
   });
 
@@ -293,6 +296,20 @@ test.describe('Navigation', () => {
     await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveAttribute('href', '/ai/');
   });
 
+  test('navbar is identical on home, article, team, and AI pages', async ({ page, request }) => {
+    const articles = await articlesFromIndex(request);
+    const paths = ['/', articles[0].path, '/team/', '/team/aris/', '/ai/'];
+    const seen = [];
+    for (const path of paths) {
+      await openPage(page, path);
+      seen.push(await page.locator('.site-header').evaluate((el) => ({
+        html: el.outerHTML.replace(/\s+/g, ' '),
+        height: Math.round(el.getBoundingClientRect().height),
+      })));
+    }
+    for (const item of seen.slice(1)) expect(item).toEqual(seen[0]);
+  });
+
   test('main navigation omits about, series, and tags links site-wide', async ({ page, request }) => {
     const articles = await articlesFromIndex(request);
     for (const path of ['/', ...articles.map((article) => article.path), ...teamPaths]) {
@@ -303,7 +320,7 @@ test.describe('Navigation', () => {
     }
     for (const path of ['/', ...teamPaths]) {
       await openPage(page, path);
-      await expect(mainNav(page).getByRole('link', { name: /art\s*的辦公桌/i })).toHaveAttribute('href', 'https://blog.missart.net/');
+      await expect(mainNav(page).getByRole('link', { name: /art\s*的辦公桌/i })).toHaveAttribute('href', '/');
       await expect(mainNav(page).getByRole('link', { name: '文章', exact: true })).toBeVisible();
       await expect(mainNav(page).getByRole('link', { name: '團隊', exact: true })).toHaveAttribute('href', '/team/');
       await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveAttribute('href', '/ai/');
@@ -821,8 +838,11 @@ test.describe('Layout and images', () => {
         sprites: window.__spritePhysics.sprites(),
       }));
       expect(info.routes.length).toBeGreaterThanOrEqual(10);
-      expect(info.tuning.gravity).toBeLessThanOrEqual(950);
-      expect(info.tuning.walkSpeed).toBeLessThanOrEqual(60);
+      expect(info.tuning.gravity).toBe(0);
+      expect(info.tuning.jump).toBe(false);
+      expect(info.tuning.vortex).toBe(true);
+      expect(info.tuning.phone).toBe(true);
+      expect(info.tuning.walkSpeed).toBeLessThanOrEqual(45);
       expect(info.tuning.walkFps).toBeLessThanOrEqual(8);
       expect(new Set(info.routes).size).toBe(info.routes.length);
       for (const name of ['floor', 'portrait-top', 'portrait-base', 'bubble', 'role']) {
@@ -858,9 +878,9 @@ test.describe('Layout and images', () => {
       await openPage(page, '/');
       const violations = await page.evaluate(async () => {
         const bad = [];
-        const running = window.__spritePhysics.runRoute('orbit-frame');
+        const running = window.__spritePhysics.runRoute('call-mirror-floor');
         const t0 = performance.now();
-        while (performance.now() - t0 < 16000) {
+        while (performance.now() - t0 < 20000) {
           const solids = window.__spritePhysics.solids();
           for (const s of window.__spritePhysics.sprites()) {
             for (const b of solids) {
@@ -884,7 +904,8 @@ test.describe('Layout and images', () => {
       const positions = await page.evaluate(async () => {
         const seen = new Set();
         const el = document.querySelector('.sprite-aris');
-        const going = window.__spritePhysics.goto('aris', 'floor', 0.15);
+        await window.__spritePhysics.goto('aris', 'floor', 0.15);
+        const going = window.__spritePhysics.walk('aris', 0.85);
         const t0 = performance.now();
         while (performance.now() - t0 < 4000) {
           seen.add(el.style.backgroundPosition);

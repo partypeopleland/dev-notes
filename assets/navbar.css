@@ -1,0 +1,22 @@
+/* Unified site navbar: identical markup + styles on every page.
+   Leftmost brand and the art-desk link both go to the homepage (/). */
+.site-header{border-bottom:1px solid var(--line,#44345e);background:rgba(11,10,23,.92);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink,#f6f1ff)}
+.site-header .frame{width:min(1140px,calc(100% - 64px));margin-inline:auto}
+.site-header .header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px 30px;min-height:72px;padding-block:11px;box-sizing:border-box}
+.site-header a{color:inherit;text-decoration:none}
+.site-header a:hover{color:var(--accent,#65eaff)}
+.site-header .brand{display:inline-flex;align-items:center;gap:10px;font-size:1rem;font-weight:760;line-height:1.35;font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;white-space:nowrap}
+.site-header .brand-mark{display:grid;place-items:center;flex:none;width:29px;height:29px;border:1px solid var(--line,#44345e);
+  border-radius:7px;color:var(--signal,#ffdf71);background:#ffdf7110;font:700 17px/1 ui-monospace,Consolas,monospace}
+.site-header nav{display:flex;flex-wrap:wrap;align-items:center;gap:5px clamp(12px,2.4vw,27px);color:var(--muted,#bdb1d2);font-size:.9rem}
+.site-header nav a{padding-block:5px;white-space:nowrap}
+.site-header nav a[href="/ai/"]{color:var(--accent,#65eaff)}
+.site-header .blog-link{display:inline-flex;align-items:center;gap:7px;color:var(--accent,#65eaff)}
+.site-header .blog-link img{width:22px;height:22px;border-radius:50%;object-fit:cover;border:1px solid var(--line,#44345e)}
+.site-header .sprite-toggle{padding:5px 2px;border:0;background:none;color:var(--muted,#bdb1d2);
+  font:inherit;font-size:.9rem;white-space:nowrap;cursor:pointer}
+.site-header .sprite-toggle:hover{color:var(--accent,#65eaff)}
+.site-header .sprite-toggle[aria-pressed="true"]{color:var(--signal,#ffdf71)}
+.site-header .sprite-toggle[aria-pressed="false"]{opacity:.55}
+@media (max-width:480px){.site-header .frame{width:calc(100% - 32px)}.site-header .sprite-toggle{font-size:.82rem}}

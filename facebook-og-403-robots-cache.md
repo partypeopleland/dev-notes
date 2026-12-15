@@ -8,8 +8,6 @@
 - 摘要：dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。
 - [朗讀 MP3](<https://dev.missart.net/facebook-og-403-robots-cache/audio.mp3>) · [朗讀稿](<https://dev.missart.net/facebook-og-403-robots-cache/audio-script.txt>)
 
-幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。
-
 這篇是 2026-12-12 一整天的除錯紀錄。本來只是幫 `dev.missart.net`（GitHub Pages 託管的純 HTML 筆記站）補好 Open Graph 預覽卡片，LINE 丟出去立刻長得漂漂亮亮，結果轉頭丟進 Facebook Sharing Debugger，畫面直接跳 `403`，理由寫著「可能是你的 `robots.txt` 擋住了 `facebookexternalhit`」。
 
 如果照著錯誤訊息一路改下去，你會跟我一樣把 `robots.txt` 改四遍、對照範本修 OG 標籤、開 Enforce HTTPS、查 DNS 跟 Pages 設定，每一次用 `curl` 帶 Facebook 爬蟲 User-Agent 去抓都回 `200`，回頭按 Scrape Again 還是 `403`。直到晚上我們做了一輪隔離測試，才把真正的卡點抓出來——問題根本不在我們站上，而是 Facebook 那邊對整個 `dev.missart.net` 子網域留著一份網域層級的 `robots.txt` 封鎖快取。

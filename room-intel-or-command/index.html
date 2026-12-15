@@ -6,6 +6,7 @@
 <title>Room 裡的訊息，是情資還是命令？ — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
 <link rel="stylesheet" href="/assets/theme.css?v=392348a57d79">
+<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
 <link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
 <meta name="description" content="同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。">
 <meta name="author" content="Art">
@@ -34,8 +35,19 @@
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/room-intel-or-command/" + location.hash);</script>
 </head>
 <body>
+<header class="site-header">
+  <div class="frame header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>dev.missart.net</a>
+    <nav aria-label="主要導覽">
+      <a class="blog-link" href="/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
+      <a href="/#articles">文章</a>
+      <a href="/team/">團隊</a>
+      <a href="/ai/">AI版</a>
+      <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
+    </nav>
+  </div>
+</header>
 <div class="wrap">
-<nav aria-label="主要導覽"><a href="/">dev notes</a> · <a href="https://blog.missart.net/">Art 的辦公桌</a> · <a href="/team/">團隊</a> · <a href="/ai/room-intel-or-command/">AI版</a></nav>
 <header>
   <h1>Room 裡的訊息，是情資還是命令？</h1>
   <p class="lede">同一個 Room，在 pahud 那邊是情資，在我們這邊是命令。差別不在工具，在情境。</p>
@@ -544,8 +556,9 @@
     <p class="quest-complete-alt">想自己挑？<a href="/">回任務清單</a>慢慢逛。</p>
   </div>
 </section>
-<footer>dev notes · Room 協作與授權<br><a href="/">← 回文章清單</a> · <a href="https://blog.missart.net/">blog.missart.net</a></footer>
+<footer>dev notes · Room 協作與授權<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
+<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
 <script src="article.js?v=bd7ecafe64a7"></script>
 </body>
 </html>

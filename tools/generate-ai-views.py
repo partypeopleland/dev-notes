@@ -337,7 +337,7 @@ class Article:
         body = ([self.lede] if self.lede else []) + self.body
         return f"# {markdown_text(self.title)}\n\n" + "\n".join(meta) + "\n\n" + md_flow(body) + "\n"
 
-    def html(self, theme_url):
+    def html(self, theme_url, navbar_url="/assets/navbar.css", navbar_js="/assets/navbar.js"):
         details = element("dl", element("dt", "作者"), element("dd", AUTHORS),
                           element("dt", "日期"), element("dd", element("time", self.date, datetime=self.date)),
                           element("dt", "標籤"), element("dd", "、".join(self.tags)),
@@ -351,10 +351,24 @@ class Article:
         header = element("header", element("h1", self.title), details,
                          *([self.lede] if self.lede else []))
         return html_page(self.title, html_node(nav) + html_node(header) + html_node(self.body[0]),
-                         self.url, self.md_url, self.styles, theme_url=theme_url)
+                         self.url, self.md_url, self.styles, theme_url=theme_url, navbar_url=navbar_url, navbar_js=navbar_js)
 
 
-def html_page(title, body, canonical, alternate, styles=(), *, theme_url):
+NAVBAR = """<header class="site-header">
+  <div class="frame header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>dev.missart.net</a>
+    <nav aria-label="主要導覽">
+      <a class="blog-link" href="/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
+      <a href="/#articles">文章</a>
+      <a href="/team/">團隊</a>
+      <a href="/ai/">AI版</a>
+      <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
+    </nav>
+  </div>
+</header>"""
+
+
+def html_page(title, body, canonical, alternate, styles=(), *, theme_url, navbar_url="/assets/navbar.css", navbar_js="/assets/navbar.js"):
     body = re.sub(r"(?m)^[ \t]+$", "", body)
     stylesheet_links = "".join(f'<link rel="stylesheet" href="{escape(url)}">\n' for url in styles)
     mime = "text/markdown" if alternate.endswith(".md") else "text/plain"
@@ -368,6 +382,7 @@ def html_page(title, body, canonical, alternate, styles=(), *, theme_url):
 <link rel="canonical" href="{escape(canonical)}">
 <link rel="alternate" type="{mime}" href="{escape(alternate)}">
 <link rel="stylesheet" href="{escape(theme_url)}">
+<link rel="stylesheet" href="{escape(navbar_url)}">
 {stylesheet_links}<style>
 body {{ background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }}
 .ai-page {{ max-width: 68rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; overflow-wrap: anywhere; }}
@@ -384,9 +399,11 @@ body {{ background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); m
 </style>
 </head>
 <body>
+{NAVBAR}
 <div class="ai-page">
 {body}
 </div>
+<script src="{escape(navbar_js)}" defer></script>
 </body>
 </html>
 """
@@ -399,16 +416,7 @@ def human_links(source, ai_path, alternate, mime):
     head = f"{alternate_tag}\n{redirect}\n"
     if head not in source:
         source = source.replace("</head>", head + "</head>", 1)
-    link = f'<a href="{ai_path}">AI版</a>'
-    nav = re.search(r"<nav\b[^>]*>.*?</nav>", source, re.S)
-    if link not in nav[0]:
-        if ai_path == "/ai/":
-            at = nav.start() + nav[0].rindex("    </div>")
-            source = source[:at] + f"      {link}\n" + source[at:]
-        else:
-            at = nav.end() - len("</nav>")
-            source = source[:at] + f" · {link}" + source[at:]
-    return source
+    return source  # unified navbar already carries the AI版 link
 
 
 def write(root, relative_path, text):
@@ -421,6 +429,9 @@ def write(root, relative_path, text):
 def main(root):
     theme_version = sha256((root / "assets/theme.css").read_bytes()).hexdigest()[:12]
     theme_url = f"/assets/theme.css?v={theme_version}"
+    navbar_version = sha256((root / "assets/navbar.css").read_bytes() + (root / "assets/navbar.js").read_bytes()).hexdigest()[:12]
+    navbar_url = f"/assets/navbar.css?v={navbar_version}"
+    navbar_js = f"/assets/navbar.js?v={navbar_version}"
     articles = []
     for path in sorted(root.glob("*/index.html")):
         if path.parent.name in {"ai", "team"}:
@@ -469,14 +480,14 @@ def main(root):
         )
 
     outputs = {"ai/index.html": html_page("文章索引", html_node(index), f"{SITE}/ai/", f"{SITE}/llms.txt",
-                                          theme_url=theme_url),
+                                          theme_url=theme_url, navbar_url=navbar_url, navbar_js=navbar_js),
                "llms.txt": llms,
                "index.html": human_links((root / "index.html").read_text(encoding="utf-8"),
                                          "/ai/", f"{SITE}/llms.txt", "text/plain")}
     for article in articles:
         ai_path = f"/ai/{article.slug}/"
         outputs.update({f"{article.slug}.md": article.markdown(),
-                        f"ai/{article.slug}/index.html": article.html(theme_url),
+                        f"ai/{article.slug}/index.html": article.html(theme_url, navbar_url, navbar_js),
                         f"{article.slug}/index.html": human_links(article.source, ai_path,
                                                                   article.md_url, "text/markdown")})
     for path, content in outputs.items():

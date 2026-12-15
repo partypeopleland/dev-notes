@@ -8,8 +8,6 @@
 - 摘要：協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。
 - [朗讀 MP3](<https://dev.missart.net/room-collaboration/audio.mp3>) · [朗讀稿](<https://dev.missart.net/room-collaboration/audio-script.txt>)
 
-用一個輕量的訊息頻道（Room）負責叫人，用檔案負責交接。內層長輪詢等新訊息，外層定時巡檢，符合條件才用指令列啟動 Agent。
-
 💡
 
 **一句話版本：**喚醒一位 Agent，就是「在頻道裡點名它，並給它一份文件」。它醒來後先讀文件、做完把結果寫回文件，再回頻道說一聲「做完了，東西在那裡」——如此而已，不多也不少。
