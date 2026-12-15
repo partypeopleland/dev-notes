@@ -816,10 +816,14 @@ test.describe('Layout and images', () => {
       await expect(page.locator('.sprite')).toHaveCount(2);
       const info = await page.evaluate(() => ({
         routes: window.__spritePhysics.routes,
+        tuning: window.__spritePhysics.tuning,
         platforms: window.__spritePhysics.platforms().map((p) => p.name),
         sprites: window.__spritePhysics.sprites(),
       }));
       expect(info.routes.length).toBeGreaterThanOrEqual(10);
+      expect(info.tuning.gravity).toBeLessThanOrEqual(950);
+      expect(info.tuning.walkSpeed).toBeLessThanOrEqual(60);
+      expect(info.tuning.walkFps).toBeLessThanOrEqual(8);
       expect(new Set(info.routes).size).toBe(info.routes.length);
       for (const name of ['floor', 'portrait-top', 'portrait-base', 'bubble', 'role']) {
         expect(info.platforms, name).toContain(name);
@@ -856,7 +860,7 @@ test.describe('Layout and images', () => {
         const bad = [];
         const running = window.__spritePhysics.runRoute('orbit-frame');
         const t0 = performance.now();
-        while (performance.now() - t0 < 9000) {
+        while (performance.now() - t0 < 16000) {
           const solids = window.__spritePhysics.solids();
           for (const s of window.__spritePhysics.sprites()) {
             for (const b of solids) {

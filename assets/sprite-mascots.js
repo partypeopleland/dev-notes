@@ -15,7 +15,7 @@
     aris: { src: 'assets/aris-sprite.webp', jump: 6, sit: 7, wave: 5 },
     hana: { src: 'assets/hana-sprite.webp', jump: 7, sit: 7, wave: 4 },
   };
-  const GRAVITY = 1850;          // px/s^2
+  const GRAVITY = 900;           // px/s^2, gentle floaty hop
   const MAX_RISE = 265;          // highest jumpable ledge above feet
   const STORE_KEY = 'sprite-mascots';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -113,7 +113,7 @@
       this.frame = 0; this.frameTime = 0; this.sitDir = 1;
       this.grounded = null;      // platform object while standing
       this.mode = 'idle';        // idle | walk | air | act
-      this.targetCx = null; this.speed = 90;
+      this.targetCx = null; this.speed = 56;
       this.airTime = 0; this.jumpAge = 0;
       this.waiters = [];
     }
@@ -149,13 +149,13 @@
         const n = counts.jump;
         if (this.jumpAge < 0.09) this.frame = 0;
         else if (this.jumpAge < 0.17) this.frame = 1;
-        else if (this.vy < -240) this.frame = 2;
-        else if (this.vy < 60) this.frame = Math.min(3, n - 2);
-        else if (this.vy < 320) this.frame = Math.min(4, n - 1);
+        else if (this.vy < -150) this.frame = 2;
+        else if (this.vy < 40) this.frame = Math.min(3, n - 2);
+        else if (this.vy < 190) this.frame = Math.min(4, n - 1);
         else this.frame = n - 1;
         return;
       }
-      const fps = { walk: 11, wave: 6, sit: 2.6 }[this.action];
+      const fps = { walk: 7, wave: 5, sit: 2.2 }[this.action];
       if (this.frameTime < 1 / fps) return;
       this.frameTime = 0;
       if (this.action === 'sit') {           // ping-pong through the sit row
@@ -167,7 +167,7 @@
       }
     }
     /* promise resolved by the physics loop when cond() or timeout hits */
-    wait(cond, timeout = 9000) {
+    wait(cond, timeout = 24000) {
       const gen = generation;
       return new Promise((resolve) => {
         this.waiters.push({ cond, resolve, deadline: performance.now() + timeout, gen });
@@ -188,7 +188,7 @@
       await this.wait(() => false, seconds * 1000);
       if (gen === generation && this.mode === 'act') this.mode = 'idle';
     }
-    async walkTo(cx, speed = 92, token) {
+    async walkTo(cx, speed = 56, token) {
       const p = this.grounded || plat('floor');
       this.targetCx = clamp(cx, p.left + 9, p.right - 9);
       this.speed = speed; this.mode = 'walk'; this.setAction('walk');
@@ -201,14 +201,14 @@
       const rise = Math.max(0, -dy);
       // Apex just clears the target ledge (small hop when dropping down);
       // long horizontal jumps stretch airtime instead of speeding up.
-      const clear = rise > 40 ? 74 : rise > 0 ? 48 : 30;
+      const clear = rise > 40 ? 34 : rise > 0 ? 26 : 15;
       let vy = -Math.sqrt(2 * GRAVITY * (rise + clear));
       let T = (-vy + Math.sqrt(vy * vy + 2 * GRAVITY * dy)) / GRAVITY;
-      if (Math.abs(dx) / T > 520) {
-        T = Math.abs(dx) / 520;
-        vy = Math.max((dy - 0.5 * GRAVITY * T * T) / T, -1180);
+      if (Math.abs(dx) / T > 230) {
+        T = Math.abs(dx) / 230;
+        vy = Math.max((dy - 0.5 * GRAVITY * T * T) / T, -760);
       }
-      this.vx = clamp(dx / T, -520, 520);
+      this.vx = clamp(dx / T, -230, 230);
       this.vy = vy;
       this.facing = dx < -4 ? -1 : dx > 4 ? 1 : this.facing;
       this.grounded = null; this.mode = 'air'; this.airTime = 0; this.jumpAge = 0;
@@ -217,7 +217,7 @@
       await this.wait(() => this.mode !== 'air');
     }
     /* pathfind over platforms (BFS), then hop along the path */
-    async goto(name, frac = 0.5, speed = 92, token) {
+    async goto(name, frac = 0.5, speed = 56, token) {
       const gen = token ?? generation;
       const target = plat(name);
       if (!target) return;
@@ -247,7 +247,7 @@
           let destCx = i === path.length - 1 ? targetCx
             : clamp(targetCx, next.left + 14, next.right - 14);
           // cap one leap's horizontal span; walk the rest after landing
-          destCx = clamp(clamp(destCx, this.cx - 430, this.cx + 430),
+          destCx = clamp(clamp(destCx, this.cx - 300, this.cx + 300),
                          next.left + 10, next.right - 10);
           if (this.grounded) {
             // jumping up to a side platform: launch from farther away so
@@ -320,14 +320,14 @@
         if (this.grounded && (this.cx < this.grounded.left - 2 ||
             this.cx > this.grounded.right + 2 ||
             Math.abs(this.feet - this.grounded.top) > 3)) {
-          this.grounded = null; this.mode = 'air'; this.vx = this.facing * 55;
+          this.grounded = null; this.mode = 'air'; this.vx = this.facing * 34;
           this.vy = 0; this.airTime = 0; this.setAction('jump');
         }
       } else if (this.mode === 'air' || !this.grounded) {
         this.mode = 'air';
         this.airTime += dt;
         const prevFeet = this.feet, prevHead = this.y;
-        this.vy = Math.min(this.vy + GRAVITY * dt, 980);
+        this.vy = Math.min(this.vy + GRAVITY * dt, 520);
         this.x += this.vx * dt;
         this.y += this.vy * dt;
         this.x = clamp(this.x, 2, heroW - this.s - 2);
@@ -405,59 +405,59 @@
   const ROUTES = [
     ['meet-wave', async (aris, hana) => {
       await Promise.all([aris.goto('floor', 0.40), hana.goto('floor', 0.55)]);
-      await Promise.all([aris.act('wave', 2.2, 1), hana.act('wave', 2.2, -1)]);
+      await Promise.all([aris.act('wave', 2.9, 1), hana.act('wave', 2.9, -1)]);
     }],
     ['chase', async (aris, hana) => {
       await Promise.all([hana.goto('floor', 0.10), aris.goto('floor', 0.22)]);
-      const run = hana.goto('floor', 0.88, 165);
-      await pause(0.45);
-      await Promise.all([run, aris.goto('floor', 0.80, 155)]);
-      await Promise.all([hana.act('wave', 1.6, -1), aris.act('sit', 1.6, 1)]);
+      const run = hana.goto('floor', 0.88, 76);
+      await pause(0.9);
+      await Promise.all([run, aris.goto('floor', 0.80, 72)]);
+      await Promise.all([hana.act('wave', 2.1, -1), aris.act('sit', 2.1, 1)]);
     }],
     ['bubble-sit', async (aris, hana) => {
       await Promise.all([aris.goto('bubble', 0.35), hana.goto('portrait-base', 0.45)]);
-      await Promise.all([aris.act('sit', 3.2, 1), hana.act('sit', 3.2, 1)]);
-      await aris.act('wave', 1.4, 1);
+      await Promise.all([aris.act('sit', 4.2, 1), hana.act('sit', 4.2, 1)]);
+      await aris.act('wave', 1.8, 1);
     }],
     ['portrait-top', async (aris, hana) => {
       await Promise.all([aris.goto('portrait-top', 0.15), hana.goto('role', 0.5)]);
-      await hana.act('wave', 1.2, 1);
-      await aris.walkTo(plat('portrait-top').right - 16, 80);
-      await aris.act('sit', 2.0, 1);
+      await hana.act('wave', 1.6, 1);
+      await aris.walkTo(plat('portrait-top').right - 16, 50);
+      await aris.act('sit', 2.6, 1);
       await aris.goto('bubble', 0.6);
     }],
     ['chip-hop', async (aris, hana) => {
       await hana.goto('role', 0.5);
       await hana.goto('portrait-base', 0.5);
       await Promise.all([hana.goto('bubble', 0.5), aris.goto('floor', 0.62)]);
-      await Promise.all([hana.act('wave', 1.8, -1), aris.act('wave', 1.8, 1)]);
+      await Promise.all([hana.act('wave', 2.3, -1), aris.act('wave', 2.3, 1)]);
     }],
     ['hide-seek', async (aris, hana) => {
       await hana.goto('portrait-base', 0.18);
-      await hana.act('sit', 0.4, -1);
+      await hana.act('sit', 0.5, -1);
       await aris.goto('floor', 0.15);
       await aris.goto('floor', 0.45);
       await aris.goto('portrait-base', 0.55);
-      await Promise.all([aris.act('wave', 1.6, -1), hana.act('wave', 1.6, 1)]);
+      await Promise.all([aris.act('wave', 2.1, -1), hana.act('wave', 2.1, 1)]);
     }],
     ['race', async (aris, hana) => {
       await Promise.all([aris.goto('floor', 0.08), hana.goto('floor', 0.16)]);
-      await Promise.all([aris.goto('floor', 0.90, 175), hana.goto('floor', 0.82, 168)]);
-      await Promise.all([aris.act('wave', 1.5, -1), hana.act('sit', 1.5, 1)]);
+      await Promise.all([aris.goto('floor', 0.90, 80), hana.goto('floor', 0.82, 76)]);
+      await Promise.all([aris.act('wave', 2.0, -1), hana.act('sit', 2.0, 1)]);
     }],
     ['mirror', async (aris, hana) => {
       await Promise.all([aris.goto('floor', 0.30), hana.goto('floor', 0.68)]);
-      await Promise.all([aris.walkTo(aris.cx + 90, 70), hana.walkTo(hana.cx - 90, 70)]);
-      await Promise.all([aris.act('sit', 2.0, 1), hana.act('sit', 2.0, -1)]);
+      await Promise.all([aris.walkTo(aris.cx + 90, 46), hana.walkTo(hana.cx - 90, 46)]);
+      await Promise.all([aris.act('sit', 2.6, 1), hana.act('sit', 2.6, -1)]);
     }],
     ['nap', async (aris, hana) => {
       await Promise.all([aris.goto('bubble', 0.30), hana.goto('bubble', 0.72)]);
-      await Promise.all([aris.act('sit', 4.2, 1), hana.act('sit', 4.2, -1)]);
+      await Promise.all([aris.act('sit', 5.5, 1), hana.act('sit', 5.5, -1)]);
     }],
     ['eyebrow-expedition', async (aris, hana) => {
       await Promise.all([aris.goto('link', 0.5), hana.goto('floor', 0.30)]);
       await aris.goto('eyebrow', 0.5);
-      await Promise.all([aris.act('wave', 2.0, 1), hana.act('wave', 2.0, -1)]);
+      await Promise.all([aris.act('wave', 2.6, 1), hana.act('wave', 2.6, -1)]);
       await aris.goto('floor', 0.38);
     }],
     ['orbit-frame', async (aris, hana) => {
@@ -473,25 +473,25 @@
           await hana.goto('bubble', 0.3);
           await hana.goto('portrait-base', 0.6);
           await hana.goto('floor', 0.45);
-          await hana.act('sit', 1.6, 1);
+          await hana.act('sit', 2.1, 1);
         })(),
       ]);
     }],
     ['edge-sit', async (aris, hana) => {
       await Promise.all([aris.goto('bubble', 0.06), hana.goto('bubble', 0.94)]);
-      await Promise.all([aris.act('sit', 2.6, -1), hana.act('sit', 2.6, 1)]);
+      await Promise.all([aris.act('sit', 3.4, -1), hana.act('sit', 3.4, 1)]);
       await Promise.all([aris.goto('floor', 0.42), hana.goto('floor', 0.56)]);
-      await Promise.all([aris.act('wave', 1.4, 1), hana.act('wave', 1.4, -1)]);
+      await Promise.all([aris.act('wave', 1.8, 1), hana.act('wave', 1.8, -1)]);
     }],
     ['follow-leader', async (aris, hana) => {
       const stops = [['floor', 0.25], ['link', 0.5], ['floor', 0.45],
                      ['portrait-base', 0.4], ['bubble', 0.45]];
       for (const [name, frac] of stops) {
-        const lead = aris.goto(name, frac, 105);
-        await pause(0.55);
-        await Promise.all([lead, hana.goto(name, Math.min(0.92, frac + 0.22), 105)]);
+        const lead = aris.goto(name, frac, 64);
+        await pause(1.1);
+        await Promise.all([lead, hana.goto(name, Math.min(0.92, frac + 0.22), 64)]);
       }
-      await Promise.all([aris.act('wave', 1.6, 1), hana.act('wave', 1.6, -1)]);
+      await Promise.all([aris.act('wave', 2.1, 1), hana.act('wave', 2.1, -1)]);
     }],
   ];
 
@@ -509,11 +509,11 @@
     return new Proxy(sprite, {
       get(target, prop) {
         const value = target[prop];
-        if (prop === 'goto') return (name, frac = 0.5, speed = 92) =>
+        if (prop === 'goto') return (name, frac = 0.5, speed = 56) =>
           (gen === generation ? target.goto(name, frac, speed, gen) : Promise.resolve());
         if (prop === 'act') return (action, seconds, facing) =>
           (gen === generation ? target.act(action, seconds, facing, gen) : Promise.resolve());
-        if (prop === 'walkTo') return (cx, speed = 92) =>
+        if (prop === 'walkTo') return (cx, speed = 56) =>
           (gen === generation ? target.walkTo(cx, speed, gen) : Promise.resolve());
         return typeof value === 'function' ? value.bind(target) : value;
       },
@@ -531,7 +531,7 @@
       const gen = generation;
       try { await pick[1](scoped(aris, gen), scoped(hana, gen)); } catch (e) { /* route aborted */ }
       currentRoute = null;
-      if (running) await pause(0.7 + Math.random() * 0.9);
+      if (running) await pause(2.2 + Math.random() * 1.8);
     }
   }
 
@@ -605,6 +605,7 @@
   /* test/debug surface: real measured platforms + live sprite state */
   window.__spritePhysics = {
     routes: ROUTES.map(([name]) => name),
+    tuning: { gravity: GRAVITY, walkSpeed: 56, walkFps: 7, maxHorizontalJumpSpeed: 230 },
     get route() { return currentRoute; },
     get enabled() { return enabled; },
     get reducedMotion() { return reduced; },
@@ -619,7 +620,7 @@
       const s = sprites.find((sp) => sp.name === name);
       if (!s) return false;
       manual = true; generation += 1;
-      try { await s.goto(platform, frac, 92, generation); } finally { manual = false; }
+      try { await s.goto(platform, frac, 56, generation); } finally { manual = false; }
       return true;
     },
     runRoute: (name) => {
