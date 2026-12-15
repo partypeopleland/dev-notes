@@ -828,97 +828,109 @@ test.describe('Layout and images', () => {
   });
 
   test.describe('sprite mascots', () => {
-    test('exposes 10+ routes and measured hero platforms', async ({ page }) => {
-      await openPage(page, '/');
-      await expect(page.locator('.sprite')).toHaveCount(2);
-      const info = await page.evaluate(() => ({
-        routes: window.__spritePhysics.routes,
-        tuning: window.__spritePhysics.tuning,
-        platforms: window.__spritePhysics.platforms().map((p) => p.name),
-        sprites: window.__spritePhysics.sprites(),
-      }));
-      expect(info.routes.length).toBeGreaterThanOrEqual(10);
-      expect(info.tuning.gravity).toBe(0);
-      expect(info.tuning.jump).toBe(false);
-      expect(info.tuning.vortex).toBe(true);
-      expect(info.tuning.phone).toBe(true);
-      expect(info.tuning.walkSpeed).toBeLessThanOrEqual(45);
-      expect(info.tuning.walkFps).toBeLessThanOrEqual(8);
-      expect(new Set(info.routes).size).toBe(info.routes.length);
-      for (const name of ['floor', 'portrait-top', 'portrait-base', 'bubble', 'role']) {
-        expect(info.platforms, name).toContain(name);
-      }
-      expect(info.sprites.map((s) => s.name)).toEqual(['aris', 'hana']);
-      for (const name of ['aris', 'hana']) {
-        const bg = await page.locator(`.sprite-${name}`).evaluate(
-          (el) => getComputedStyle(el).backgroundImage);
-        expect(bg).toContain(`${name}-sprite.webp`);
-      }
-    });
-
-    test('land on bubble and portrait top, feet exactly on the surface', async ({ page }) => {
-      await openPage(page, '/');
-      const landed = await page.evaluate(async () => {
-        const out = {};
-        await window.__spritePhysics.goto('aris', 'bubble', 0.4);
-        out.bubble = window.__spritePhysics.sprites()[0];
-        await window.__spritePhysics.goto('aris', 'portrait-top', 0.5);
-        out.top = window.__spritePhysics.sprites()[0];
-        out.platforms = Object.fromEntries(
-          window.__spritePhysics.platforms().map((p) => [p.name, p]));
-        return out;
+    // Quiet companion: at most one small character, seated on the hero
+    // frame bottom line, mostly still. Tests drive it through the
+    // __quietCompanion surface instead of waiting out the director.
+    async function companion(page) {
+      return page.evaluate(() => window.__quietCompanion.info());
+    }
+    async function frameLineGap(page) {
+      // Distance between the seat/feet anchor and the hero frame bottom
+      // border line, measured from the DOM.
+      return page.evaluate(() => {
+        const hero = document.querySelector('.quest-hero').getBoundingClientRect();
+        const sprite = document.querySelector('.sprite').getBoundingClientRect();
+        const info = window.__quietCompanion.info();
+        const anchorY = sprite.top + 59 * info.scale;
+        return Math.abs(hero.bottom - 0.5 - anchorY);
       });
-      expect(landed.bubble.platform).toBe('bubble');
-      expect(Math.abs(landed.bubble.feet - landed.platforms.bubble.top)).toBeLessThanOrEqual(2);
-      expect(landed.top.platform).toBe('portrait-top');
-      expect(Math.abs(landed.top.feet - landed.platforms['portrait-top'].top)).toBeLessThanOrEqual(2);
+    }
+
+    test('at most one quiet companion, 58px, seated on the frame line', async ({ page }) => {
+      await openPage(page, '/');
+      await expect(page.locator('.sprite')).toHaveCount(1);
+      const initial = await companion(page);
+      expect(initial.visible ? 1 : 0).toBeLessThanOrEqual(1);
+      await page.evaluate(() => window.__quietCompanion.show('aris', 'sit', 0.2));
+      const info = await companion(page);
+      expect(info.visible).toBe(true);
+      expect(info.char).toBe('aris');
+      expect(info.state).toBe('sit');
+      expect(info.standingPx).toBe(58);
+      expect(await frameLineGap(page)).toBeLessThanOrEqual(2);
+      const dom = await page.evaluate(() => {
+        const el = document.querySelector('.sprite');
+        const frame = document.querySelector('.sprite-frame');
+        return {
+          pointerEvents: getComputedStyle(el).pointerEvents,
+          layerPointerEvents: getComputedStyle(document.querySelector('.sprite-layer')).pointerEvents,
+          bg: getComputedStyle(frame).backgroundImage,
+          noisy: [...document.querySelector('.sprite-layer').querySelectorAll('*')]
+            .filter((n) => !['sprite', 'sprite-breath', 'sprite-frame'].includes(n.className)).length,
+          width: el.getBoundingClientRect().width,
+          height: el.getBoundingClientRect().height,
+        };
+      });
+      expect(dom.pointerEvents).toBe('none');
+      expect(dom.layerPointerEvents).toBe('none');
+      expect(dom.bg).toContain('aris-quiet.webp');
+      expect(dom.noisy).toBe(0);
+      expect(dom.width).toBeCloseTo(60, 1);
+      expect(dom.height).toBeCloseTo(80, 1);
     });
 
-    test('never pass through solid UI while a route runs', async ({ page }) => {
+    test('route entry walks slowly along the line, then sits', async ({ page }) => {
       await openPage(page, '/');
-      const violations = await page.evaluate(async () => {
-        const bad = [];
-        const running = window.__spritePhysics.runRoute('call-mirror-floor');
+      const samples = await page.evaluate(async () => {
+        const seen = [];
+        const entering = window.__quietCompanion.enter('hana', 'left');
         const t0 = performance.now();
         while (performance.now() - t0 < 20000) {
-          const solids = window.__spritePhysics.solids();
-          for (const s of window.__spritePhysics.sprites()) {
-            for (const b of solids) {
-              const inset = s.size * 0.30;
-              const overlap = s.cx + s.size / 2 - inset > b.left + 3 &&
-                s.cx - s.size / 2 + inset < b.right - 3 &&
-                s.y + 10 < b.bottom - 3 && s.feet - 8 > b.top + 3;
-              if (overlap) bad.push(`${s.name} in ${b.name}`);
-            }
-          }
-          await new Promise((r) => setTimeout(r, 60));
+          const info = window.__quietCompanion.info();
+          seen.push({ t: performance.now() - t0, x: info.seatX, state: info.state, frame: info.frame });
+          if (info.state === 'sit' && seen.some((s) => s.state === 'route-in')) break;
+          await new Promise((r) => setTimeout(r, 250));
         }
-        await running;
-        return [...new Set(bad)];
+        await entering;
+        return seen;
       });
-      expect(violations).toEqual([]);
+      const walking = samples.filter((s) => s.state === 'route-in');
+      expect(walking.length).toBeGreaterThan(4);
+      expect(new Set(walking.map((s) => s.frame)).size).toBeGreaterThanOrEqual(4);
+      const first = walking[0], last = walking[walking.length - 1];
+      const speed = (last.x - first.x) / ((last.t - first.t) / 1000);
+      expect(last.x).toBeGreaterThan(first.x);
+      expect(speed).toBeLessThanOrEqual(55);
+      const info = await companion(page);
+      expect(info.char).toBe('hana');
+      expect(info.state).toBe('sit');
+      expect(await frameLineGap(page)).toBeLessThanOrEqual(2);
     });
 
-    test('walk cycle steps sprite frames', async ({ page }) => {
+    test('quiet states change in place without moving the seat', async ({ page }) => {
       await openPage(page, '/');
-      const positions = await page.evaluate(async () => {
-        const seen = new Set();
-        const el = document.querySelector('.sprite-aris');
-        await window.__spritePhysics.goto('aris', 'floor', 0.15);
-        const going = window.__spritePhysics.walk('aris', 0.85);
-        const t0 = performance.now();
-        while (performance.now() - t0 < 4000) {
-          seen.add(el.style.backgroundPosition);
-          await new Promise((r) => setTimeout(r, 70));
-        }
-        await going;
-        return [...seen];
-      });
-      expect(positions.length).toBeGreaterThanOrEqual(4);
+      await page.evaluate(() => window.__quietCompanion.show('aris', 'sit', 0.3));
+      const before = await companion(page);
+      await page.evaluate(() => window.__quietCompanion.setState('read'));
+      let info = await companion(page);
+      expect(info.state).toBe('read');
+      expect(info.seatX).toBe(before.seatX);
+      await page.evaluate(() => window.__quietCompanion.setState('sleep'));
+      info = await companion(page);
+      expect(info.state).toBe('sleep');
+      expect(info.seatX).toBe(before.seatX);
+      expect(info.visible).toBe(true);
+      expect(await frameLineGap(page)).toBeLessThanOrEqual(2);
+      // Still means still: seat and frame do not drift while asleep.
+      await page.waitForTimeout(1500);
+      const later = await companion(page);
+      expect(later.seatX).toBe(info.seatX);
+      expect(later.frame).toBe(info.frame);
     });
 
     test('navbar toggle persists across reloads', async ({ page }) => {
       await openPage(page, '/');
+      await page.evaluate(() => window.__quietCompanion.show('aris', 'sit', 0.2));
       const toggle = mainNav(page).getByRole('button', { name: '✦小人' });
       await expect(toggle).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('.sprite-layer')).toBeVisible();
@@ -933,21 +945,44 @@ test.describe('Layout and images', () => {
       await expect(page.locator('.sprite-layer')).toBeVisible();
     });
 
-    test('reduced motion sits still on the platforms', async ({ page }) => {
+    test('reduced motion is a single static sit on the frame line', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await openPage(page, '/');
-      const before = await page.evaluate(() => window.__spritePhysics.sprites());
-      await page.waitForTimeout(1300);
-      const after = await page.evaluate(() => ({
-        sprites: window.__spritePhysics.sprites(),
-        route: window.__spritePhysics.route,
-        reduced: window.__spritePhysics.reducedMotion,
-      }));
-      expect(after.reduced).toBe(true);
-      expect(after.route).toBeNull();
-      expect(after.sprites.map((s) => [s.x, s.y, s.action, s.platform]))
-        .toEqual(before.map((s) => [s.x, s.y, s.action, s.platform]));
-      expect(after.sprites.every((s) => s.action === 'sit' && s.platform)).toBe(true);
+      const before = await companion(page);
+      expect(before.visible).toBe(true);
+      expect(before.state).toBe('sit');
+      await page.waitForTimeout(1500);
+      const after = await companion(page);
+      expect(after.seatX).toBe(before.seatX);
+      expect(after.frame).toBe(before.frame);
+      expect(after.state).toBe('sit');
+      expect(await frameLineGap(page)).toBeLessThanOrEqual(2);
+      const animation = await page.evaluate(() =>
+        getComputedStyle(document.querySelector('.sprite-breath')).animationName);
+      expect(animation).toBe('none');
+    });
+
+    test('mobile companion is smaller and causes no overflow', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openPage(page, '/');
+      await page.evaluate(() => window.__quietCompanion.show('hana', 'sit', 0.8));
+      const info = await companion(page);
+      expect(info.visible).toBe(true);
+      expect(info.standingPx).toBeGreaterThanOrEqual(46);
+      expect(info.standingPx).toBeLessThanOrEqual(52);
+      expect(await frameLineGap(page)).toBeLessThanOrEqual(2);
+      const layout = await page.evaluate(() => {
+        const sprite = document.querySelector('.sprite').getBoundingClientRect();
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+          spriteLeft: sprite.left,
+          spriteRight: sprite.right,
+        };
+      });
+      expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
+      expect(layout.spriteLeft).toBeGreaterThanOrEqual(0);
+      expect(layout.spriteRight).toBeLessThanOrEqual(layout.clientWidth);
     });
   });
 });
