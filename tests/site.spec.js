@@ -928,6 +928,36 @@ test.describe('Layout and images', () => {
       expect(later.frame).toBe(info.frame);
     });
 
+    test('tea-table scene: aris reads, sips and pours on the frame line', async ({ page }) => {
+      await openPage(page, '/');
+      await page.evaluate(() => window.__quietCompanion.show('aris', 'tea', 0.4));
+      let info = await companion(page);
+      expect(info.teaMode).toBe(true);
+      expect(info.state).toBe('tea-read');
+      expect(info.visible).toBe(true);
+      const dom = await page.evaluate(() => {
+        const el = document.querySelector('.sprite');
+        const hero = document.querySelector('.quest-hero').getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        return {
+          bg: getComputedStyle(document.querySelector('.sprite-frame')).backgroundImage,
+          width: r.width, height: r.height,
+          anchorGap: Math.abs(hero.bottom - 0.5 - (r.top + 62.5)),
+        };
+      });
+      expect(dom.bg).toContain('aris-tea.webp');
+      expect(dom.width).toBeCloseTo(115, 1);
+      expect(dom.height).toBeCloseTo(75, 1);
+      expect(dom.anchorGap).toBeLessThanOrEqual(2);
+      await page.evaluate(() => window.__quietCompanion.setState('sip'));
+      info = await companion(page);
+      expect(info.state).toBe('tea-read');
+      await page.evaluate(() => window.__quietCompanion.setState('pour'));
+      info = await companion(page);
+      expect(info.state).toBe('tea-read');
+      expect(info.teaMode).toBe(true);
+    });
+
     test('navbar toggle persists across reloads', async ({ page }) => {
       await openPage(page, '/');
       await page.evaluate(() => window.__quietCompanion.show('aris', 'sit', 0.2));

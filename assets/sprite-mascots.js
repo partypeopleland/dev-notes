@@ -31,6 +31,25 @@
     stretch:   { start: 88, count: 7 },   // hana only
   };
   const FRAME_MS = { daydream: 300, read: 340, sleep: 280, sit: 333, stretch: 340 };
+  // Tea-table scene (aris only for now; hana keeps the quiet behaviours
+  // above): props fade in first, she walks over, sits reading, sips
+  // occasionally, pours from the teapot after a few sips, and now and
+  // then stands to stretch before sitting back down or wandering off.
+  // Atlas assets/aris-tea.webp: 10-col, 115x75 cells at 1x, seat anchor
+  // (37.5, 62.5); segments share the sit-read pose node so they compose
+  // in any order. Only loaded when a tea visit is chosen.
+  const TEA = { cols: 10, rows: 21, w: 115, h: 75, ax: 37.5, ay: 62.5 };
+  const TEA_SEQ = {
+    prop: { start: 0, count: 1 },
+    enter: { start: 1, count: 33 },
+    readidle: { start: 34, count: 8 },
+    sip: { start: 42, count: 40 },
+    pour: { start: 82, count: 43 },
+    stretch: { start: 125, count: 41 },
+    sitback: { start: 166, count: 16 },
+    walkaway: { start: 182, count: 24 },
+  };
+  const TEA_MS = { enter: 200, readidle: 520, sip: 250, pour: 250, stretch: 250, sitback: 250, walkaway: 250 };
   const routeFrameMs = (i) => (i < 24 ? 200 : i < 42 ? 167 : 333);
 
   const layer = document.createElement('div');
@@ -58,6 +77,7 @@
   let seatFrac = 0.18;
   let opacity = 0;
   let frameIdx = SEQ.sit.start;
+  let teaMode = false;
   let activeFrame = 0;
   const loaded = {};
 
@@ -66,20 +86,26 @@
   const scale = () => (heroW() < 560 ? 0.85 : 1); // standing 58px, ~49px on mobile
 
   function setFrame(div, idx) {
-    const s = scale(), w = CELL_W * s, h = CELL_H * s;
-    div.style.backgroundSize = `${COLS * w}px ${ROWS * h}px`;
-    div.style.backgroundPosition = `${-(idx % COLS) * w}px ${-Math.floor(idx / COLS) * h}px`;
+    const s = scale();
+    const cw = teaMode ? TEA.w : CELL_W, ch = teaMode ? TEA.h : CELL_H;
+    const cols = teaMode ? TEA.cols : COLS, rows = teaMode ? TEA.rows : ROWS;
+    const w = cw * s, h = ch * s;
+    div.style.backgroundSize = `${cols * w}px ${rows * h}px`;
+    div.style.backgroundPosition = `${-(idx % cols) * w}px ${-Math.floor(idx / cols) * h}px`;
   }
   function render() {
-    const s = scale(), w = CELL_W * s, h = CELL_H * s;
+    const s = scale();
+    const cw = teaMode ? TEA.w : CELL_W, ch = teaMode ? TEA.h : CELL_H;
+    const ax = teaMode ? TEA.ax : ANCHOR_X, ay = teaMode ? TEA.ay : ANCHOR_Y;
+    const w = cw * s, h = ch * s;
     el.style.width = `${w}px`; el.style.height = `${h}px`;
-    el.style.transform = `translate(${seatX - ANCHOR_X * s}px, ${heroH() - ANCHOR_Y * s}px)`;
+    el.style.transform = `translate(${seatX - ax * s}px, ${heroH() - ay * s}px)`;
     el.style.opacity = String(opacity);
     el.style.visibility = char && opacity > 0 ? 'visible' : 'hidden';
     el.dataset.sprite = char || 'none';
     el.dataset.state = state;
     breath.style.transform = `scaleX(${dir})`;
-    breath.classList.toggle('breathing', state === 'read' || state === 'sleep');
+    breath.classList.toggle('breathing', state === 'read' || state === 'sleep' || state === 'tea-read');
     setFrame(frames[activeFrame], frameIdx);
   }
   function showFrame(idx) { frameIdx = idx; render(); }
@@ -112,10 +138,122 @@
     return loaded[name];
   }
   function useChar(name) {
+    teaMode = false;
     char = name;
     for (const f of frames) f.style.backgroundImage = `url("assets/${name}-quiet.webp")`;
     frames[0].style.opacity = '1'; frames[1].style.opacity = '0';
     activeFrame = 0;
+  }
+
+  function preloadTea() {
+    if (!loaded.tea) {
+      loaded.tea = new Promise((resolve) => {
+        const img = new Image();
+        img.onload = img.onerror = () => resolve();
+        img.src = 'assets/aris-tea.webp';
+      });
+    }
+    return loaded.tea;
+  }
+  function useTea() {
+    teaMode = true;
+    char = 'aris';
+    for (const f of frames) f.style.backgroundImage = 'url("assets/aris-tea.webp")';
+    frames[0].style.opacity = '1'; frames[1].style.opacity = '0';
+    activeFrame = 0;
+  }
+  async function playTea(name, gen, onStep = null) {
+    const seq = TEA_SEQ[name];
+    for (let i = 0; i < seq.count; i += 1) {
+      if (!alive(gen)) return false;
+      if (onStep) onStep(i, i / seq.count);
+      showFrame(seq.start + i);
+      await sleep(TEA_MS[name]);
+    }
+    return alive(gen);
+  }
+  async function teaIdle(gen, ms) {
+    const deadline = performance.now() + ms;
+    let i = 0;
+    while (alive(gen) && performance.now() < deadline) {
+      showFrame(TEA_SEQ.readidle.start + (i % TEA_SEQ.readidle.count));
+      i += 1;
+      await sleep(Math.min(TEA_MS.readidle, Math.max(0, deadline - performance.now())));
+    }
+    return alive(gen);
+  }
+  async function fadeOpacity(gen, to, ms) {
+    const from = opacity, t0 = performance.now();
+    while (alive(gen) && performance.now() - t0 < ms) {
+      opacity = from + (to - from) * Math.min(1, (performance.now() - t0) / ms);
+      render();
+      await sleep(50);
+    }
+    opacity = to; render();
+    return alive(gen);
+  }
+
+  // One tea-table visit. Props (table, teapot, cup, book) fade in first,
+  // then she walks over and sits reading. Long still stretches dominate;
+  // a small sip now and then, a pour after a few sips, an occasional
+  // stand-up stretch that either sits back down or wanders off (props
+  // fade out after she leaves). Segments compose at the sit-read node.
+  async function teaVisit(gen, { enter = true } = {}) {
+    await preloadTea();
+    if (!alive(gen)) return false;
+    useTea();
+    dir = 1;
+    seatFrac = rand(0.3, 0.55);
+    seatX = seatFrac * heroW();
+    if (enter) {
+      state = 'tea-prop'; opacity = 0;
+      showFrame(TEA_SEQ.prop.start);
+      if (!(await fadeOpacity(gen, 1, 1500))) return false;
+      await sleep(500);
+      if (!alive(gen)) return false;
+      state = 'tea-enter';
+      if (!(await playTea('enter', gen))) return false;
+    } else {
+      opacity = 1;
+    }
+    state = 'tea-read';
+    let sips = 0;
+    const pourAfter = 2 + Math.floor(Math.random() * 2); // pour after 2-3 sips
+    while (alive(gen)) {
+      if (!(await teaIdle(gen, rand(30000, 90000)))) return false;
+      const roll = Math.random();
+      if (sips >= pourAfter) {
+        state = 'tea-pour';
+        if (!(await playTea('pour', gen))) return false;
+        sips = 0; state = 'tea-read';
+      } else if (roll < 0.45) {
+        state = 'tea-sip';
+        if (!(await playTea('sip', gen))) return false;
+        sips += 1; state = 'tea-read';
+      } else if (roll < 0.75) {
+        state = 'tea-stretch';
+        if (!(await playTea('stretch', gen))) return false;
+        if (Math.random() < 0.55) {
+          state = 'tea-sitback';
+          if (!(await playTea('sitback', gen))) return false;
+          state = 'tea-read';
+        } else {
+          state = 'tea-walkaway';
+          if (!(await playTea('walkaway', gen, (i, t) => {
+            opacity = t < 0.75 ? 1 : Math.max(0, 1 - (t - 0.75) / 0.25);
+          }))) return false;
+          // Props linger a moment, then fade out on their own.
+          opacity = 1; state = 'tea-prop';
+          showFrame(TEA_SEQ.prop.start);
+          await sleep(1200);
+          if (!(await fadeOpacity(gen, 0, 1500))) return false;
+          char = null; state = 'none'; teaMode = false; render();
+          return true;
+        }
+      }
+      // else: just keep reading
+    }
+    return false;
   }
 
   // Play a sequence once (optionally reversed). onStep(i, t) runs each frame
@@ -286,6 +424,9 @@
     const roll = Math.random();
     if (roll < 0.55) {
       const name = Math.random() < 0.6 ? 'aris' : 'hana';
+      if (name === 'aris' && Math.random() < 0.3) {
+        await teaVisit(gen, { enter: false });
+      } else {
       await preload(name);
       if (!alive(gen)) return;
       useChar(name);
@@ -302,12 +443,17 @@
         : await still(gen, rand(60000, 150000), frameIdx);
       if (!rested) return;
       await visit(gen);
+      }
     } else if (roll < 0.8) {
       await sleep(rand(900, 2200));
       if (!alive(gen)) return;
       const name = Math.random() < 0.6 ? 'aris' : 'hana';
-      if (!(await routeIn(name, Math.random() < 0.5 ? 'left' : 'right', gen))) return;
-      await visit(gen);
+      if (name === 'aris' && Math.random() < 0.35) {
+        await teaVisit(gen);
+      } else {
+        if (!(await routeIn(name, Math.random() < 0.5 ? 'left' : 'right', gen))) return;
+        await visit(gen);
+      }
     } else {
       state = 'none'; render();
       await sleep(rand(12000, 35000));
@@ -321,9 +467,13 @@
       if (!alive(gen)) return;
       const name = last && Math.random() < 0.7 ? (last === 'aris' ? 'hana' : 'aris')
         : pick(['aris', 'hana']);
-      if (!(await routeIn(name, Math.random() < 0.5 ? 'left' : 'right', gen))) return;
+      if (name === 'aris' && Math.random() < 0.35) {
+        await teaVisit(gen);
+      } else {
+        if (!(await routeIn(name, Math.random() < 0.5 ? 'left' : 'right', gen))) return;
+        await visit(gen);
+      }
       last = name;
-      await visit(gen);
     }
   }
 
@@ -362,7 +512,7 @@
   window.__quietCompanion = {
     reducedMotion: reduced,
     info: () => ({
-      char, state, dir, frame: frameIdx,
+      char, state, dir, frame: frameIdx, teaMode,
       visible: Boolean(char && opacity > 0 && enabled),
       seatX, seatFrac, heroW: heroW(), heroH: heroH(),
       scale: scale(), standingPx: 58 * scale(),
@@ -370,6 +520,13 @@
     }),
     show: async (name, opening = 'sit', frac = 0.2) => {
       generation += 1;
+      if (opening === 'tea') {
+        await preloadTea();
+        useTea(); dir = 1; seatFrac = frac; seatX = frac * heroW();
+        opacity = 1; state = 'tea-read';
+        showFrame(TEA_SEQ.readidle.start);
+        return state;
+      }
       await preload(name);
       useChar(name); dir = 1; seatFrac = frac; seatX = frac * heroW();
       opacity = 1; state = opening;
@@ -384,6 +541,7 @@
     setState: async (next) => {
       generation += 1; const gen = generation;
       if (!char) return state;
+      if (teaMode && TEA_SEQ[next]) { state = `tea-${next}`; await playTea(next, gen); state = 'tea-read'; showFrame(TEA_SEQ.readidle.start); return state; }
       if (next === 'read' && state === 'sit') await play('read', gen);
       else if (next === 'sleep' && state === 'read') await play('sleep', gen);
       else if (next === 'sit' && state === 'read') await play('read', gen, { reverse: true });
