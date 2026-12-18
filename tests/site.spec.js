@@ -7,6 +7,7 @@ const playerGreetings = {
   '/room-collaboration/': 'aris：來，我帶你看 Agent 怎麼自己交接～',
   '/room-intel-or-command/': 'aris：這篇有點燒腦，我慢慢講給你聽～',
   '/facebook-og-403-robots-cache/': 'aris：這次的坑很陰險，聽我怎麼抓到它～',
+  '/prism-question-the-problem/': 'aris：程式做對了嗎？來，我陪你往上追問～',
 };
 const cardSelector = '#articles article';
 const titleWords = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
