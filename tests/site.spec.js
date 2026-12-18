@@ -9,6 +9,7 @@ const playerGreetings = {
   '/facebook-og-403-robots-cache/': 'aris：這次的坑很陰險，聽我怎麼抓到它～',
   '/room-squad-radio-stuck/': 'aris：無線電又卡住了嗎？來，我陪你查線～',
   '/prism-question-the-problem/': 'aris：程式做對了嗎？來，我陪你往上追問～',
+  '/publish-gate-lesson/': 'aris：那晚我搞砸了，來，我老實講給你聽～',
 };
 const cardSelector = '#articles article';
 const titleWords = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
@@ -792,7 +793,7 @@ test.describe('Articles', () => {
       const image = await page.locator('meta[property="og:image"]').getAttribute('content');
       expect(new URL(image).hostname).toBe('raw.githubusercontent.com');
       const alt = await page.locator('meta[property="og:image:alt"]').getAttribute('content');
-      expect(alt).toMatch(/art 頭像|hana/);
+      expect(alt).toMatch(/art 頭像|hana|aris/);
       expect(alt).toContain('dev.missart.net');
       await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute('content', alt);
     });
