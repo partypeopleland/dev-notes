@@ -387,3 +387,9 @@ html { scroll-behavior: auto; }
   .quest-next, .quest-next-arrow { transition: none; }
   .quest-next:hover .quest-next-arrow { transform: none; }
 }
+
+/* fixed layout template: body/wrap/header/footer owned by template, not articles */
+body { margin:0; background:var(--page-bg, #0b0a17); color:var(--ink, #f6f1ff); font:17px/1.8 var(--sans, system-ui, sans-serif); }
+.wrap { max-width:1160px; margin:0 auto; padding:32px 20px 64px; }
+.wrap > footer { margin-top:2.5rem; padding-top:1rem; border-top:1px solid var(--line, #44345e); color:var(--muted, #bdb1d2); font-size:.875rem; line-height:1.7; }
+@media (max-width:640px){ .wrap{padding:20px 12px 48px;} }
