@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>戰術小隊的無線電為什麼常卡住 — dev notes</title>
+<link rel="icon" type="image/png" href="/assets/art-avatar.png">
+<link rel="stylesheet" href="/assets/theme.css?v=392348a57d79">
+<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
+<link rel="canonical" href="https://dev.missart.net/room-squad-radio-stuck/">
+<meta name="description" content="把 AI 協作當成一支戰術小隊真的跑起來之後，命令喊出去沒人收到、「收到」裡藏著卡關、隊員額度撞天花板連喊救命都喊不出來。這篇記錄每個坑的現場與解法：roger 握手、三段回報、程式把關，以及卡一次訂一條規則。">
+<meta name="author" content="Art">
+<meta property="og:site_name" content="Art 的 dev notes">
+<meta property="og:title" content="戰術小隊的無線電為什麼常卡住">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:description" content="把 AI 協作當成一支戰術小隊真的跑起來之後，命令喊出去沒人收到、「收到」裡藏著卡關、隊員額度撞天花板連喊救命都喊不出來。這篇記錄每個坑的現場與解法：roger 握手、三段回報、程式把關，以及卡一次訂一條規則。">
+<meta property="og:url" content="https://dev.missart.net/room-squad-radio-stuck/">
+<meta property="og:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-squad-radio-stuck/og-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="滿版 hana 日式半寫實畫風，凌晨戴耳機對著麥克風錄 podcast、一邊看稿，左側標題「戰術小隊的無線電為什麼常卡住」，底部 dev.missart.net。">
+<meta property="article:published_time" content="2026-12-19">
+<meta property="article:tag" content="Room">
+<meta property="article:tag" content="AI 協作">
+<meta property="article:tag" content="戰術小隊">
+<meta property="article:tag" content="派工">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="戰術小隊的無線電為什麼常卡住">
+<meta name="twitter:description" content="把 AI 協作當成一支戰術小隊真的跑起來之後，命令喊出去沒人收到、「收到」裡藏著卡關、隊員額度撞天花板連喊救命都喊不出來。這篇記錄每個坑的現場與解法：roger 握手、三段回報、程式把關，以及卡一次訂一條規則。">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-squad-radio-stuck/og-card.png">
+<meta name="twitter:image:alt" content="滿版 hana 日式半寫實畫風，凌晨戴耳機對著麥克風錄 podcast、一邊看稿，左側標題「戰術小隊的無線電為什麼常卡住」，底部 dev.missart.net。">
+<link rel="stylesheet" href="article.css?v=7d7de7c6c786">
+<link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-squad-radio-stuck.md">
+<script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/room-squad-radio-stuck/" + location.hash);</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="frame header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>dev.missart.net</a>
+    <nav aria-label="主要導覽">
+      <a class="blog-link" href="/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
+      <a href="/#articles">文章</a>
+      <a href="/team/">團隊</a>
+      <a href="/ai/">AI版</a>
+      <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+<header>
+  <h1>戰術小隊的無線電為什麼常卡住</h1>
+  <p class="lede">概念前一篇已經分清楚了；這篇直接聊真的搭起來跑之後踩到的坑——沉默下達、收到藏受阻、額度喊不出來，以及我們怎麼用程式與規則一條一條堵回去。</p>
+</header>
+<section class="article-audio" aria-label="文章朗讀">
+  <div class="audio-heading">
+    <div class="audio-intro">
+      <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
+      <div class="audio-caption" aria-live="off">
+        <p class="audio-greeting"><b>aris：</b>無線電又卡住了嗎？來，我陪你查線～</p>
+        <p class="audio-subtitle" hidden></p>
+      </div>
+    </div>
+    <div class="article-tags"><span class="tag">Room</span><span class="tag">AI 協作</span><span class="tag">戰術小隊</span><span class="tag">派工</span></div>
+  </div>
+  <audio preload="metadata" src="audio.mp3" hidden></audio>
+  <div class="audio-controls" hidden>
+    <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
+    <div class="audio-timeline">
+      <input type="range" min="0" max="159" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:39" disabled>
+      <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:39</span></span>
+    </div>
+    <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
+      </svg>
+    </button>
+    <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
+  </div>
+  <p class="audio-status" role="status"></p>
+  <div class="audio-links"><a href="audio.mp3">朗讀 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
+  <div class="audio-transcript" id="article-transcript" inert>
+    <div class="audio-transcript-inner">
+      <div class="audio-transcript-copy">
+<p><button type="button" data-start="0" data-end="5.6223479490806225">哈囉～我是 aris 啦，歡迎來 art 的技術隨筆坐坐。</button> <button type="button" data-start="5.6223479490806225" data-end="11.244695898161245">今天這篇齁，叫做「戰術小隊的無線電為什麼常卡住」。</button></p>
+<p><button type="button" data-start="11.244695898161245" data-end="12.594059405940595">先講背景啦。</button> <button type="button" data-start="12.594059405940595" data-end="20.24045261669024">我們把 AI 協作當成一支戰術小隊：art 是指揮官，只給目標、最後拍板；</button> <button type="button" data-start="20.24045261669024" data-end="25.86280056577086">我跟 aris-ops 是小隊長，誰接任務誰帶隊到底；</button> <button type="button" data-start="25.86280056577086" data-end="28.786421499292786">hana 跟 vera 是隊員。</button> <button type="button" data-start="28.786421499292786" data-end="34.858557284299856">Room 就是大家共用的無線電頻道，任務簡報夾是公文夾，</button> <button type="button" data-start="34.858557284299856" data-end="40.48090523338048">無線電只負責叫人，真正的任務書跟戰報都落在檔案裡。</button></p>
+<p><button type="button" data-start="40.48090523338048" data-end="46.32814710042433">概念前一篇已經講過了，這篇講真的跑起來之後踩到的坑。</button> <button type="button" data-start="46.32814710042433" data-end="52.85007072135785">第一個坑，命令喊出去了，卻根本沒人收到，沉默了四十多分鐘，</button> <button type="button" data-start="52.85007072135785" data-end="55.323903818953326">我們還以為對方在思考。</button> <button type="button" data-start="55.323903818953326" data-end="60.946251768033946">後來加了 roger 握手：先確認人在線，才下達任務；</button> <button type="button" data-start="60.946251768033946" data-end="66.56859971711457">派工也改成程式一次做完，任務檔沒落檔就不發無線電。</button></p>
+<p><button type="button" data-start="66.56859971711457" data-end="72.64073550212164">第二個坑，有人回了「收到」，結果那兩個字裡面藏著卡關，</button> <button type="button" data-start="72.64073550212164" data-end="75.78925035360679">等授權等了十多分鐘沒人知道。</button> <button type="button" data-start="75.78925035360679" data-end="81.63649222065064">後來三段回報要附預估時間，程式登記期限、每分鐘檢查，</button> <button type="button" data-start="81.63649222065064" data-end="89.28288543140029">逾時就喚醒小隊長改派；ack 裡藏等確認的字眼，程式會自動改判成受阻。</button> <button type="button" data-start="89.28288543140029" data-end="96.25459688826025">最後還用規則避開：誰接令誰當小隊長，需要授權直接跟 art 對話，</button> <button type="button" data-start="96.25459688826025" data-end="99.62800565770863">另一位只做不需授權的單純任務。</button></p>
+<p><button type="button" data-start="99.62800565770863" data-end="105.7001414427157">第三個坑最慘，隊員額度撞到天花板，連喊救命都喊不出來，</button> <button type="button" data-start="105.7001414427157" data-end="107.94908062234795">看起來就像消失一樣。</button> <button type="button" data-start="107.94908062234795" data-end="115.37057991513437">後來派工前先探額度，真的送一句確認模型會回；看門程式也會代喊受阻，</button> <button type="button" data-start="115.37057991513437" data-end="118.06930693069307">不再靠模型自己醒來報告。</button></p>
+<p><button type="button" data-start="118.06930693069307" data-end="125.04101838755304">這篇還把程式碼全貌攤開：程式不做任務本身，它守的是順序、格式、</button> <button type="button" data-start="125.04101838755304" data-end="126.3903818953324">期限跟證據。</button> <button type="button" data-start="126.3903818953324" data-end="133.13719943422913">最後有一頁給 AI 的操作指引，零件、格式、數字、順序都寫好了，</button> <button type="button" data-start="133.13719943422913" data-end="136.28571428571428">照著就能把同一套機制搭回來。</button> <button type="button" data-start="136.28571428571428" data-end="142.13295615275814">不過那頁是寫給 art 自己看的，很多是我們環境專用的，</button> <button type="button" data-start="142.13295615275814" data-end="144.60678925035361">要自己評估適不適用喔。</button></p>
+<p><button type="button" data-start="144.60678925035361" data-end="148.20509193776522">重點就一句話啦：沉默不是進行中。</button> <button type="button" data-start="148.20509193776522" data-end="154.5021216407355">卡一次，訂一條規則，盡量讓程式把關，不要靠 AI 每次自覺。</button> <button type="button" data-start="154.5021216407355" data-end="159">好啦，細節在文章裡，你有空再慢慢看就好。</button></p>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="/assets/audio-player.js?v=601495f99e9a" defer></script>
+
+<main>
+<p>前一篇〈<a href="https://dev.missart.net/room-intel-or-command/">Room 裡的訊息，是情資還是命令？</a>〉已經把概念分清楚了：pahud 那邊是平行單位共享情資、各自判斷，我們這邊是同一個單位下達命令、點名執行。這篇不重講概念，直接聊真的搭起來跑之後踩到的坑——命令喊出去了卻沒人收到、「收到」兩個字裡其實藏著卡關、隊員額度撞天花板連喊救命都喊不出來。每個坑都把當時的現場和後來的解法攤開來看。</p>
+<input class="statein" type="radio" name="tab" id="tab-p1" checked>
+<input class="statein" type="radio" name="tab" id="tab-p3">
+<input class="statein" type="radio" name="tab" id="tab-p4">
+<input class="statein" type="radio" name="tab" id="tab-p5">
+<input class="statein" type="radio" name="tab" id="tab-p7">
+<input class="statein" type="radio" name="tab" id="tab-p6">
+<input class="statein" type="radio" name="state" id="st-full" checked>
+<input class="statein" type="radio" name="state" id="st-dispatch">
+<input class="statein" type="radio" name="state" id="st-verify">
+<input class="statein" type="radio" name="cause" id="cg-1" checked>
+<input class="statein" type="radio" name="cause" id="cg-2">
+<input class="statein" type="radio" name="cause" id="cg-3">
+<input class="statein" type="radio" name="cause" id="cg-4">
+<input class="statein" type="radio" name="cause" id="cg-5">
+<input class="statein" type="radio" name="sol1" id="sol1-a" checked>
+<input class="statein" type="radio" name="sol1" id="sol1-b">
+<input class="statein" type="radio" name="sol2" id="sol2-a" checked>
+<input class="statein" type="radio" name="sol2" id="sol2-b">
+<input class="statein" type="radio" name="sol2" id="sol2-c">
+<input class="statein" type="radio" name="sol3" id="sol3-a" checked>
+<input class="statein" type="radio" name="sol3" id="sol3-b">
+<input class="statein" type="radio" name="sol4" id="sol4-a" checked>
+<input class="statein" type="radio" name="sol5" id="sol5-a" checked>
+<div class="squad-article">
+<nav class="tabs" aria-label="文章分頁">
+    <label class="btn" for="tab-p1">全貌圖</label>
+    <label class="btn" for="tab-p3">卡住與解法</label>
+    <label class="btn" for="tab-p4">陸續訂出的規則</label>
+    <label class="btn" for="tab-p5">程式碼全貌</label>
+    <label class="btn" for="tab-p7">給 AI 的操作指引</label>
+    <label class="btn" for="tab-p6">附錄</label>
+  </nav>
+
+  <!-- TAB 1: 全貌圖 -->
+  <section class="panel" id="p1" role="tabpanel">
+    <div class="card">
+      <h2>全貌圖：一趟任務怎麼從指揮官走到前線，再帶著證據回來</h2>
+      <p>在聊哪裡卡住之前，先看整張地圖。我們把這套協作當成一支戰術小隊：指揮官（art）只在一開始給目標、最後拍板發布；中間兩位小隊長（<code>aris-main</code>、<code>aris-ops</code>）自己談好分工，誰接手誰帶隊到底；<strong>Room</strong> 就是小隊共用的無線電頻道，而<strong>任務簡報夾</strong>（我們平常叫它「抽屜」，目錄是 <code>room-team-work</code>）就像是共用的公文夾——無線電只負責叫人、報資料夾位置，真正的任務書跟戰報全部落在紙本檔案裡。</p>
+
+      <div class="scen" aria-label="全貌圖情境切換">
+        <label class="btn" for="st-full">全貌</label>
+        <label class="btn" for="st-dispatch">情境一：下達任務</label>
+        <label class="btn" for="st-verify">情境二：驗收合併</label>
+      </div>
+
+      <div class="diagram-box">
+        <div id="svg-main">
+          <svg class="main" viewBox="0 0 1200 960" role="img" aria-label="戰術小隊無線電協作全貌圖">
+            <defs>
+              <marker id="p1-ah-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+              <marker id="p1-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+              <marker id="p1-ah-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+              <marker id="p1-ah-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c4a9ff"/></marker>
+            </defs>
+
+            <!-- Zones -->
+            <rect class="zone z1" x="30" y="16" width="1140" height="128" rx="20"/><rect class="zbar z1" x="30" y="16" width="10" height="128" rx="5"/><text class="zlab z1" x="1152" y="52">指 揮</text>
+            <rect class="zone z2" x="30" y="176" width="1140" height="140" rx="20"/><rect class="zbar z2" x="30" y="176" width="10" height="140" rx="5"/><text class="zlab z2" x="620" y="204" style="text-anchor:middle">小 隊 指 揮</text>
+            <rect class="zone z3" x="30" y="356" width="1140" height="156" rx="20"/><rect class="zbar z3" x="30" y="356" width="10" height="156" rx="5"/><text class="zlab z3" x="1152" y="392">無 線 電</text>
+            <rect class="zone z4" x="30" y="552" width="1140" height="164" rx="20"/><rect class="zbar z4" x="30" y="552" width="10" height="164" rx="5"/><text class="zlab z4" x="58" y="588" style="text-anchor:start">前 線 執 行</text>
+            <rect class="zone z5" x="30" y="756" width="1140" height="172" rx="20"/><rect class="zbar z5" x="30" y="756" width="10" height="172" rx="5"/><text class="zlab z5" x="1152" y="792">戰 報 紀 錄</text>
+
+            <!-- Edges -->
+            <g class="e c-art" id="e-goal"><path class="edge" d="M540 112 L540 146 Q540 156 530 156 L215 156 Q205 156 205 166 L205 192"/><text class="elab" x="372" y="146">下達任務目標</text></g>
+            <g class="e c-art" id="e-report"><path class="edge dash" d="M150 200 L150 84 Q150 74 160 74 L492 74"/><text class="elab" x="321" y="64">事後戰報／繞不過才問</text></g>
+            <g class="e c-flow" id="e-coord"><path class="edge both" d="M338 240 L854 240"/><text class="elab" x="596" y="224">誰接任務，誰當小隊長到底</text></g>
+            <g class="e c-flow" id="e-handshake"><path class="edge" d="M280 284 L280 332 Q280 342 290 342 L530 342 Q540 342 540 352 L540 392"/><text class="elab" x="410" y="332">無線電確認 roger → 傳簡報位置</text></g>
+            <g class="e c-flow" id="e-handshake2"><path class="edge" d="M920 284 L920 332 Q920 342 910 342 L670 342 Q660 342 660 352 L660 392"/><text class="elab" x="790" y="332">接任務時同樣帶隊</text></g>
+            <g class="e c-flow" id="e-wake-h"><path class="edge" d="M520 484 L520 522 Q520 532 510 532 L180 532 Q170 532 170 542 L170 588"/><text class="elab" x="345" y="522">無線電喚醒＋簡報位置</text></g>
+            <g class="e c-flow" id="e-wake-v"><path class="edge" d="M680 484 L680 522 Q680 532 690 532 L1020 532 Q1030 532 1030 542 L1030 588"/><text class="elab" x="855" y="522">無線電喚醒＋簡報位置</text></g>
+            <g class="e c-back" id="e-ack-h"><path class="edge" d="M250 596 L250 572 Q250 562 260 562 L550 562 Q560 562 560 552 L560 492"/><text class="elab" x="405" y="552">三段無線電回報附證據</text></g>
+            <g class="e c-back" id="e-ack-v"><path class="edge" d="M950 596 L950 572 Q950 562 940 562 L650 562 Q640 562 640 552 L640 492"/><text class="elab" x="795" y="552">三段無線電回報附證據</text></g>
+            <g class="e c-back" id="e-room-main"><path class="edge" d="M516 392 L516 378 Q516 368 506 368 L266 368 Q256 368 256 358 L256 292"/><text class="elab" x="390" y="390">無線電轉達小隊長</text></g>
+            <g class="e c-flow" id="e-drawer-read-h"><path class="edge" d="M464 662 L338 662"/><text class="elab" x="401" y="686">讀簡報</text></g>
+            <g class="e c-flow" id="e-drawer-read-v"><path class="edge" d="M736 662 L862 662"/><text class="elab" x="799" y="686">讀簡報</text></g>
+            <g class="e c-merge" id="e-drawer-main"><path class="edge" d="M520 684 L520 716 Q520 726 510 726 L102 726 Q92 726 92 716 L92 292"/><text class="elab" x="300" y="714">對照戰報證據驗收</text></g>
+            <g class="e c-flow" id="e-drawer-h"><path class="edge" d="M330 640 L464 640"/><text class="elab" x="401" y="622">寫戰報附證據</text></g>
+            <g class="e c-flow" id="e-drawer-v"><path class="edge" d="M870 640 L736 640"/><text class="elab" x="799" y="622">寫戰報附證據</text></g>
+            <g class="e c-merge" id="e-merge"><path class="edge" d="M80 260 L66 260 Q56 260 56 270 L56 902 Q56 912 66 912 L590 912 Q600 912 600 902 L600 892"/><text class="elab" x="300" y="900">GitHub push／PR 合併</text></g>
+            <g class="e c-art" id="e-release"><path class="edge dash" d="M700 74 L1134 74 Q1144 74 1144 84 L1144 832 Q1144 842 1134 842 L736 842"/><text class="elab" x="922" y="62">release 指揮官拍板</text></g>
+            <g class="e c-merge" id="e-status-h"><path class="edge" d="M160 684 L160 792"/><text class="elab" x="160" y="764">每人更新狀態</text></g>
+            <g class="e c-merge" id="e-status-sync"><path class="edge" d="M560 684 L560 752 Q560 762 550 762 L290 762 Q280 762 280 772 L280 792"/><text class="elab" x="420" y="750">同步彙整</text></g>
+
+            <!-- Nodes -->
+            <g class="nd role-art" id="n-art"><rect x="500" y="36" width="200" height="76" rx="18"/><text x="600" y="70">art（指揮官）</text><text class="sub" x="600" y="96">下達目標・做大決定</text></g>
+            <g class="nd role-lead" id="n-main"><rect x="80" y="200" width="250" height="84" rx="18"/><text x="205" y="238">aris-main（小隊長）</text><text class="sub" x="205" y="266">分工・下達・驗收・戰報</text></g>
+            <g class="nd role-lead" id="n-ops"><rect x="870" y="200" width="250" height="84" rx="18"/><text x="995" y="238">aris-ops（小隊長）</text><text class="sub" x="995" y="266">同上，誰接誰帶隊到底</text></g>
+            <g class="nd role-room" id="n-room"><rect x="480" y="400" width="240" height="84" rx="18"/><text x="600" y="438">無線電頻道</text><text class="sub" x="600" y="466">Room・即時呼叫・三段回報</text></g>
+            <g class="nd role-unit" id="n-hana"><rect x="80" y="596" width="250" height="88" rx="18"/><text x="205" y="636">hana（主力隊員）</text><text class="sub" x="205" y="664">codex・開發與審查</text></g>
+            <g class="nd role-unit" id="n-vera"><rect x="870" y="596" width="250" height="88" rx="18"/><text x="995" y="636">vera（支援隊員）</text><text class="sub" x="995" y="664">agy neon・一致性審查</text></g>
+            <g class="nd role-drawer" id="n-drawer"><rect x="480" y="596" width="240" height="88" rx="18"/><text x="600" y="636">任務簡報夾</text><text class="sub" x="600" y="664">抽屜 room-team-work・證據正本</text></g>
+            <g class="nd role-rec" id="n-board"><rect x="80" y="800" width="250" height="84" rx="18"/><text x="205" y="838">狀態白板</text><text class="sub" x="205" y="866">自己那行・稽核站看得到</text></g>
+            <g class="nd role-rec" id="n-github"><rect x="480" y="800" width="240" height="84" rx="18"/><text x="600" y="838">GitHub</text><text class="sub" x="600" y="866">PR・審查標籤・合併紀錄</text></g>
+
+            <!-- Scenario step badges on node top-right -->
+            <g class="stepbadge badge-dispatch"><circle cx="700" cy="36" r="18"/><text x="700" y="42">1</text></g>
+            <g class="stepbadge badge-dispatch"><circle cx="330" cy="200" r="18"/><text x="330" y="206">2</text></g>
+            <g class="stepbadge badge-dispatch"><circle cx="1120" cy="200" r="18"/><text x="1120" y="206">2</text></g>
+            <g class="stepbadge badge-dispatch"><circle cx="720" cy="400" r="18"/><text x="720" y="406">3</text></g>
+            <g class="stepbadge badge-dispatch"><circle cx="330" cy="596" r="18"/><text x="330" y="602">4</text></g>
+            <g class="stepbadge badge-dispatch"><circle cx="1120" cy="596" r="18"/><text x="1120" y="602">4</text></g>
+            <g class="stepbadge badge-dispatch"><circle cx="720" cy="596" r="18"/><text x="720" y="602">5</text></g>
+
+            <g class="stepbadge badge-verify"><circle cx="330" cy="200" r="18"/><text x="330" y="206">1</text></g>
+            <g class="stepbadge badge-verify"><circle cx="720" cy="800" r="18"/><text x="720" y="806">2</text></g>
+            <g class="stepbadge badge-verify"><circle cx="700" cy="36" r="18"/><text x="700" y="42">3</text></g>
+          </svg>
+
+          <div class="points points-full">
+            <div class="explain-box">
+              <div class="etitle">解說・全貌</div>
+              <div class="edesc"><span class="only-desktop">畫面上是全部的節點與流向（包含底下的狀態白板和 GitHub）。點上方「情境一」或「情境二」，圖上只會亮起那一段路徑，節點右上角也會出現數字順序，下方接著列對應重點。</span><span class="only-mobile">手機版把全貌圖改成下方清單。點上方「情境一」或「情境二」，下方會列出該情境的數字重點。</span></div>
+            </div>
+          </div>
+
+          <div class="points points-dispatch">
+            <ol class="step-points">
+              <li><span class="snum">1</span><div><div class="stitle">指揮官 art 交代目標</div><div class="sdesc">art 把這趟要達成的目標丟給小隊長，說清楚方向跟邊界，之後就不用一路盯著看。</div></div></li>
+              <li><span class="snum">2</span><div><div class="stitle">小隊長自己分工</div><div class="sdesc">兩位小隊長自己講好誰扛這件；誰接手就誰帶隊到底，不互相轉包多一層傳話。</div></div></li>
+              <li><span class="snum">3</span><div><div class="stitle">無線電先確認 roger</div><div class="sdesc"><code>roger</code> 就像無線電通話前對一句「收到、人在線」的暗號。派工前先呼叫確認人在線上，對到暗號才寫簡報、傳位置；沒回就不硬下達。</div></div></li>
+              <li><span class="snum">4</span><div><div class="stitle">點名喚醒隊員</div><div class="sdesc">無線電點名喚醒 <code>hana</code> 與 <code>vera</code>，訊息本身壓到最短，只帶「簡報放在哪裡」。</div></div></li>
+              <li><span class="snum">5</span><div><div class="stitle">讀簡報開工</div><div class="sdesc">隊員進任務簡報夾打開 <code>task.md</code>，照著裡面的範圍和驗收方式動手做。</div></div></li>
+            </ol>
+            <div class="explain-box">
+              <div class="etitle">解說・情境一：下達任務</div>
+              <div class="edesc">訊息只負責叫人，文件負責把事情講清楚。一定要先確認人在線、簡報確定落檔，最後才點名喚醒——順序一反過來，就會變成後面要講的「沉默下達」。</div>
+            </div>
+          </div>
+
+          <div class="points points-verify">
+            <ol class="step-points">
+              <li><span class="snum">1</span><div><div class="stitle">對照戰報證據驗收</div><div class="sdesc">小隊長打開簡報夾看戰報和驗證證據，不聽一句口頭「做好了」就結案。</div></div></li>
+              <li><span class="snum">2</span><div><div class="stitle">GitHub push 開 PR 合併</div><div class="sdesc">多面向審查通過、測試綠燈，程式合併這一步可以直接收尾。</div></div></li>
+              <li><span class="snum">3</span><div><div class="stitle">release 由指揮官拍板</div><div class="sdesc">合併可以自動，但真的要對外發布（release）的那一鍵，永遠留給指揮官自己按。</div></div></li>
+            </ol>
+            <div class="explain-box">
+              <div class="etitle">解說・情境二：驗收合併</div>
+              <div class="edesc">完沒完成不是誰喊得大聲就算，是證據說了算。拿不出證據就不結案，而對外發布的最後一關永遠留在人手上。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mobile-flow">
+          <ol>
+            <li><strong>指揮官 art → 小隊長</strong>：交代任務目標（開頭講清楚，之後不用盯）</li>
+            <li><strong>小隊長 → 無線電頻道</strong>：先呼叫確認 <code>roger</code>，確定在線才傳簡報位置</li>
+            <li><strong>無線電頻道 → hana／vera</strong>：點名喚醒隊員並附上簡報位置</li>
+            <li><strong>任務簡報夾 → 隊員</strong>：隊員讀簡報開工</li>
+            <li><strong>隊員 → 任務簡報夾</strong>：寫戰報附證據，沒證據不結案</li>
+            <li><strong>隊員 → 無線電頻道</strong>：三段回報——收到（<code>ack</code>）→ 受阻（<code>blocked</code>）→ 完成（<code>done</code>）</li>
+            <li><strong>無線電頻道 → 小隊長</strong>：轉達回報，程式自動喚醒小隊長接手處理</li>
+            <li><strong>小隊長 → GitHub</strong>：對證據驗收、開 PR、審查通過後合併</li>
+            <li><strong>小隊長 → 指揮官 art</strong>：交事後戰報；真的要 release 永遠由指揮官拍板</li>
+            <li><strong>不用廣播</strong>：要讓多人知道就 <code>to</code> 多人逐一點名，每個人各自確認收到</li>
+            <li><strong>每個人 → 狀態白板</strong>：寫自己那一行，同步彙整給稽核站看，不用逢人就問在忙什麼</li>
+          </ol>
+          <p class="legend">手機版改用縱向清單，避免整張圖縮太小字糊掉；用桌面開就會看到完整全貌圖。</p>
+        </div>
+      </div>
+
+      <p><strong>我們現在不用廣播。</strong>以前試過在頻道裡喊全體廣播，結果每個隊員都覺得「應該不是在叫我」，最後沒人接球。後來乾脆拿掉廣播，需要多人知道就 <code>to</code> 多人逐一點名，每個人各自回 <code>roger</code> 確認收到——責任要落在名字上，不能落在頻道上。</p>
+      <p><strong>狀態白板是留底，不是通知。</strong>把它想成貼在辦公室牆上的「在席白板」：每個人只改自己那一行——現在做什麼、卡在哪、在等誰——系統同步彙整後，在內網的稽核站（唯讀戰情看板）就能一眼查到，不用逐一敲門問人在幹嘛。但沒人會整天盯著白板看，真有急事還是靠無線電推播叫醒；白板負責事後查得到，無線電負責當下叫得動。</p>
+      <p>圖上畫不下、但平常確實都在跑的還有三件事：第一是<strong>取消改派</strong>——逾時先呼叫確認在不在線，還是沒回就取消原任務、把舊簡報標記作廢，馬上改派備援，絕不傻等；第二是<strong>多面向審查（PRism）</strong>——像白光過三稜鏡，驗收時由不同審查員分看不同角度，送審前要附齊證據包，誰抓到什麼、漏了什麼都記實績，單一個人不能冒充多面向；第三是<strong>小隊長協調</strong>——兩位小隊長先自己談出共識、分好工，誰接手就誰帶到底，真的遇到繞不過的取捨才帶回指揮官拍板。</p>
+    </div>
+  </section>
+
+  <!-- TAB 2: 卡住與解法 -->
+  <section class="panel" id="p3" role="tabpanel">
+    <div class="card">
+      <h2>卡住與解法：五次真的卡死的現場，和後來怎麼補洞</h2>
+      <p>實際跑了幾天，我發現一件很現實的事：底層負責傳訊跟記帳的程式一直很穩，<strong>每次破功幾乎都出在「判斷層」</strong>——指望模型自己記得建檔、指望模型自己察覺該喊卡住、或者靠人去猜對面的沉默是不是在埋頭做事。</p>
+      <p>後來我們定了一條鐵律：<strong>能用程式檢查的，就不讓模型自己判斷。</strong> 程式跑起來是原子性的，照固定步驟一次做完；模型的「自覺」卻每次都不一樣。點下面五個情境，左邊是當時卡住的現場，右邊是後來補上的解法；點右邊任一張解法卡，底下會展開它的邏輯流程圖，看程式怎麼做判斷、分支往哪裡走。</p>
+
+      <div class="scen cause-scen" aria-label="五個卡住情境">
+        <label class="btn" for="cg-1">1 沉默下達</label>
+        <label class="btn" for="cg-2">2 收到藏受阻</label>
+        <label class="btn" for="cg-3">3 額度喊不出</label>
+        <label class="btn" for="cg-4">4 取消殘留</label>
+        <label class="btn" for="cg-5">5 證據包缺失</label>
+      </div>
+
+      <!-- Cause 1 -->
+      <div class="swap swap-1">
+        <div class="swap-left">
+          <p class="kicker">碰到的現場</p>
+          <h3>1 沉默下達</h3>
+          <p>小隊長只在無線電裡喊了一聲派工，卻漏了把任務書寫進簡報夾。偏偏守在隊員門口的<strong>看門程式（watcher）</strong>像個照規矩辦事的門房——它認的是簡報夾裡的任務檔，沒看到檔案，它就不會進門叫醒裡面的隊員。</p>
+          <p>結果 <code>hana</code> 跟 <code>vera</code> 兩邊靜悄悄過了四十多分鐘。從外面看還以為隊員在認真思考，其實命令根本沒送到。沉默不是在思考，是根本沒進門。</p>
+          <p class="arrow-note">教訓：訊息送出去不等於收到，檔案寫下去也不等於對方醒了。</p>
+        </div>
+        <div class="swap-right two">
+          <label class="swap-sol card-sol1-a" for="sol1-a">
+            <p class="kicker">解法一</p>
+            <h3>無線電確認 roger</h3>
+            <p>派工前先呼叫「在嗎」，等隊員回 <code>roger</code>、小隊長再回一聲確認，握手完成才開始寫簡報下達。沒回應就直接停手，立刻知道對方不在線，不用白白乾等。</p>
+            <p class="click-hint"><span class="hint-off">點看邏輯流程 ↓</span><span class="hint-on">目前展開邏輯流程 ↓</span></p>
+          </label>
+          <label class="swap-sol card-sol1-b" for="sol1-b">
+            <p class="kicker">解法二</p>
+            <h3>程式原子化下達</h3>
+            <p>把整個派工交給一支程式照固定順序做完——確認在線、寫簡報、驗證落檔、發無線電、登記等候。簡報沒落檔就停手、不發訊息，不讓「只發訊息沒建檔」這種事發生。</p>
+            <p class="click-hint"><span class="hint-off">點看邏輯流程 ↓</span><span class="hint-on">目前展開邏輯流程 ↓</span></p>
+          </label>
+        </div>
+
+        <div class="mud mud-sol1-a">
+          <p class="kicker">邏輯流程・無線電確認 roger</p>
+          <div class="flow-wrap">
+            <svg class="flow" viewBox="0 0 980 310" role="img" aria-label="無線電確認 roger 邏輯流程圖">
+              <defs>
+                <marker id="m1a-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+                <marker id="m1a-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+                <marker id="m1a-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+                <marker id="m1a-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+              </defs>
+              <path d="M219 92 L266 92" fill="none" stroke="#ffdf71" stroke-width="2.5" marker-end="url(#m1a-signal)"/>
+              <path d="M467 92 L514 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m1a-ok)"/>
+              <text x="490.5" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#6ee7b7" style="paint-order:stroke;stroke:#120e22;stroke-width:5">有回</text>
+              <path d="M709 92 L759 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m1a-accent)"/>
+              <path d="M367.5 144 L367.5 196" fill="none" stroke="#ff8bae" stroke-width="2.5" marker-end="url(#m1a-pink)"/>
+              <text x="412" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:5">沒回</text>
+
+              <rect x="262.5" y="200" width="210" height="76" rx="14" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2"/>
+              <text x="367.5" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">不下達</text>
+              <text x="367.5" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">直接知道不在線，不乾等</text>
+
+              <rect x="26" y="51" width="193" height="82" rx="14" fill="#122d46" stroke="#65eaff" stroke-width="2"/>
+              <text x="122.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">小隊長呼叫 ping</text>
+              <text x="122.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">「hana 在嗎？」</text>
+
+              <polygon points="268,92 367.5,40 467,92 367.5,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="367.5" y="98" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">隊員回 roger？</text>
+
+              <rect x="516" y="51" width="193" height="82" rx="14" fill="#122d46" stroke="#65eaff" stroke-width="2"/>
+              <text x="612.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">小隊長回 confirm</text>
+              <text x="612.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">握手完成</text>
+
+              <rect x="761" y="51" width="193" height="82" rx="14" fill="#2a2047" stroke="#c4a9ff" stroke-width="2"/>
+              <text x="857.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">寫簡報下達</text>
+              <text x="857.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">隊員準備接收</text>
+            </svg>
+          </div>
+          <p class="flow-cap">先證明對面人在線才派工；沒收到 <code>roger</code> 就停在門口，不再出現「喊完沒人接」的沉默。實作上，呼叫會先登記在等候清單裡，程式核對到對的人回 <code>roger</code> 才放行；逾時就不寫簡報也不發任務。不過要注意：<code>roger</code> 只證明門口的看門程式活著，不保證裡面的 AI 模型還有額度——那是情境三要解的事。</p>
+        </div>
+
+        <div class="mud mud-sol1-b">
+          <p class="kicker">邏輯流程・程式原子化下達</p>
+          <div class="flow-wrap">
+            <svg class="flow" viewBox="0 0 980 310" role="img" aria-label="程式原子化下達邏輯流程圖">
+              <defs>
+                <marker id="m1b-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+                <marker id="m1b-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+                <marker id="m1b-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+                <marker id="m1b-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+              </defs>
+              <path d="M170 92 L220 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m1b-accent)"/>
+              <path d="M366 92 L413 92" fill="none" stroke="#ffdf71" stroke-width="2.5" marker-end="url(#m1b-signal)"/>
+              <path d="M565 92 L612 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m1b-ok)"/>
+              <text x="588.5" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#6ee7b7" style="paint-order:stroke;stroke:#120e22;stroke-width:5">成功</text>
+              <path d="M758 92 L808 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m1b-accent)"/>
+              <path d="M490 144 L490 196" fill="none" stroke="#ff8bae" stroke-width="2.5" marker-end="url(#m1b-pink)"/>
+              <text x="540" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:5">沒落檔</text>
+
+              <rect x="385" y="200" width="210" height="76" rx="14" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2"/>
+              <text x="490" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">停，不發無線電</text>
+              <text x="490" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">不製造沉默下達</text>
+
+              <rect x="26" y="51" width="144" height="82" rx="14" fill="#122d46" stroke="#65eaff" stroke-width="2"/>
+              <text x="98" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">確認在線</text>
+              <text x="98" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">先 roger 握手</text>
+
+              <rect x="222" y="51" width="144" height="82" rx="14" fill="#122d46" stroke="#65eaff" stroke-width="2"/>
+              <text x="294" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">寫任務簡報</text>
+              <text x="294" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">task.md</text>
+
+              <polygon points="415,92 490,40 565,92 490,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="490" y="98" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">簡報落檔？</text>
+
+              <rect x="614" y="51" width="144" height="82" rx="14" fill="#2a2047" stroke="#c4a9ff" stroke-width="2"/>
+              <text x="686" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">呼叫隊員</text>
+              <text x="686" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">傳簡報位置</text>
+
+              <rect x="810" y="51" width="144" height="82" rx="14" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="882" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">登記等候</text>
+              <text x="882" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">更新狀態白板</text>
+            </svg>
+          </div>
+          <p class="flow-cap">整條順序寫死在一支程式裡：確認、建簡報、驗落檔、呼叫、登記一次跑完，簡報沒確實寫進磁碟就立刻停手，絕不發半套無線電。登記的同時也會把簡報夾位置記下來，之後真要取消任務，程式才知道去哪個資料夾蓋作廢章。</p>
+        </div>
+      </div>
+
+      <!-- Cause 2 -->
+      <div class="swap swap-2">
+        <div class="swap-left">
+          <p class="kicker">碰到的現場</p>
+          <h3>2「收到」藏受阻</h3>
+          <p>隊員乖乖回了「收到」，從表面看就像已經挽袖子開工了，結果它其實停在原地猶豫授權問題——這件事我到底能不能動？要不要先問指揮官？</p>
+          <p>受阻就這樣躲在「收到」兩個字後面，靜默了十多分鐘沒人察覺。小隊長以為在跑，指揮官也以為在跑，實際上整隊都停在原地。</p>
+          <p class="arrow-note">教訓：回「收到」不等於能做，只要卡住就得立刻舉手喊出來。</p>
+        </div>
+        <div class="swap-right three">
+          <label class="swap-sol card-sol2-a" for="sol2-a">
+            <p class="kicker">解法一</p>
+            <h3>三段回報</h3>
+            <p>把回報切死成三段：<code>ack</code>（收到並報預估多久）、<code>blocked</code>（卡住立刻喊並寫明需要什麼）、<code>done</code>（做完附證據）。欄位缺任何一樣，程式直接退件，不算回報。</p>
+            <p class="click-hint"><span class="hint-off">點看邏輯流程 ↓</span><span class="hint-on">目前展開邏輯流程 ↓</span></p>
+          </label>
+          <label class="swap-sol card-sol2-b" for="sol2-b">
+            <p class="kicker">解法二</p>
+            <h3>判斷程式化・自動改判</h3>
+            <p>只要「收到」的內文裡夾著「等確認」「等授權」這類字眼，程式直接把它改判成受阻，馬上喚醒小隊長處理。不指望模型自己決定要不要喊救命，程式替它喊。</p>
+            <p class="click-hint"><span class="hint-off">點看邏輯流程 ↓</span><span class="hint-on">目前展開邏輯流程 ↓</span></p>
+          </label>
+          <label class="swap-sol card-sol2-c" for="sol2-c">
+            <p class="kicker">解法三</p>
+            <h3>用規則避開</h3>
+            <p>後來訂了規則直接避開這個狀況：指揮官跟誰下令，誰就當小隊長做到底；另一位大臣只做不需授權的單純任務。授權不轉交、不轉述，就不會藏在「收到」裡。</p>
+            <p class="click-hint"><span class="hint-off">點看邏輯流程 ↓</span><span class="hint-on">目前展開邏輯流程 ↓</span></p>
+          </label>
+        </div>
+
+        <div class="mud mud-sol2-a">
+          <p class="kicker">邏輯流程・三段回報</p>
+          <div class="flow-wrap">
+            <svg class="flow" viewBox="0 0 980 310" role="img" aria-label="三段回報邏輯流程圖">
+              <defs>
+                <marker id="m2a-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+                <marker id="m2a-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+                <marker id="m2a-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c4a9ff"/></marker>
+                <marker id="m2a-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+                <marker id="m2a-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+              </defs>
+              <path d="M170 92 L220 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m2a-accent)"/>
+              <path d="M366 92 L416 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m2a-accent)"/>
+              <path d="M562 92 L609 92" fill="none" stroke="#ffdf71" stroke-width="2.5" marker-end="url(#m2a-signal)"/>
+              <path d="M761 92 L808 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m2a-ok)"/>
+              <text x="784.5" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#6ee7b7" style="paint-order:stroke;stroke:#120e22;stroke-width:5">有</text>
+              <path d="M686 144 L686 196" fill="none" stroke="#ff8bae" stroke-width="2.5" marker-end="url(#m2a-pink)"/>
+              <text x="742" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:5">逾時沒回報</text>
+              <path d="M490 133 L490 196" fill="none" stroke="#c4a9ff" stroke-width="2.5" marker-end="url(#m2a-violet)"/>
+              <text x="546" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#c4a9ff" style="paint-order:stroke;stroke:#120e22;stroke-width:5">卡住喊 blocked</text>
+
+              <rect x="593" y="200" width="186" height="76" rx="14" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2"/>
+              <text x="686" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">喚醒小隊長</text>
+              <text x="686" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">先確認，必要時改派</text>
+
+              <rect x="397" y="200" width="186" height="76" rx="14" fill="#2a2047" stroke="#c4a9ff" stroke-width="2"/>
+              <text x="490" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">小隊長處理受阻</text>
+              <text x="490" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">繞不過再問指揮官</text>
+
+              <rect x="26" y="51" width="144" height="82" rx="14" fill="#2a2047" stroke="#c4a9ff" stroke-width="2"/>
+              <text x="98" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">隊員回 ack</text>
+              <text x="98" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">附預估 10 分鐘</text>
+
+              <rect x="222" y="51" width="144" height="82" rx="14" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="294" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">程式登記期限</text>
+              <text x="294" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">pending 登記表</text>
+
+              <rect x="418" y="51" width="144" height="82" rx="14" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="490" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">程式每分鐘檢查</text>
+              <text x="490" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">盯回報狀態</text>
+
+              <polygon points="611,92 686,40 761,92 686,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="686" y="98" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">期限內 done？</text>
+
+              <rect x="810" y="51" width="144" height="82" rx="14" fill="#11302b" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="882" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">結案</text>
+              <text x="882" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">證據查得到才算完成</text>
+            </svg>
+          </div>
+          <p class="flow-cap"><code>ack</code> 附的預估時間，會直接寫進 <code>pending</code> 登記表（就像掛在牆上的待辦計時板）變成期限。期限內完成就結案，超時由巡邏程式自己喚醒小隊長，不靠人盯時鐘。特別提醒：程式盯的是 <code>pending</code> 裡的<strong>回報狀態</strong>，不是去盯 <code>result.md</code> 檔案存不存在——完成必須附上可查證的證據（戰報、PR 連結），沒證據不結案；受阻要寫明卡在哪跟需要什麼，缺欄位直接退件。</p>
+        </div>
+
+        <div class="mud mud-sol2-b">
+          <p class="kicker">邏輯流程・自動改判</p>
+          <div class="flow-wrap">
+            <svg class="flow" viewBox="0 0 980 310" role="img" aria-label="自動改判邏輯流程圖">
+              <defs>
+                <marker id="m2b-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+                <marker id="m2b-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+                <marker id="m2b-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+                <marker id="m2b-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+              </defs>
+              <path d="M219 92 L269 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m2b-accent)"/>
+              <path d="M464 92 L511 92" fill="none" stroke="#ffdf71" stroke-width="2.5" marker-end="url(#m2b-signal)"/>
+              <path d="M712 92 L759 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m2b-ok)"/>
+              <text x="735.5" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#6ee7b7" style="paint-order:stroke;stroke:#120e22;stroke-width:5">沒有</text>
+              <path d="M612.5 144 L612.5 196" fill="none" stroke="#ff8bae" stroke-width="2.5" marker-end="url(#m2b-pink)"/>
+              <text x="645" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:5">有</text>
+
+              <rect x="507.5" y="200" width="210" height="76" rx="14" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2"/>
+              <text x="612.5" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">改判受阻</text>
+              <text x="612.5" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">喚醒小隊長處理</text>
+
+              <rect x="26" y="51" width="193" height="82" rx="14" fill="#2a2047" stroke="#c4a9ff" stroke-width="2"/>
+              <text x="122.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">隊員回「收到」</text>
+              <text x="122.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">看起來開工了</text>
+
+              <rect x="271" y="51" width="193" height="82" rx="14" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="367.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">程式掃字眼</text>
+              <text x="367.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">等確認、等授權</text>
+
+              <polygon points="513,92 612.5,40 712,92 612.5,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="612.5" y="98" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">藏著受阻？</text>
+
+              <rect x="761" y="51" width="193" height="82" rx="14" fill="#11302b" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="857.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">正常 ack</text>
+              <text x="857.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">登記期限，開始等</text>
+            </svg>
+          </div>
+          <p class="flow-cap">只要「收到」裡夾帶著「等確認」「等授權」這類關鍵字，程式直接改判成 <code>blocked</code> 並喚醒小隊長，不讓卡關躲在收到背後。而且只要涉及授權，最後一定要指揮官本人拍板，別人在無線電裡轉述都不算授權。 補一句分工：需要權限的事情通常由小隊長做，指揮官直接跟小隊長對話允許授權；底下執行者通常不會遇到授權類問題。</p>
+        </div>
+
+        <div class="mud mud-sol2-c">
+          <p class="kicker">邏輯流程・用規則避開</p>
+          <div class="flow-wrap">
+            <svg class="flow" viewBox="0 0 980 310" role="img" aria-label="用規則避開授權卡點邏輯流程圖">
+              <defs>
+                <marker id="m2c-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+                <marker id="m2c-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c4a9ff"/></marker>
+                <marker id="m2c-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+              </defs>
+              <path d="M219 92 L269 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m2c-accent)"/>
+              <path d="M464 92 L511 92" fill="none" stroke="#c4a9ff" stroke-width="2.5" marker-end="url(#m2c-violet)"/>
+              <path d="M712 92 L759 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m2c-ok)"/>
+              <path d="M367.5 133 L367.5 196" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m2c-accent)"/>
+              <text x="430" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#65eaff" style="paint-order:stroke;stroke:#120e22;stroke-width:5">另一位大臣</text>
+              <rect x="26" y="51" width="193" height="82" rx="14" fill="#2a2047" stroke="#65eaff" stroke-width="2"/>
+              <text x="122.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">指揮官下令</text>
+              <text x="122.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">直接對一位大臣說</text>
+              <rect x="271" y="51" width="193" height="82" rx="14" fill="#2a2047" stroke="#c4a9ff" stroke-width="2"/>
+              <text x="367.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">接令者當小隊長</text>
+              <text x="367.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">自己做到底，不轉交</text>
+              <polygon points="513,92 612.5,40 712,92 612.5,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="612.5" y="98" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">需要授權？</text>
+              <rect x="761" y="51" width="193" height="82" rx="14" fill="#11302b" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="857.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">直接問指揮官</text>
+              <text x="857.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">本人對話允許，不轉述</text>
+              <rect x="271" y="200" width="193" height="76" rx="14" fill="#11302b" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="367.5" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">只做單純任務</text>
+              <text x="367.5" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">不需授權的那種</text>
+            </svg>
+          </div>
+          <p class="flow-cap">自動改判主要防的是小隊長之間那條線——aris-main 派 aris-ops、對方把「等授權」藏在收到裡。後來乾脆用規則把這條線避開：指揮官跟誰下令，誰就當小隊長做到底，需要授權就直接跟指揮官對話；另一位大臣只接不需授權的單純任務。授權不再經過轉述，也就不會卡在中間那一層。</p>
+        </div>
+      </div>
+
+      <!-- Cause 3 -->
+      <div class="swap swap-3">
+        <div class="swap-left">
+          <p class="kicker">碰到的現場</p>
+          <h3>3 額度用完喊不出</h3>
+          <p>免費模型撞到用量上限，隊員連醒都醒不來。偏偏「收到」跟「受阻」都得等模型醒了才發得出來，結果它連喊一聲「我沒額度了」都做不到。</p>
+          <p>那次派工、取消通知、審查連續三次全變啞巴。看門程式有去叫人、容器也活得好好的，毛病出在模型那一層——這才認清一件事：<code>roger</code> 只證明看門程式活著，不證明裡面的模型還跑得動。</p>
+          <p class="arrow-note">教訓：沉默有時候不是沒收到，是對方根本喊不出聲。</p>
+        </div>
+        <div class="swap-right two">
+          <label class="swap-sol card-sol3-a" for="sol3-a">
+            <p class="kicker">解法一</p>
+            <h3>看門代喊＋額度探測</h3>
+            <p>派工前先對免費模型探一次額度，撞上限乾脆不派、直接改派備援。就算派下去才出錯或零產出，門口的看門程式也會主動代喊受阻，不讓整隊乾等。</p>
+            <p class="click-hint"><span class="hint-off">點看邏輯流程 ↓</span><span class="hint-on">目前展開邏輯流程 ↓</span></p>
+          </label>
+          <label class="swap-sol card-sol3-b" for="sol3-b">
+            <p class="kicker">解法二</p>
+            <h3>判斷程式化・逾時改派</h3>
+            <p>超過期限還是沒收到回報，巡邏程式喚醒小隊長時會直接附上改派步驟：先呼叫確認、取消原任務並作廢簡報、改派備援、回報指揮官換誰接手。</p>
+            <p class="click-hint"><span class="hint-off">點看邏輯流程 ↓</span><span class="hint-on">目前展開邏輯流程 ↓</span></p>
+          </label>
+        </div>
+
+        <div class="mud mud-sol3-a">
+          <p class="kicker">邏輯流程・看門代喊＋額度探測</p>
+          <div class="flow-wrap">
+            <svg class="flow" viewBox="0 0 980 310" role="img" aria-label="看門代喊與額度探測邏輯流程圖">
+              <defs>
+                <marker id="m3a-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+                <marker id="m3a-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+                <marker id="m3a-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+              </defs>
+              <path d="M170 92 L217 92" fill="none" stroke="#ffdf71" stroke-width="2.5" marker-end="url(#m3a-signal)"/>
+              <path d="M369 92 L416 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m3a-ok)"/>
+              <text x="392.5" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#6ee7b7" style="paint-order:stroke;stroke:#120e22;stroke-width:5">夠</text>
+              <path d="M562 92 L609 92" fill="none" stroke="#ffdf71" stroke-width="2.5" marker-end="url(#m3a-signal)"/>
+              <path d="M761 92 L808 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m3a-ok)"/>
+              <text x="784.5" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#6ee7b7" style="paint-order:stroke;stroke:#120e22;stroke-width:5">有</text>
+              <path d="M294 144 L294 196" fill="none" stroke="#ff8bae" stroke-width="2.5" marker-end="url(#m3a-pink)"/>
+              <text x="336" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:5">不夠</text>
+              <path d="M686 144 L686 196" fill="none" stroke="#ff8bae" stroke-width="2.5" marker-end="url(#m3a-pink)"/>
+              <text x="748" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:5">出錯／沒產出</text>
+
+              <rect x="201" y="200" width="186" height="76" rx="14" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2"/>
+              <text x="294" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">不派工</text>
+              <text x="294" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">改派備援</text>
+
+              <rect x="593" y="200" width="186" height="76" rx="14" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2"/>
+              <text x="686" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">看門代喊受阻</text>
+              <text x="686" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">附改派需求</text>
+
+              <rect x="26" y="51" width="144" height="82" rx="14" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="98" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">派工前探額度</text>
+              <text x="98" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">先確認還能跑</text>
+
+              <polygon points="219,92 294,40 369,92 294,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="294" y="98" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">額度夠？</text>
+
+              <rect x="418" y="51" width="144" height="82" rx="14" fill="#2a2047" stroke="#c4a9ff" stroke-width="2"/>
+              <text x="490" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">派工執行</text>
+              <text x="490" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">隊員開始做</text>
+
+              <polygon points="611,92 686,40 761,92 686,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="686" y="98" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">模型有產出？</text>
+
+              <rect x="810" y="51" width="144" height="82" rx="14" fill="#11302b" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="882" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">正常回報</text>
+              <text x="882" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">完成附證據</text>
+            </svg>
+          </div>
+          <p class="flow-cap">額度不夠直接換人；就算派下去才撞牆喊不出聲，門口的看門程式也會幫忙代喊受阻，不讓沉默拖垮整隊。實務上探測不能只看帳面標價是免費，還要真的送一小句話確認模型會回；看門程式代喊時會直接附上「需要改派」，小隊長一眼就知道該換誰上。</p>
+        </div>
+
+        <div class="mud mud-sol3-b">
+          <p class="kicker">邏輯流程・逾時改派</p>
+          <div class="flow-wrap">
+            <svg class="flow" viewBox="0 0 980 310" role="img" aria-label="逾時改派邏輯流程圖">
+              <defs>
+                <marker id="m3b-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+                <marker id="m3b-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+                <marker id="m3b-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+                <marker id="m3b-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+              </defs>
+              <path d="M219 92 L269 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m3b-accent)"/>
+              <path d="M464 92 L511 92" fill="none" stroke="#ffdf71" stroke-width="2.5" marker-end="url(#m3b-signal)"/>
+              <path d="M712 92 L759 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m3b-ok)"/>
+              <text x="735.5" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#6ee7b7" style="paint-order:stroke;stroke:#120e22;stroke-width:5">有</text>
+              <path d="M612.5 144 L612.5 196" fill="none" stroke="#ff8bae" stroke-width="2.5" marker-end="url(#m3b-pink)"/>
+              <text x="652" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:5">沒回</text>
+
+              <rect x="507.5" y="200" width="210" height="76" rx="14" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2"/>
+              <text x="612.5" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">取消作廢</text>
+              <text x="612.5" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">改派備援並回報</text>
+
+              <rect x="26" y="51" width="193" height="82" rx="14" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="122.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">逾時沒回報</text>
+              <text x="122.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">期限到了</text>
+
+              <rect x="271" y="51" width="193" height="82" rx="14" fill="#122d46" stroke="#65eaff" stroke-width="2"/>
+              <text x="367.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">小隊長 ping</text>
+              <text x="367.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">確認還在嗎</text>
+
+              <polygon points="513,92 612.5,40 712,92 612.5,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="612.5" y="98" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">有回應？</text>
+
+              <rect x="761" y="51" width="193" height="82" rx="14" fill="#11302b" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="857.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">續等</text>
+              <text x="857.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">更新期限</text>
+            </svg>
+          </div>
+          <p class="flow-cap">逾時先呼叫確認人在不在；還是沒回，就取消舊派工、直接改派備援，不無限等下去。逾時喚醒時，程式會把改派步驟清單一併塞給小隊長照著走；取消一定要連簡報一起作廢，省得舊任務隔天又被撿起來做。</p>
+        </div>
+      </div>
+
+      <!-- Cause 4 -->
+      <div class="swap swap-4">
+        <div class="swap-left">
+          <p class="kicker">碰到的現場</p>
+          <h3>4 取消殘留</h3>
+          <p>任務都已經改派給別人接手了，原本那位隊員卻沒收到取消通知。簡報夾裡的舊任務書還乾乾淨淨躺在原地，上面完全沒有作廢記號。</p>
+          <p>最怕的就是原隊員過一陣子醒來，看到舊簡報二話不說就照做，結果兩個人撞在一起做同一件事，或者白白做一件早就不用的工作。</p>
+          <p class="arrow-note">教訓：取消也必須落檔蓋章，不能只靠無線電裡飄過的一句話。</p>
+        </div>
+        <div class="swap-right">
+          <label class="swap-sol card-sol4-a" for="sol4-a">
+            <p class="kicker">解法</p>
+            <h3>判斷程式化・自動作廢</h3>
+            <p>取消時，程式自動在簡報夾裡寫下 <code>CANCELLED</code> 作廢標記，也在任務檔開頭補上作廢段。隊員醒來開工前第一件事就是先看有沒有作廢標記——有就不碰舊任務，順手回一聲取消確認。</p>
+            <p>萬一標記寫不進去，程式會直接大聲報錯，絕不假設已經作廢。這招和逾時改派、自動改判屬於同一套思路：把判斷收進程式裡，一招治好幾種沉默。</p>
+            <p class="click-hint"><span class="hint-off">點看邏輯流程 ↓</span><span class="hint-on">目前展開邏輯流程 ↓</span></p>
+          </label>
+        </div>
+
+        <div class="mud mud-sol4-a">
+          <p class="kicker">邏輯流程・自動作廢</p>
+          <div class="flow-wrap">
+            <svg class="flow" viewBox="0 0 980 310" role="img" aria-label="自動作廢邏輯流程圖">
+              <defs>
+                <marker id="m4a-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+                <marker id="m4a-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+                <marker id="m4a-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+                <marker id="m4a-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+              </defs>
+              <path d="M219 92 L269 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m4a-accent)"/>
+              <path d="M464 92 L511 92" fill="none" stroke="#ffdf71" stroke-width="2.5" marker-end="url(#m4a-signal)"/>
+              <path d="M712 92 L759 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m4a-ok)"/>
+              <text x="735.5" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#6ee7b7" style="paint-order:stroke;stroke:#120e22;stroke-width:5">成功</text>
+              <path d="M612.5 144 L612.5 196" fill="none" stroke="#ff8bae" stroke-width="2.5" marker-end="url(#m4a-pink)"/>
+              <text x="652" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:5">失敗</text>
+
+              <rect x="507.5" y="200" width="210" height="76" rx="14" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2"/>
+              <text x="612.5" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">大聲報錯</text>
+              <text x="612.5" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">不假設已作廢</text>
+
+              <rect x="26" y="51" width="193" height="82" rx="14" fill="#122d46" stroke="#65eaff" stroke-width="2"/>
+              <text x="122.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">小隊長取消任務</text>
+              <text x="122.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">這件不做了</text>
+
+              <rect x="271" y="51" width="193" height="82" rx="14" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="367.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">程式寫作廢標記</text>
+              <text x="367.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">標在簡報夾</text>
+
+              <polygon points="513,92 612.5,40 712,92 612.5,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="612.5" y="98" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">標記成功？</text>
+
+              <rect x="761" y="51" width="193" height="82" rx="14" fill="#2a2047" stroke="#c4a9ff" stroke-width="2"/>
+              <text x="857.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">隊員醒來先看</text>
+              <text x="857.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">不做舊任務</text>
+            </svg>
+          </div>
+          <p class="flow-cap">取消一定要在簡報夾留下白紙黑字的作廢標記，隊員醒來先看標記；寫不進去就直接報錯給小隊長人工處理，不假裝取消成功。因為作廢標記同時放在簡報夾目錄和任務檔開頭，隊員一開檔就看得到。</p>
+        </div>
+      </div>
+
+      <!-- Cause 5 -->
+      <div class="swap swap-5">
+        <div class="swap-left">
+          <p class="kicker">碰到的現場</p>
+          <h3>5 證據包缺失</h3>
+          <p>審查任務派下去了，卻沒附上<strong>證據包</strong>（可以想成送審前打包好的「彈藥箱」——原始意圖、規則、完整 diff 都在裡面）。審查員進不了私有 repo，看不到要審的東西，只能回頭討證據，不然就是憑空盲猜。</p>
+          <p>更糗的是，早期驗證還曾經被內文裡的假標題騙過，以為章節齊全就放行了。沒彈藥箱或拿到假箱子，最後都只是在演一場審查戲。</p>
+          <p class="arrow-note">教訓：審查準不準，先看證據有沒有真的送到手上。</p>
+        </div>
+        <div class="swap-right">
+          <label class="swap-sol card-sol5-a" for="sol5-a">
+            <p class="kicker">解法</p>
+            <h3>證據包閘門</h3>
+            <p>派審查之前先過一道程式閘門：證據包一定要附、內容要驗真（擋掉假標題）、至少兩位審查員分看兩個面向。沒包、假包、或單人冒充多面向，下達直接被擋下來。</p>
+            <p>證據包沒備齊算小隊長的疏漏，不算審查員的錯——先把彈藥送到前線，再要求打得準。</p>
+            <p class="click-hint"><span class="hint-off">點看邏輯流程 ↓</span><span class="hint-on">目前展開邏輯流程 ↓</span></p>
+          </label>
+        </div>
+
+        <div class="mud mud-sol5-a">
+          <p class="kicker">邏輯流程・證據包閘門</p>
+          <div class="flow-wrap">
+            <svg class="flow" viewBox="0 0 980 310" role="img" aria-label="證據包閘門邏輯流程圖">
+              <defs>
+                <marker id="m5a-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+                <marker id="m5a-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+                <marker id="m5a-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee7b7"/></marker>
+                <marker id="m5a-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+              </defs>
+              <path d="M219 92 L266 92" fill="none" stroke="#ffdf71" stroke-width="2.5" marker-end="url(#m5a-signal)"/>
+              <path d="M467 92 L514 92" fill="none" stroke="#6ee7b7" stroke-width="2.5" marker-end="url(#m5a-ok)"/>
+              <text x="490.5" y="82" text-anchor="middle" font-size="13" font-weight="800" fill="#6ee7b7" style="paint-order:stroke;stroke:#120e22;stroke-width:5">合格</text>
+              <path d="M709 92 L759 92" fill="none" stroke="#65eaff" stroke-width="2.5" marker-end="url(#m5a-accent)"/>
+              <path d="M367.5 144 L367.5 196" fill="none" stroke="#ff8bae" stroke-width="2.5" marker-end="url(#m5a-pink)"/>
+              <text x="415" y="172" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:5">不合格</text>
+              <path d="M262.5 238 L217.5 238 L217.5 150 L309.5 122" fill="none" stroke="#ffdf71" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#m5a-signal)"/>
+              <text x="209.5" y="196" text-anchor="middle" font-size="13" font-weight="800" fill="#ffdf71" style="paint-order:stroke;stroke:#120e22;stroke-width:5">補齊回檢查</text>
+
+              <rect x="262.5" y="200" width="210" height="76" rx="14" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2"/>
+              <text x="367.5" y="234" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">拒絕下達</text>
+              <text x="367.5" y="260" text-anchor="middle" font-size="13" fill="#bdb1d2">補齊再回檢查</text>
+
+              <rect x="26" y="51" width="193" height="82" rx="14" fill="#122d46" stroke="#65eaff" stroke-width="2"/>
+              <text x="122.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">準備證據包</text>
+              <text x="122.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">意圖、規則、diff</text>
+
+              <polygon points="268,92 367.5,40 467,92 367.5,144" fill="#30233c" stroke="#ffdf71" stroke-width="2"/>
+              <text x="367.5" y="90" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">證據包合格？</text>
+              <text x="367.5" y="112" text-anchor="middle" font-size="12" fill="#bdb1d2">兩面向兩審查員</text>
+
+              <rect x="516" y="51" width="193" height="82" rx="14" fill="#2a2047" stroke="#c4a9ff" stroke-width="2"/>
+              <text x="612.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">派工審查</text>
+              <text x="612.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">hana／vera 分工</text>
+
+              <rect x="761" y="51" width="193" height="82" rx="14" fill="#11302b" stroke="#6ee7b7" stroke-width="2"/>
+              <text x="857.5" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#f6f1ff">彙整結果</text>
+              <text x="857.5" y="114" text-anchor="middle" font-size="13" fill="#bdb1d2">通過才合併</text>
+            </svg>
+          </div>
+          <p class="flow-cap">證據包不合格就直接擋在門口，補齊再回來檢；通過才放行派審查，不讓審查員憑空盲猜。檢查內容包含證據包驗真（防假標題混過去）、至少兩個面向兩位審查員、而且人要在線上；單人審查不准冒充多人。缺包一律算小隊長疏漏，不算審查員的鍋。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 陸續訂出的規則 -->
+  <section class="panel" id="p4" role="tabpanel">
+    <div class="card">
+      <h2>陸續訂出的規則：不是一開始想好的，是卡一次補一條</h2>
+      <p>回頭看這些規則，沒有一條是關在房間裡畫架構圖想出來的，全都是實際跑出問題、撞牆一次就補一條防線。</p>
+      <p>其中「受阻分級」不只是在治某一種卡法，它真正守的是指揮官的時間：只有<strong>不可逆、要付費、會對外發布、或是需要本人授權</strong>的事，才把指揮官叫醒；其餘的讓小隊長自己處理，事後交戰報就好。</p>
+
+      <h3>每個判斷點，現在由誰把關？</h3>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="判斷點把關表">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">判斷點</th>
+              <th scope="col">誰把關</th>
+              <th scope="col">沒過會怎樣</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>對方在不在線</td><td><span class="badge badge-ok">程式</span></td><td>沒收到 <code>roger</code> 就不下達任務、不寫簡報</td></tr>
+            <tr><td>任務簡報有沒有真的落檔</td><td><span class="badge badge-ok">程式</span></td><td>簡報檔沒寫進去，無線電就不發</td></tr>
+            <tr><td>「收到」裡藏著受阻</td><td><span class="badge badge-ok">程式</span></td><td>自動改判成回報受阻，並喚醒小隊長</td></tr>
+            <tr><td>完成有沒有附證據</td><td><span class="badge badge-ok">程式</span></td><td>不算結案，喚醒小隊長補齊</td></tr>
+            <tr><td>回覆格式對不對</td><td><span class="badge badge-ok">程式</span></td><td>不算收到、也不結案</td></tr>
+            <tr><td>取消後舊任務殘留</td><td><span class="badge badge-ok">程式</span></td><td>簡報夾自動蓋作廢標記，隊員醒來先看標記</td></tr>
+            <tr><td>沒回應的沉默</td><td><span class="badge badge-ok">程式</span></td><td>逾時喚醒並直接附改派步驟，不乾等</td></tr>
+            <tr><td>模型掛了喊不出受阻</td><td><span class="badge badge-ok">程式</span></td><td>看門程式主動代喊回報受阻</td></tr>
+            <tr><td>審查證據包、至少兩人兩面向</td><td><span class="badge badge-ok">程式</span></td><td>沒包、假包或單人冒充，下達直接被拒</td></tr>
+            <tr><td>誤派給已下線的隊員</td><td><span class="badge badge-ok">程式</span></td><td>直接拒絕下達，並提示改派</td></tr>
+            <tr><td>受阻要不要吵指揮官</td><td><span class="badge badge-ok">程式分級</span></td><td>只有不可逆／付費／對外／授權才喚醒</td></tr>
+            <tr><td>審查結論對不對</td><td><span class="badge badge-human">模型＋實績</span></td><td>多面向審查、程式記分、強模型複核</td></tr>
+            <tr><td>目標與取捨</td><td><span class="badge badge-human">指揮官</span></td><td>一開始交代清楚；真的繞不過才帶選項來問</td></tr>
+            <tr><td>release 發布</td><td><span class="badge badge-human">指揮官</span></td><td>合併可以自動，對外發布永遠由人拍板</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="explain-box">
+        <div class="etitle">收斂下來的分工</div>
+        <div class="edesc">整張表攤開來看，最後還留給人把關的其實只剩三件事——<strong>審查品質、目標取捨、發布拍板</strong>——而且這三件事本來就該人來做。把雜事跟防呆交給程式，人才有餘裕顧好這三關。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 程式碼全貌 -->
+  <section class="panel" id="p5" role="tabpanel">
+    <div class="card">
+      <h2>程式碼全貌：程式在守什麼、守在哪一台</h2>
+      <p>前面是從「人與角色怎麼配合」看這套機制，這張圖換成從<strong>程式的角度</strong>看同一件事。程式不管任務內容本身怎麼寫、怎麼審，它只負責死守四樣東西：<strong>順序、格式、期限、證據</strong>。一份工作沿著箭頭繞一圈——下達、點名、執行、回報、每分鐘巡邏對照期限，最後不是結案就是改派。節點右上角的數字對應到圖下方六段說明。</p>
+
+      <div class="diagram-box">
+        <svg class="main" viewBox="0 0 1200 720" role="img" aria-label="程式碼全貌圖">
+          <defs>
+            <marker id="p5-ah-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker>
+            <marker id="p5-ah-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c4a9ff"/></marker>
+            <marker id="p5-ah-signal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker>
+            <marker id="p5-ah-pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker>
+          </defs>
+
+          <!-- Zones -->
+          <rect class="zone z2" x="24" y="16" width="1152" height="200" rx="20"/><rect class="zbar z2" x="24" y="16" width="10" height="200" rx="5"/><text class="zlab z2" x="1160" y="48">下 達 與 執 行</text>
+          <rect class="zone z3" x="24" y="276" width="1152" height="200" rx="20"/><rect class="zbar z3" x="24" y="276" width="10" height="200" rx="5"/><text class="zlab z3" x="1160" y="308">回 報 與 巡 邏</text>
+          <rect class="zone z5" x="24" y="536" width="1152" height="160" rx="20"/><rect class="zbar z5" x="24" y="536" width="10" height="160" rx="5"/><text class="zlab z5" x="1160" y="568">資 料 落 點</text>
+
+          <!-- Edges -->
+          <path d="M240 125 L324 125" fill="none" stroke="#65eaff" stroke-width="3" stroke-linejoin="round" marker-end="url(#p5-ah-accent)"/>
+          <text x="282" y="110" text-anchor="middle" font-size="16" font-weight="800" fill="#65eaff" style="paint-order:stroke;stroke:#120e22;stroke-width:6px;stroke-linejoin:round">下達</text>
+
+          <path d="M580 125 L664 125" fill="none" stroke="#65eaff" stroke-width="3" stroke-linejoin="round" marker-end="url(#p5-ah-accent)"/>
+          <text x="622" y="110" text-anchor="middle" font-size="16" font-weight="800" fill="#65eaff" style="paint-order:stroke;stroke:#120e22;stroke-width:6px;stroke-linejoin:round">點名</text>
+
+          <path d="M870 125 L954 125" fill="none" stroke="#c4a9ff" stroke-width="3" stroke-linejoin="round" marker-end="url(#p5-ah-violet)"/>
+          <text x="912" y="110" text-anchor="middle" font-size="16" font-weight="800" fill="#c4a9ff" style="paint-order:stroke;stroke:#120e22;stroke-width:6px;stroke-linejoin:round">喚醒執行</text>
+
+          <path d="M1060 180 L1060 324" fill="none" stroke="#c4a9ff" stroke-width="3" stroke-linejoin="round" marker-end="url(#p5-ah-violet)"/>
+          <text x="1046" y="258" text-anchor="end" font-size="16" font-weight="800" fill="#c4a9ff" style="paint-order:stroke;stroke:#120e22;stroke-width:6px;stroke-linejoin:round">三段回報</text>
+
+          <path d="M960 385 L876 385" fill="none" stroke="#c4a9ff" stroke-width="3" stroke-linejoin="round" marker-end="url(#p5-ah-violet)"/>
+          <text x="918" y="370" text-anchor="middle" font-size="16" font-weight="800" fill="#c4a9ff" style="paint-order:stroke;stroke:#120e22;stroke-width:6px;stroke-linejoin:round">進頻道</text>
+
+          <path d="M670 385 L140 385 L140 186" fill="none" stroke="#ff8bae" stroke-width="3" stroke-linejoin="round" marker-end="url(#p5-ah-pink)"/>
+          <text x="300" y="370" text-anchor="middle" font-size="16" font-weight="800" fill="#ff8bae" style="paint-order:stroke;stroke:#120e22;stroke-width:6px;stroke-linejoin:round">每 60 秒對照，結案或改派</text>
+
+          <path d="M455 180 L455 574" fill="none" stroke="#65eaff" stroke-width="3" stroke-linejoin="round" marker-end="url(#p5-ah-accent)"/>
+          <text x="441" y="520" text-anchor="end" font-size="16" font-weight="800" fill="#65eaff" style="paint-order:stroke;stroke:#120e22;stroke-width:6px;stroke-linejoin:round">寫 task／result</text>
+
+          <path d="M770 440 L770 574" fill="none" stroke="#ffdf71" stroke-width="3" stroke-linejoin="round" marker-end="url(#p5-ah-signal)"/>
+          <text x="756" y="520" text-anchor="end" font-size="16" font-weight="800" fill="#ffdf71" style="paint-order:stroke;stroke:#120e22;stroke-width:6px;stroke-linejoin:round">期限與狀態</text>
+
+          <!-- Nodes -->
+          <g>
+            <rect x="40" y="70" width="200" height="110" rx="16" fill="#2a2047" stroke="#c4a9ff" stroke-width="2.5"/>
+            <text x="140" y="104" text-anchor="middle" font-size="21" font-weight="900" fill="#f6f1ff">小隊長</text>
+            <text x="140" y="134" text-anchor="middle" font-size="14" fill="#bdb1d2">只填內容與判斷</text>
+            <text x="140" y="162" text-anchor="middle" font-size="13" font-weight="800" fill="#c4a9ff">Muse VM</text>
+          </g>
+          <g>
+            <rect x="330" y="70" width="250" height="110" rx="16" fill="#122d46" stroke="#65eaff" stroke-width="2.5"/>
+            <text x="455" y="104" text-anchor="middle" font-size="21" font-weight="900" fill="#f6f1ff">派工入口 script</text>
+            <text x="455" y="134" text-anchor="middle" font-size="14" fill="#bdb1d2">握手・驗證・發送・登記</text>
+            <text x="455" y="162" text-anchor="middle" font-size="13" font-weight="800" fill="#65eaff">aris VM・正式原件</text>
+          </g>
+          <g>
+            <rect x="670" y="70" width="200" height="110" rx="16" fill="#122d46" stroke="#65eaff" stroke-width="2.5"/>
+            <text x="770" y="104" text-anchor="middle" font-size="21" font-weight="900" fill="#f6f1ff">Room 無線電</text>
+            <text x="770" y="134" text-anchor="middle" font-size="14" fill="#bdb1d2">點名與回報</text>
+            <text x="770" y="162" text-anchor="middle" font-size="13" font-weight="800" fill="#65eaff">nuc</text>
+          </g>
+          <g>
+            <rect x="960" y="70" width="200" height="110" rx="16" fill="#3b1d3e" stroke="#ff8bae" stroke-width="2.5"/>
+            <text x="1060" y="104" text-anchor="middle" font-size="21" font-weight="900" fill="#f6f1ff">隊員 hana／vera</text>
+            <text x="1060" y="134" text-anchor="middle" font-size="14" fill="#bdb1d2">讀簡報・執行</text>
+            <text x="1060" y="162" text-anchor="middle" font-size="13" font-weight="800" fill="#ff8bae">nuc pod</text>
+          </g>
+          <g>
+            <rect x="960" y="330" width="200" height="110" rx="16" fill="#2a2047" stroke="#c4a9ff" stroke-width="2.5"/>
+            <text x="1060" y="364" text-anchor="middle" font-size="21" font-weight="900" fill="#f6f1ff">回報 script</text>
+            <text x="1060" y="394" text-anchor="middle" font-size="14" fill="#bdb1d2">收到／受阻／完成</text>
+            <text x="1060" y="422" text-anchor="middle" font-size="13" font-weight="800" fill="#c4a9ff">共用入口・repo 有副本</text>
+          </g>
+          <g>
+            <rect x="670" y="330" width="200" height="110" rx="16" fill="#30233c" stroke="#ffdf71" stroke-width="2.5"/>
+            <text x="770" y="364" text-anchor="middle" font-size="21" font-weight="900" fill="#f6f1ff">hook 巡邏</text>
+            <text x="770" y="394" text-anchor="middle" font-size="14" fill="#bdb1d2">盯期限・喚醒小隊長</text>
+            <text x="770" y="422" text-anchor="middle" font-size="13" font-weight="800" fill="#ffdf71">aris VM・每 60 秒</text>
+          </g>
+          <g>
+            <rect x="330" y="580" width="250" height="110" rx="16" fill="#162a3d" stroke="#65eaff" stroke-width="2.5"/>
+            <text x="455" y="614" text-anchor="middle" font-size="21" font-weight="900" fill="#f6f1ff">任務簡報夾</text>
+            <text x="455" y="644" text-anchor="middle" font-size="14" fill="#bdb1d2">task／result／作廢標記</text>
+            <text x="455" y="672" text-anchor="middle" font-size="13" font-weight="800" fill="#65eaff">nuc・證據正本</text>
+          </g>
+          <g>
+            <rect x="670" y="580" width="200" height="110" rx="16" fill="#30233c" stroke="#ffdf71" stroke-width="2.5"/>
+            <text x="770" y="614" text-anchor="middle" font-size="21" font-weight="900" fill="#f6f1ff">pending 登記表</text>
+            <text x="770" y="644" text-anchor="middle" font-size="14" fill="#bdb1d2">期限・狀態・收件匣</text>
+            <text x="770" y="672" text-anchor="middle" font-size="13" font-weight="800" fill="#ffdf71">aris VM</text>
+          </g>
+
+          <!-- Unified step badges on node top-right -->
+          <g class="code-badge"><circle cx="240" cy="70" r="18"/><text x="240" y="76">1</text></g>
+          <g class="code-badge"><circle cx="580" cy="70" r="18"/><text x="580" y="76">2</text></g>
+          <g class="code-badge"><circle cx="870" cy="70" r="18"/><text x="870" y="76">3</text></g>
+          <g class="code-badge"><circle cx="1160" cy="70" r="18"/><text x="1160" y="76">4</text></g>
+          <g class="code-badge"><circle cx="1160" cy="330" r="18"/><text x="1160" y="336">5</text></g>
+          <g class="code-badge"><circle cx="870" cy="330" r="18"/><text x="870" y="336">6</text></g>
+        </svg>
+
+        <div class="mobile-flow">
+          <ol>
+            <li><strong>下達與執行</strong>：小隊長（Muse VM）下達 → 派工入口 script（aris VM）握手、驗證、發送、登記 → Room 無線電（nuc）點名 → 隊員（nuc pod）讀簡報開工。</li>
+            <li><strong>回報與巡邏</strong>：隊員用回報 script 送出收到／受阻／完成 → hook 巡邏（aris VM，每 60 秒）對照 pending 狀態與期限 → 結案，或逾時喚醒小隊長改派。</li>
+            <li><strong>資料落點</strong>：任務簡報夾、狀態白板、稽核站都在 nuc；<code>pending</code> 登記表與 <code>inbox</code> 收件匣在 aris VM。</li>
+          </ol>
+          <p class="legend">手機版改用三步文字摘要；桌面版會顯示完整程式碼全貌圖。</p>
+        </div>
+      </div>
+
+      <ol class="step-points">
+        <li><span class="snum">1</span><div><div class="stitle">小隊長——只做判斷，不盯梢</div><div class="sdesc">跑在 Muse VM。負責把任務拆清楚、填簡報內容、最後驗收；至於盯期限、查誰沉默了這種苦工全交給程式，不靠小隊長自己記得回來查。</div></div></li>
+        <li><span class="snum">2</span><div><div class="stitle">派工入口 script——死守順序</div><div class="sdesc">正式原件放在 aris VM。握手確認在線、寫簡報、驗落檔、發無線電、登記期限，一支程式照固定順序包辦；簡報沒落檔就不准發訊息，沉默下達在這一關就被擋掉。</div></div></li>
+        <li><span class="snum">3</span><div><div class="stitle">Room 無線電——只負責叫人</div><div class="sdesc">本體跑在家裡主機 nuc。只傳點名跟回報，而且只暫存近期訊息；長期證據不留在這裡，全留在簡報夾。</div></div></li>
+        <li><span class="snum">4</span><div><div class="stitle">隊員——在 nuc pod 執行</div><div class="sdesc">門口的 <code>watcher</code>（看門程式）盯著頻道，認到點名才去喚醒隊員；隊員讀簡報做事、寫 <code>result.md</code>。要是模型出錯喊不出聲，看門程式會自動代喊受阻，不讓沉默拖著全隊。</div></div></li>
+        <li><span class="snum">5</span><div><div class="stitle">回報 script——死守格式</div><div class="sdesc">共用入口，repo 裡也留有副本。收到要附預估時間、受阻要寫明需要什麼、完成要附證據，缺欄位程式直接退件；「收到」裡夾著等確認、等授權的字眼，也在這條路上直接改判受阻。</div></div></li>
+        <li><span class="snum">6</span><div><div class="stitle">hook 巡邏——死守沉默</div><div class="sdesc">跑在 aris VM，每 60 秒繞場巡邏一次，對照 <code>pending</code> 登記表上的狀態與期限：期限內回報完成就結案，逾時沒下文就喚醒小隊長並附上改派步驟。程式盯的是 <code>pending</code> 的回報狀態，不是去盯 <code>result.md</code> 檔案存不存在。</div></div></li>
+      </ol>
+
+      <div class="explain-box">
+        <div class="etitle">解說・資料落在哪一台？</div>
+        <div class="edesc">這套東西刻意不全部塞在同一台機器上。<strong>aris VM 守「時間」</strong>：<code>hook</code> 巡邏、<code>pending</code> 登記表（放期限與回報狀態）、<code>inbox</code> 收件匣（先把訊息接住防漏）都在這裡。<strong>nuc 守「頻道與證據」</strong>：Room 本體、任務簡報夾（抽屜，放 <code>task.md</code>、<code>result.md</code> 與作廢標記）、<code>status</code> 狀態白板（每人只寫自己一行，是留底不是通知）、稽核站全都在 nuc。重要的進度再 commit／push 到 GitHub 存查。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: 給 AI 的操作指引 -->
+  <section class="panel" id="p7" role="tabpanel">
+    <div class="card rebuild">
+      <h2>給 AI 的操作指引：照現況這套範例，把同一套機制搭回來</h2>
+
+      <div class="explain-box signal">
+        <div class="etitle">先說清楚・這一頁是專門寫給我自己（art）看的</div>
+        <div class="edesc">這一頁是專門留給我（art）自己和我的 AI 當參考用的，方便日後照著把同一套機制重搭回來。裡面很多零件擺法、路徑、數字和分工，都是配合我現在這套環境訂出來的專用做法，不保證適合別人的環境。如果你在讀這篇，請自己評估判斷適不適用，別照單全收——能帶走的是背後的原則，細節要換成你自己的。</div>
+      </div>
+
+      <p>直接拿現況當範本，不另外造理想範例。整套做法濃縮成兩句原則：<strong>訊息負責叫人，文件負責講清楚；能用程式檢查的，就不讓模型自己判斷。</strong></p>
+
+      <h3>1. 先準備哪些零件</h3>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="零件清單">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">零件</th>
+              <th scope="col">放哪裡</th>
+              <th scope="col">負責什麼</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Room（<code>openab-sb</code>）</td><td>家裡主機 nuc</td><td>無線電頻道本體；只暫存近期訊息，長期紀錄靠簡報夾與 git。</td></tr>
+            <tr><td>小隊長端 script</td><td>aris VM（正式原件）</td><td><code>room_ping.py</code>、<code>room_dispatch.py</code>、<code>room_send.py</code>、<code>room_reply.py</code>、<code>pending.py</code>；repo 裡留副本與說明，不能只有程式碼卻沒寫機制文件。</td></tr>
+            <tr><td>hook 巡邏</td><td>aris VM，每 60 秒</td><td>收新訊息寫進 <code>inbox</code>、對照 <code>pending</code>，遇上逾時／受阻／格式違規就喚醒小隊長。手動 poll 在程式層直接封鎖，等候統一交給 hook。</td></tr>
+            <tr><td>隊員 watcher</td><td>每位隊員 pod（nuc）</td><td>守頻道、自動回 <code>roger</code>（不喚醒模型）、認到 <code>task.md</code> 路徑才喚醒 CLI、模型出錯或沒產出 result 時自動代喊 <code>blocked</code>。</td></tr>
+            <tr><td>任務簡報夾（抽屜）</td><td>nuc，<code>room-team-work/&lt;人&gt;/handoffs/&lt;task_id&gt;/</code></td><td>每件小任務獨立一個目錄：放 <code>task.md</code>、<code>result.md</code>，必要時放 <code>CANCELLED</code>；這裡是證據正本。</td></tr>
+            <tr><td>狀態白板</td><td>nuc，每人 <code>status.json</code></td><td>每人只寫自己那一行（做什麼／卡在哪／等誰），透過單一入口原子寫入、權限 <code>640</code>，再同步彙整。白板是留底紀錄，不是通知。</td></tr>
+            <tr><td>稽核站</td><td>nuc，tailnet（私用加密內網）限定</td><td>唯讀翻查簡報夾：任務清單 → 參與人員 → 編號小任務 → <code>task</code>／<code>result</code>，支援 markdown 排版與原始碼切換。分組若靠推測要標信心；派工帶 <code>mission id</code> 後才能精確分組。</td></tr>
+            <tr><td>GitHub</td><td>雲端</td><td>issue 留里程碑、PR 審查與合併、進度隨時 commit／push 存查。GitHub 上的工作由被交代的小隊長自己收尾，不經 Room 轉派給另一位小隊長。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>身分與鑰匙：</strong>每位成員各自持有獨立的 Room client 身分，token 只放在權限 <code>600</code> 的 secret 檔或 secret store 裡，絕對不貼進 Room、不進 git。Muse 小隊長走 MCP 接進頻道，pod 隊員走 <code>sbcli</code>＋<code>watcher</code> 接進來——兩種對講機介面連的是同一條頻道。另外建檔時檔案擁有者要跟掛載身分對上，禁用 root 建 task 檔，不然 pod 裡讀不到。</p>
+
+      <h3>2. 訊息格式（程式認的就這幾種）</h3>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="訊息格式表">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">階段</th>
+              <th scope="col">格式</th>
+              <th scope="col">規則</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>ping</td><td><code>[stage=ping] are you online?</code></td><td>派工前先確認在線；<code>watcher</code> 自動回覆，不會吵醒模型。</td></tr>
+            <tr><td>roger</td><td><code>[stage=roger ref=&lt;ping_id&gt;] roger</code></td><td>隊員回在線；小隊長再回 <code>[stage=roger ref=&lt;roger_id&gt;] roger, handshake confirmed</code>，握手走完才下達。</td></tr>
+            <tr><td>派工</td><td><code>to</code> 點名＋簡報位置</td><td>訊息裡只帶 <code>task.md</code> 位置，工作細節全寫在簡報夾。不用廣播，要叫多人就 <code>to</code> 多人逐一點名，各自回 <code>roger</code>。</td></tr>
+            <tr><td>ack 收到</td><td><code>[stage=ack ref=&lt;msg_id&gt; eta_secs=&lt;秒&gt;]</code></td><td>缺 <code>eta</code> 直接退回（<code>exit 2</code>）。<code>eta</code> 會變成完成期限，程式盯的是 <code>pending</code> 的回報狀態與期限，不是盯 <code>result.md</code> 檔案。</td></tr>
+            <tr><td>blocked 受阻</td><td><code>[stage=blocked ref=&lt;msg_id&gt;] 卡在哪；需要：&lt;need&gt;</code></td><td>缺 <code>need</code> 直接退回（<code>exit 2</code>）。卡住立刻喊，不准藏在 <code>ack</code> 裡。</td></tr>
+            <tr><td>done 完成</td><td><code>[stage=done ref=&lt;msg_id&gt;]</code>＋<code>證據：&lt;PR／commit／result.md／驗證結果&gt;</code></td><td>缺 <code>evidence</code> 不結案，喚醒小隊長補齊。拿不出證據就不算完成。</td></tr>
+            <tr><td>cancel 取消</td><td><code>[stage=cancel ref=&lt;msg_id&gt;] 取消原因</code></td><td>同時在抽屜寫下 <code>CANCELLED</code> 作廢標記；寫失敗就 <code>exit 3</code> 大聲報錯，不假設已作廢。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>所有回覆一律經由 <code>room_reply.py</code> 送出，欄位由程式驗。自己隨手打的自由格式會被標成 <code>format_violation</code>，不算 <code>ack</code> 也不結案。口頭說「我有通知」不算通知，有沒有通知看送出去的 room message id。</p>
+
+      <h3>3. pending 登記表與狀態機</h3>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="pending 欄位表">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">欄位</th>
+              <th scope="col">記什麼</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>msg_id</code>／<code>to</code>／<code>reason</code>／<code>kind</code></td><td>哪一則派工、派給誰、事由、種類（派工／ping／通知）。通知類一登記就結案，不算逾時。</td></tr>
+            <tr><td><code>state</code></td><td><code>sent</code> → <code>acked</code> → <code>done</code>／<code>blocked</code>／<code>cancelled</code>。<code>ack</code> 裡要是藏著「等授權／等確認」這類字眼，程式自動改判 <code>blocked</code> 並喚醒。</td></tr>
+            <tr><td><code>expect_ack_secs</code>／<code>expect_done_secs</code></td><td>收到期限與完成期限。<code>ack</code> 帶回來的 <code>eta</code> 會覆寫完成期限。</td></tr>
+            <tr><td><code>drawer</code>／<code>task_id</code></td><td>簡報夾位置，取消時就照這個位置寫 <code>CANCELLED</code>；舊單也允許手動指定抽屜。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><code>pending.jsonl</code> 和 <code>inbox.jsonl</code> 都在 aris VM。<code>hook</code> 每分鐘去 Room 讀新訊息寫進 <code>inbox</code>、對照 <code>pending</code> 更新狀態；一旦逾時，會連同 script 產生的改派步驟一起喚醒小隊長，不靠人憑記憶回頭查。</p>
+
+      <h3>4. 數字表（照抄，不要自己發明）</h3>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="數字表">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">項目</th>
+              <th scope="col">數字</th>
+              <th scope="col">為什麼定這個數字</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>hook 巡邏間隔</td><td>60 秒（wait 25 秒）</td><td>考量 token 成本不縮短；整體往返預算抓 2 分鐘。</td></tr>
+            <tr><td>握手逾時</td><td>180 秒</td><td>沒收到 roger 就不寫簡報、不下達，直接 blocked 回報。</td></tr>
+            <tr><td>ack 期限</td><td>派工 600 秒、一般訊息 1800 秒</td><td>逾時先 ping 確認，還是沉默就取消作廢並改派。</td></tr>
+            <tr><td>完成期限</td><td>ack 的 eta，沒給就 1800 秒</td><td>期限是給沉默設的上限，時間到就查，不是用來催人的。</td></tr>
+            <tr><td>acked 後沉默</td><td>15 分鐘喚醒確認</td><td>回了收到卻沒下文，跟沒收到一樣要查。</td></tr>
+            <tr><td>inbox 滯留</td><td>90 秒重喚醒</td><td>訊息進來了卻沒人處理，程式自己再喊一次。</td></tr>
+            <tr><td>poll 連續失敗</td><td>3 次報故障</td><td>頻道斷了要大聲講，不要假裝沒事。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>5. 派工固定順序（一步都不能跳）</h3>
+      <ol>
+        <li>先做 <code>roger</code> 握手確認人在線；免費模型再多探一次額度（不只看標價為零，要真的送一小句確認會回），撞上限就不派、直接改派備援。付費模型與 devin 不用探，已下線的成員由派工入口直接擋下。</li>
+        <li>用一支 script 包辦整套流程：<code>room_dispatch.py --to &lt;人&gt; --slug &lt;slug&gt; --reason '...' --task-file &lt;檔&gt;</code>，固定順序是「握手 → 建 <code>task.md</code>（owner 要跟掛載身分一致）→ 驗證落檔 → Room 發簡報位置 → 登記 <code>pending</code>」。落檔一失敗就停手，無線電不發，絕不送出半套派工。</li>
+        <li>隊員讀 <code>task.md</code> 開工，照規定做三段回報、更新白板自己那一行、把結果寫進 <code>result.md</code>。交接算不算完整看三件事：<code>ack</code>＋<code>status</code> 更新＋<code>result</code> 落檔，缺一不算。</li>
+        <li>小隊長對照證據驗收；審查通過而且測試綠燈就可以自動合併，但對外 release 永遠留給指揮官拍板。</li>
+        <li>遇到逾時或沉默：先 ping 確認，還是沒回就取消（含抽屜作廢）並改派備援，再向指揮官回報換誰接手，不沉默乾等。</li>
+      </ol>
+      <p><strong>兩份檔案的必填欄位：</strong><code>task.md</code> 必寫「背景與目標、要做的事、驗收方式、相關檔案位置、意圖摘要（為什麼做、預期行為、故意不做什麼）」。<code>result.md</code> 必寫「狀態、做了什麼、逐項驗收、具體變更、證據、<code>NOT_RUN</code>、後續」。沒跑的項目老實標 <code>NOT_RUN</code>，不准假裝跑過。</p>
+
+      <h3>6. 審查操作要點（PRism）</h3>
+      <ul>
+        <li>派審查前先過 <code>check-plan</code> 閘門：證據包必附而且要驗真（標題順序、內容非空、diff 雜湊要對得上，假標題混不過去）、至少兩個面向兩位審查者、單人不得冒充 PRism、下線者直接拒絕。</li>
+        <li>每位審查者都拿意圖摘要；負責「意圖忠實度」那一面的審查者拿完整原始需求，專門審「做的到底是不是對的事」，和程式品質拆開看。</li>
+        <li>缺陷與疑慮要分家：架構疑慮不改判定、不擋合併，在 release 前列出來請指揮官確認；反過來，已經成立的缺陷不准降格成「疑慮」想蒙混過關。</li>
+        <li>實績交給程式記分（抓到什麼、漏掉什麼、有沒有誤報），下次派工照實績紀錄挑人；PR 上同一時間只掛一個狀態標籤（<code>LGTM</code>／<code>BLOCK</code>／<code>NEEDS-FIX</code>／<code>NEEDS-EVIDENCE</code>／<code>IN-REVIEW</code>）。</li>
+        <li>分段審完的長稿，發布前一定要整稿複審一次——跨段互相打架的矛盾，只有整稿才看得到。現行編制是 <code>hana</code> 主力、<code>vera</code> 為輔。</li>
+      </ul>
+
+      <h3>7. 規則層（程式管不到的，寫死在這）</h3>
+      <ul>
+        <li><strong>人的定位：</strong>指揮官只在開頭給目標，或是真的繞不過需要人拍板時才被問；協調者就像 CEO，自己安排派工帶到底。受阻分級寫明：只有不可逆／付費／對外／授權這四類才喚醒指揮官，其餘協調者自己解掉。</li>
+        <li><strong>轉述不算授權：</strong>Room 負責傳資料，不傳權威。牽涉授權的事，一定要指揮官本人對執行者確認。</li>
+        <li><strong>誰接誰到底：</strong>不轉交多一層，接單的人自己帶完、自己回報。同時維持雙軌留證：Room 負責即時派工，GitHub issue 留里程碑證據，派工單要引用 issue 編號。</li>
+        <li><strong>邊跑邊記：</strong>每件真實派工留一行觀察（<code>ack</code> 等多久、受阻有沒有喊、<code>done</code> 有沒有附證據、指揮官有沒有來追），累積夠多樣本再回頭評估能不能簡化。出錯先覆盤，把能程式化的判斷搬進程式，再驗證跑穩。</li>
+      </ul>
+
+      <h3>8. 照做時不要假裝不存在的限制</h3>
+      <ul>
+        <li>Room 只暫存近期訊息、重啟就會清空；長期正本永遠是簡報夾＋git。</li>
+        <li><code>roger</code> 只證明 <code>watcher</code> 活著，不證明裡面的模型還活著或額度夠——這才是我們還要做額度探測和逾時改派的原因。</li>
+        <li><code>hook</code> 是單點：它要是停了，逾時就沒人會喊。目前靠「poll 連續失敗 3 次報故障」當防線。</li>
+        <li>稽核站目前的任務分組靠 PR 編號跟關鍵字推測，所以要標信心程度；得等派工正式帶上 <code>mission id</code> 之後才能精確分組。</li>
+        <li>授權閘門目前還沒解：架構面閘門 Sentinel 攔不到現行的 <code>pty</code>＋<code>gh</code> 路線，所以暫時不裝，也不要假裝已經裝好；授權類受阻先直接回指揮官文字決定。</li>
+        <li><strong>安全底線：</strong>token 不進 Room、不進 git，secret 檔權限 <code>600</code>、白板 <code>640</code>，部署與對外 release 一律要指揮官拍板。</li>
+      </ul>
+
+      <h3>9. 搭好後怎麼驗收（逐項跑，沒跑標 NOT_RUN）</h3>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="重建驗收清單">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">驗什麼</th>
+              <th scope="col">怎麼驗</th>
+              <th scope="col">通過標準</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>握手擋下</td><td>對不在線的人派工</td><td>逾時不建抽屜、不發 Room，改用 <code>blocked</code> 回報。</td></tr>
+            <tr><td>落檔擋下</td><td>故意讓 <code>task.md</code> 寫不進去</td><td>無線電不發，絕不出現半套派工。</td></tr>
+            <tr><td>格式違規</td><td><code>ack</code> 缺 <code>eta</code>、<code>blocked</code> 缺 <code>need</code>、<code>done</code> 缺證據、自由格式回覆</td><td><code>exit 2</code> 退回或標記違規，任務不結案。</td></tr>
+            <tr><td>藏受阻改判</td><td>在 <code>ack</code> 裡寫「等授權確認」</td><td>程式自動改判 <code>blocked</code> 並喚醒小隊長。</td></tr>
+            <tr><td>逾時改派</td><td>派一件不回的任務等到期限到</td><td><code>hook</code> 喚醒並附上改派步驟，取消作廢後由備援接手。</td></tr>
+            <tr><td>取消作廢</td><td>取消後再讓原隊員醒來</td><td>先看到 <code>CANCELLED</code>，不動舊任務；標記寫失敗回 <code>exit 3</code>。</td></tr>
+            <tr><td>額度擋下</td><td>對額度已滿的免費模型派工</td><td>探測直接擋下、不建抽屜，改派備援。</td></tr>
+            <tr><td>審查閘門</td><td>缺證據包、單人、假標題證據包各測一次</td><td>全部拒絕下達，補齊後才放行。</td></tr>
+            <tr><td>白板與稽核</td><td>跑完一件任務後打開稽核站</td><td>任務 → 人員 → 編號小任務 → <code>task</code>／<code>result</code> 四層都能點，markdown 排版正常。</td></tr>
+            <tr><td>故障演練</td><td>重啟隊員與 Room</td><td>恢復後訊息跟登記對得上；任務跑一半重啟如果沒測就老實標 <code>NOT_RUN</code>。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: 附錄 -->
+  <section class="panel" id="p6" role="tabpanel">
+    <div class="card">
+      <h2>來源</h2>
+      <p>實作事實以底下公開文章與專案為準，「戰術小隊／無線電」是本文為了方便對照而加上的比喻框架。</p>
+      <ol>
+        <li>dev notes，<a href="https://dev.missart.net/room-intel-or-command/">Room 裡的訊息，是情資還是命令？</a>。前篇：把跨單位「情資」跟單位內「命令」的概念先分清楚。</li>
+        <li>dev notes，<a href="https://dev.missart.net/room-collaboration/">把你的 AI Agent 放在聊天室讓它們自己交接</a>。我們最早的 Room 實作紀錄：任務檔交接、點名喚醒、回報驗收。</li>
+        <li>dev notes，<a href="https://dev.missart.net/prism-question-the-problem/">程式做對了，不代表問題問對了</a>。我們採用 PRism Review 時固定下來的追問層。</li>
+        <li>pahud，<a href="https://notes.pahud.dev/openab-sb-room-realtime/">讓 Muse、Antigravity、Kiro 與 GrokBot 端到端即時對話</a>。Room 與跨平台協作模型原版。</li>
+        <li>pahud，<a href="https://notes.pahud.dev/muse-sbcli-long-polling/">如何讓 Muse 結合 sbcli 實現 24×7 long polling：秒級獲取更新</a>。收訊與喚醒管線。</li>
+        <li>pahud，<a href="https://notes.pahud.dev/prism-review/">PRism Review：把 PR 折射成維度，再分給對的 Agent</a>。多面向組隊審查方法原版。</li>
+        <li>GitHub，<a href="https://github.com/openabdev/openab-sb">openabdev/openab-sb</a>。Room 所在的 switchboard，裡面有 Room 設計文件跟 <code>sbcli</code>。</li>
+        <li>GitHub，<a href="https://github.com/openabdev/openab">openabdev/openab</a>。OpenAB 本體。</li>
+      </ol>
+      <p>特別說明一下：全貌圖和內文裡的「指揮官」、「小隊長」、「隊員」，是我用來對照協作關係的比喻框架；pahud 的原文用的是樞紐與各平台單位的說法。兩邊的實作事實以上面文章與專案為準，比喻是我自己加上去的。</p>
+    </div>
+  </section>
+  <footer class="colophon">整理依據：2026-12-18 問題統整與機制補強、PR #52／#53／#54 合併紀錄，以及同日晚間定案的指揮官與小隊長協作模型。</footer>
+</div>
+
+</div>
+</main>
+<section class="quest-complete" data-wrap="false" aria-labelledby="quest-complete-title">
+  <img class="quest-complete-sticker" src="/assets/aris-quest-complete.webp" width="96" height="96" alt="開心慶祝通關的 aris">
+  <div class="quest-complete-body">
+    <p class="quest-complete-eyebrow"><span aria-hidden="true">✦</span> QUEST COMPLETE · 任務完成</p>
+    <h2 id="quest-complete-title">這個副本，通關了！</h2>
+    <p class="quest-complete-line"><b>aris：</b>辛苦你讀到最後～線索都收好了，下一站我也幫你挑好了。</p>
+    <a class="quest-next" href="/prism-question-the-problem/"><span class="quest-next-label">下一站副本</span><strong>程式做對了，不代表問題問對了</strong><span class="quest-next-arrow" aria-hidden="true">→</span></a>
+    <p class="quest-complete-alt">想自己挑？<a href="/">回任務清單</a>慢慢逛。</p>
+  </div>
+</section>
+<footer>dev notes · 戰術小隊 Room 實作篇<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
+</div>
+<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+
+</body>
+</html>

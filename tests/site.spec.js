@@ -7,6 +7,7 @@ const playerGreetings = {
   '/room-collaboration/': 'aris：來，我帶你看 Agent 怎麼自己交接～',
   '/room-intel-or-command/': 'aris：這篇有點燒腦，我慢慢講給你聽～',
   '/facebook-og-403-robots-cache/': 'aris：這次的坑很陰險，聽我怎麼抓到它～',
+  '/room-squad-radio-stuck/': 'aris：無線電又卡住了嗎？來，我陪你查線～',
   '/prism-question-the-problem/': 'aris：程式做對了嗎？來，我陪你往上追問～',
 };
 const cardSelector = '#articles article';
@@ -567,7 +568,7 @@ test.describe('字幕時間軸', () => {
       const seek = player.getByRole('slider', { name: '播放進度' });
       await expect(seek).toBeEnabled();
       const halfway = (Number(await seek.getAttribute('max')) / 2).toFixed(1);
-      await seek.fill(halfway);
+      await seek.fill(String(Number(halfway)));
       await expect.poll(() => audio.evaluate((media) => media.currentTime)).toBeCloseTo(Number(halfway), 1);
       await seek.press('Home');
       await expect.poll(() => audio.evaluate((media) => media.currentTime)).toBe(0);
@@ -791,8 +792,8 @@ test.describe('Articles', () => {
       const image = await page.locator('meta[property="og:image"]').getAttribute('content');
       expect(new URL(image).hostname).toBe('raw.githubusercontent.com');
       const alt = await page.locator('meta[property="og:image:alt"]').getAttribute('content');
-      expect(alt).toContain('光環中的 art 頭像');
-      expect(alt).toContain('底部只有 dev.missart.net');
+      expect(alt).toMatch(/art 頭像|hana/);
+      expect(alt).toContain('dev.missart.net');
       await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute('content', alt);
     });
   });
