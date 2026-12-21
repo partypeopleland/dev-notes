@@ -7,10 +7,10 @@
 <title>robots.txt 明明寫對了，Facebook 還是說你擋住它 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/facebook-og-403-robots-cache.md">
-<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
-<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/facebook-og-403-robots-cache/article.css?v=8d8923d0f97c">
+<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
+<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/facebook-og-403-robots-cache/article.css?v=0cbe23ce7abc">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
 .ai-page { max-width: 68rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; overflow-wrap: anywhere; }
@@ -51,7 +51,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
   <h3>三條路徑，決定 Facebook 看得到還是回 403</h3>
   <p class="tab-q">本頁籤回答的問題：為什麼同一個網站、同一份 HTML，Facebook 直接抓就 403，換條路走卻能 206？</p>
 
-  <figure class="room-diagram panorama">
+
+<figure class="room-diagram panorama">
 
 
     <div class="panorama-scroll" tabindex="0" aria-label="Facebook OG 抓取路徑全貌圖，可橫向捲動">
@@ -170,12 +171,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
   <p>整件事最折騰人的地方，不是某一行設定寫錯，而是錯誤訊息把你往「站台端 <code>robots.txt</code> 沒寫對」的方向帶。你越認真改 <code>robots.txt</code>、越頻繁按 Scrape Again，畫面還是一成不變地甩你一個 <code>403</code>。接下來四個頁籤，我就照當天實際發生的順序，把怎麼開始、排除掉哪 11 件事、怎麼做隔離測試、最後怎麼繞過去，以及目前還沒驗證的假設，一條一條記清楚。</p>
 
-<div class="scenario-buttons scenario-bottom" aria-label="選擇全貌圖的路徑情境">
 
-
-
-
-      </div>
 </section>
 
 
@@ -268,6 +264,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
     <p><strong>做到第 11 步時，站台端已經沒有任何可疑項目了。</strong> 從凌晨 01:39 第一張截圖算起，一路改到晚上 21:49，橫跨 <code>bea8d96</code>、<code>e581dcc</code>、<code>ee4635f</code>、<code>4419f58</code>、<code>863cc4e</code> 這幾個 commit，我們把 <code>robots.txt</code> 寫法、OG 標籤細節、Enforce HTTPS、GitHub Pages 設定和 DNS 路徑全部翻過一輪。</p>
     <p>關鍵轉折點是第 11 輪的外部交叉驗證：六組常見爬蟲 User-Agent 用 <code>curl</code> 打全部回 <code>200</code>，Microlink 外部爬蟲正常抓出兩篇文章的標題、描述跟 <code>1200×630</code> 圖片，LINE 分享預覽也從頭到尾都正常。這些獨立證據擺在一起，已經足以證明問題不在我們站台這邊；再繼續改 <code>robots.txt</code> 只是在原地打轉，接下來必須直接測 Facebook 自己的行為。</p>
   </div>
+
+
 </section>
 
 
@@ -377,6 +375,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
     <li><strong>直接抓 <code>dev.missart.net</code> 吃的是網域級 403</strong>：任何掛在 <code>dev.missart.net</code> 底下的路徑——包含從未公開過的 <code>/og-test/</code> 和圖片檔——都會被 Facebook 直接回傳快取中的網域級 <code>403 robots.txt</code> 封鎖，所以幫文章改網址也救不了。</li>
     <li><strong>兩條繞路都有實證可行</strong>：同一份內容，Facebook 可以透過 <code>partypeopleland.github.io</code> 的 <code>301</code> 轉址讀到文字，也可以透過 <code>raw.githubusercontent.com</code> 讀到圖片。</li>
   </ol>
+
+
 </section>
 
 
@@ -446,6 +446,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
   <div class="callout signal">
     <p><strong>這個做法是務實的繞道，不是把問題「修好」。</strong> 只要直接對 <code>dev.missart.net</code> 按 Scrape Again，在 Facebook 快取還沒過期前還是會撞上 403。但至少站上要分享出去的文章卡片已經能正常顯示，不必乾等 24 小時卡在那裡。</p>
   </div>
+
+
 </section>
 
 
@@ -473,11 +475,13 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
   </div>
 
   <p>把這段經歷記下來，主要是留一份證據鏈給未來的自己（或同樣遇到 GitHub Pages ＋ Facebook Sharing Debugger 鬼打牆的人）：當 <code>curl</code>、LINE 跟第三方爬蟲全回 <code>200</code>，只有 Facebook 堅持說你的 <code>robots.txt</code> 擋住它時，先別急著把設定翻來覆去重寫十遍——開個從未分享過的路徑、對照同主網域的另一個站、再把 HTML 跟圖片拆開測，十分鐘內就能分清楚到底是自己寫錯，還是對方快取還沒放手。</p>
+
+
 </section>
 
 
 </main>
 </div>
-<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
 </body>
 </html>

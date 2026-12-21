@@ -699,8 +699,9 @@ test.describe('行動版', () => {
         lineHeight: parseFloat(getComputedStyle(element).lineHeight),
       }));
       expect(layout.height).toBeLessThanOrEqual(2 * layout.lineHeight + 1);
-      // At 390px the player measured 117.97px before tags and 139.72px with one row.
-      expect((await player.boundingBox()).height).toBeLessThanOrEqual(140);
+      // Tags above the bar plus right-bottom tools stacked under a long
+      // progress bar on mobile (art, 2026-12-22 player spec).
+      expect((await player.boundingBox()).height).toBeLessThanOrEqual(200);
       const toggle = player.getByRole('button', { name: '朗讀稿' });
       for (const open of [false, true]) {
         if (open) await toggle.click();
@@ -796,6 +797,93 @@ test.describe('Articles', () => {
       expect(alt).toMatch(/art 頭像|hana|aris/);
       expect(alt).toContain('dev.missart.net');
       await expect(page.locator('meta[name="twitter:image:alt"]')).toHaveAttribute('content', alt);
+    });
+  });
+});
+
+test.describe('一致體驗', () => {
+  test('one content width line, sticky TAB/step bars, prev/next, player shape', async ({ page, request }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await forEachArticle(request, async ({ path }) => {
+      await openPage(page, path);
+      await expect(page.locator('[data-bottom-scenario]')).toHaveCount(0);
+      await expect(page.locator('.dn-tabs')).toHaveCount(1);
+      await expect(page.locator('.dn-steps').first()).toBeVisible();
+
+      const widths = await page.evaluate(() => {
+        const wrap = document.querySelector('.wrap');
+        const style = getComputedStyle(wrap);
+        const content = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const widthOf = (selector) => document.querySelector(selector)?.getBoundingClientRect().width;
+        return {
+          content,
+          player: widthOf('.article-audio'),
+          bar: widthOf('.audio-bar'),
+          tabs: widthOf('.dn-tabs'),
+          footer: widthOf('.wrap > footer'),
+          navbar: widthOf('.site-header .frame'),
+        };
+      });
+      for (const [name, width] of Object.entries(widths)) {
+        expect(Math.abs(width - widths.content), `${path} ${name} width`).toBeLessThanOrEqual(1);
+      }
+
+      // Player geometry: chips above the bar at the left, tools right.
+      const player = await page.evaluate(() => {
+        const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const tags = rect('.article-audio .article-tags');
+        const bar = rect('.audio-bar');
+        const tools = rect('.audio-tools');
+        const timeline = rect('.audio-timeline');
+        return { tags, bar, tools, timeline };
+      });
+      expect(player.tags.bottom).toBeLessThanOrEqual(player.bar.top + 1);
+      expect(Math.abs(player.tags.left - player.bar.left)).toBeLessThanOrEqual(1);
+      expect(player.tools.right).toBeGreaterThan(player.timeline.right);
+      expect(player.timeline.width).toBeGreaterThan(200);
+
+      // Scroll deep into the first panel: both bars stick, step under TAB.
+      await page.evaluate(() => {
+        const tabs = document.querySelector('.dn-tabs');
+        window.scrollTo(0, tabs.getBoundingClientRect().top + window.scrollY + 700);
+      });
+      await page.waitForTimeout(100);
+      const stuck = await page.evaluate(() => ({
+        tabsTop: document.querySelector('.dn-tabs').getBoundingClientRect().top,
+        tabsHeight: document.querySelector('.dn-tabs').getBoundingClientRect().height,
+        stepsTop: document.querySelector('.dn-steps').getBoundingClientRect().top,
+        scrollY: window.scrollY,
+      }));
+      expect(stuck.scrollY).toBeGreaterThan(300);
+      expect(Math.abs(stuck.tabsTop)).toBeLessThanOrEqual(1);
+      expect(Math.abs(stuck.stepsTop - stuck.tabsHeight)).toBeLessThanOrEqual(2);
+
+      // Clicking a sticky step button scrolls back to the changed diagram.
+      const stepButtons = page.locator('.dn-steps button, .dn-steps label').filter({ hasNotText: '全螢幕' });
+      if (await stepButtons.count() > 1) {
+        await stepButtons.nth(1).click();
+        await page.waitForTimeout(150);
+        const afterStep = await page.evaluate(() => {
+          const change = document.querySelector(
+            'figure.panorama, .diagram-box, .flow-stage, .swap');
+          const bars = document.querySelector('.dn-tabs').getBoundingClientRect().height +
+            document.querySelector('.dn-steps').getBoundingClientRect().height;
+          return { changeTop: change.getBoundingClientRect().top, bars };
+        });
+        expect(afterStep.changeTop).toBeGreaterThanOrEqual(afterStep.bars - 2);
+        expect(afterStep.changeTop).toBeLessThan(afterStep.bars + 80);
+      }
+
+      // Prev/next from the first panel, then back.
+      const navs = page.locator('.dn-panel-nav');
+      expect(await navs.count()).toBeGreaterThan(1);
+      await navs.first().getByRole('button', { name: /下一頁/ }).click();
+      await page.waitForTimeout(150);
+      const secondNav = page.locator('.dn-panel-nav:visible').first();
+      await expect(secondNav.getByRole('button', { name: /上一頁/ })).toBeVisible();
+      await secondNav.getByRole('button', { name: /上一頁/ }).click();
+      await page.waitForTimeout(150);
+      await expect(page.locator('.dn-steps').first()).toBeVisible();
     });
   });
 });

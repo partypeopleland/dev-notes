@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>robots.txt 明明寫對了，Facebook 還是說你擋住它 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
-<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
+<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
+<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
 <link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
 <meta name="description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
 <meta name="author" content="Art">
@@ -31,7 +31,7 @@
 <meta name="twitter:description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/facebook-og-403-robots-cache/og-card.png">
 <meta name="twitter:image:alt" content="左側是標題「robots.txt 明明寫對了，Facebook 還是說你擋住它」，最後一行「你擋住它」以紫色標出。右側是光環中的 art 頭像，底部只有 dev.missart.net。">
-<link rel="stylesheet" href="article.css?v=8d8923d0f97c">
+<link rel="stylesheet" href="article.css?v=0cbe23ce7abc">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/facebook-og-403-robots-cache.md">
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/facebook-og-403-robots-cache/" + location.hash);</script>
 </head>
@@ -54,7 +54,8 @@
   <p class="lede">幫 dev.missart.net 補上 OG 卡片那天，LINE 跟 curl 全部回 200，只有 Facebook Sharing Debugger 死咬 403。把 11 輪無效修改、7 組隔離測試跟最後的繞法一次攤開。</p>
 </header>
 <section class="article-audio" aria-label="文章朗讀">
-  <div class="audio-heading">
+  <div class="article-tags"><span class="tag">Open Graph</span><span class="tag">Facebook</span><span class="tag">robots.txt</span><span class="tag">GitHub Pages</span></div>
+  <div class="audio-bar">
     <div class="audio-intro">
       <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
       <div class="audio-caption" aria-live="off">
@@ -62,21 +63,22 @@
         <p class="audio-subtitle" hidden></p>
       </div>
     </div>
-    <div class="article-tags"><span class="tag">Open Graph</span><span class="tag">Facebook</span><span class="tag">robots.txt</span><span class="tag">GitHub Pages</span></div>
-  </div>
-  <audio preload="metadata" src="audio.mp3" hidden></audio>
-  <div class="audio-controls" hidden>
-    <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
-    <div class="audio-timeline">
-      <input type="range" min="0" max="137" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:17" disabled>
-      <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:17</span></span>
+    <audio preload="metadata" src="audio.mp3" hidden></audio>
+    <div class="audio-controls" hidden>
+      <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
+      <div class="audio-timeline">
+        <input type="range" min="0" max="137" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:17" disabled>
+      </div>
+      <div class="audio-tools">
+        <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
+          </svg>
+        </button>
+        <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
+        <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:17</span></span>
+      </div>
     </div>
-    <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
-      </svg>
-    </button>
-    <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
   </div>
   <p class="audio-status" role="status"></p>
   <div class="audio-links"><a href="audio.mp3">朗讀 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
@@ -99,7 +101,7 @@
 <p>這篇是 2026-12-12 一整天的除錯紀錄。本來只是幫 <code>dev.missart.net</code>（GitHub Pages 託管的純 HTML 筆記站）補好 Open Graph 預覽卡片，LINE 丟出去立刻長得漂漂亮亮，結果轉頭丟進 Facebook Sharing Debugger，畫面直接跳 <code>403</code>，理由寫著「可能是你的 <code>robots.txt</code> 擋住了 <code>facebookexternalhit</code>」。</p>
 <p>如果照著錯誤訊息一路改下去，你會跟我一樣把 <code>robots.txt</code> 改四遍、對照範本修 OG 標籤、開 Enforce HTTPS、查 DNS 跟 Pages 設定，每一次用 <code>curl</code> 帶 Facebook 爬蟲 User-Agent 去抓都回 <code>200</code>，回頭按 Scrape Again 還是 <code>403</code>。直到晚上我們做了一輪隔離測試，才把真正的卡點抓出來——問題根本不在我們站上，而是 Facebook 那邊對整個 <code>dev.missart.net</code> 子網域留著一份網域層級的 <code>robots.txt</code> 封鎖快取。</p>
 
-<div class="room-tabs" data-tabs hidden aria-label="文章頁籤">
+<div class="room-tabs dn-tabs" data-tabs hidden aria-label="文章頁籤">
   <button type="button" id="tab-overview" aria-controls="panel-overview">全貌</button>
   <button type="button" id="tab-elimination" aria-controls="panel-elimination">現象與排除</button>
   <button type="button" id="tab-isolation" aria-controls="panel-isolation">隔離測試</button>
@@ -112,8 +114,7 @@
   <h2>三條路徑，決定 Facebook 看得到還是回 403</h2>
   <p class="tab-q">本頁籤回答的問題：為什麼同一個網站、同一份 HTML，Facebook 直接抓就 403，換條路走卻能 206？</p>
 
-  <figure class="room-diagram panorama" data-view="all">
-    <div class="diagram-controls" data-controls hidden>
+  <div class="diagram-controls dn-steps" data-controls hidden>
       <div class="scenario-buttons" role="group" aria-label="選擇全貌圖的路徑情境">
         <button type="button" data-view="all" aria-pressed="true">檢視全貌</button>
         <button type="button" data-view="direct" aria-pressed="false">直接抓取（403）</button>
@@ -122,6 +123,8 @@
       </div>
       <button type="button" data-zoom>全螢幕檢視</button>
     </div>
+<figure class="room-diagram panorama" data-view="all">
+    
     <p class="panorama-hint">可左右滑動查看完整路徑。</p>
     <div class="panorama-scroll" tabindex="0" role="region" aria-label="Facebook OG 抓取路徑全貌圖，可橫向捲動">
 <svg viewBox="0 0 960 470" role="img" aria-labelledby="panorama-title panorama-desc" xmlns="http://www.w3.org/2000/svg">
@@ -239,12 +242,7 @@
 
   <p>整件事最折騰人的地方，不是某一行設定寫錯，而是錯誤訊息把你往「站台端 <code>robots.txt</code> 沒寫對」的方向帶。你越認真改 <code>robots.txt</code>、越頻繁按 Scrape Again，畫面還是一成不變地甩你一個 <code>403</code>。接下來四個頁籤，我就照當天實際發生的順序，把怎麼開始、排除掉哪 11 件事、怎麼做隔離測試、最後怎麼繞過去，以及目前還沒驗證的假設，一條一條記清楚。</p>
 
-<div class="scenario-buttons scenario-bottom" data-bottom-scenario="true" role="group" aria-label="選擇全貌圖的路徑情境">
-        <button type="button" data-view="all" aria-pressed="true">檢視全貌</button>
-        <button type="button" data-view="direct" aria-pressed="false">直接抓取（403）</button>
-        <button type="button" data-view="githubio" aria-pressed="false">經 github.io（206）</button>
-        <button type="button" data-view="raw" aria-pressed="false">圖片走 raw（206）</button>
-      </div>
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><span class="spacer"></span><button type="button" data-goto="panel-elimination">下一頁：現象與排除 →</button></nav>
 </section>
 
 <!-- TAB 2: 現象與排除 -->
@@ -337,6 +335,8 @@
     <p><strong>做到第 11 步時，站台端已經沒有任何可疑項目了。</strong> 從凌晨 01:39 第一張截圖算起，一路改到晚上 21:49，橫跨 <code>bea8d96</code>、<code>e581dcc</code>、<code>ee4635f</code>、<code>4419f58</code>、<code>863cc4e</code> 這幾個 commit，我們把 <code>robots.txt</code> 寫法、OG 標籤細節、Enforce HTTPS、GitHub Pages 設定和 DNS 路徑全部翻過一輪。</p>
     <p>關鍵轉折點是第 11 輪的外部交叉驗證：六組常見爬蟲 User-Agent 用 <code>curl</code> 打全部回 <code>200</code>，Microlink 外部爬蟲正常抓出兩篇文章的標題、描述跟 <code>1200×630</code> 圖片，LINE 分享預覽也從頭到尾都正常。這些獨立證據擺在一起，已經足以證明問題不在我們站台這邊；再繼續改 <code>robots.txt</code> 只是在原地打轉，接下來必須直接測 Facebook 自己的行為。</p>
   </div>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-overview">← 上一頁：全貌</button><button type="button" data-goto="panel-isolation">下一頁：隔離測試 →</button></nav>
 </section>
 
 <!-- TAB 3: 隔離測試 -->
@@ -446,6 +446,8 @@
     <li><strong>直接抓 <code>dev.missart.net</code> 吃的是網域級 403</strong>：任何掛在 <code>dev.missart.net</code> 底下的路徑——包含從未公開過的 <code>/og-test/</code> 和圖片檔——都會被 Facebook 直接回傳快取中的網域級 <code>403 robots.txt</code> 封鎖，所以幫文章改網址也救不了。</li>
     <li><strong>兩條繞路都有實證可行</strong>：同一份內容，Facebook 可以透過 <code>partypeopleland.github.io</code> 的 <code>301</code> 轉址讀到文字，也可以透過 <code>raw.githubusercontent.com</code> 讀到圖片。</li>
   </ol>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-elimination">← 上一頁：現象與排除</button><button type="button" data-goto="panel-workaround">下一頁：解法與現況 →</button></nav>
 </section>
 
 <!-- TAB 4: 解法與現況 -->
@@ -515,6 +517,8 @@
   <div class="callout signal">
     <p><strong>這個做法是務實的繞道，不是把問題「修好」。</strong> 只要直接對 <code>dev.missart.net</code> 按 Scrape Again，在 Facebook 快取還沒過期前還是會撞上 403。但至少站上要分享出去的文章卡片已經能正常顯示，不必乾等 24 小時卡在那裡。</p>
   </div>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-isolation">← 上一頁：隔離測試</button><button type="button" data-goto="panel-sources">下一頁：來源與未驗證 →</button></nav>
 </section>
 
 <!-- TAB 5: 來源與未驗證 -->
@@ -542,6 +546,8 @@
   </div>
 
   <p>把這段經歷記下來，主要是留一份證據鏈給未來的自己（或同樣遇到 GitHub Pages ＋ Facebook Sharing Debugger 鬼打牆的人）：當 <code>curl</code>、LINE 跟第三方爬蟲全回 <code>200</code>，只有 Facebook 堅持說你的 <code>robots.txt</code> 擋住它時，先別急著把設定翻來覆去重寫十遍——開個從未分享過的路徑、對照同主網域的另一個站、再把 HTML 跟圖片拆開測，十分鐘內就能分清楚到底是自己寫錯，還是對方快取還沒放手。</p>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-workaround">← 上一頁：解法與現況</button></nav>
 </section>
 
 <dialog class="diagram-dialog" aria-label="圖表全螢幕檢視">
@@ -561,8 +567,8 @@
 </section>
 <footer>dev notes · Open Graph 與爬蟲排查<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
-<script src="/assets/reading-layout.js?v=15e69e8e9e11" defer></script>
-<script src="article.js?v=bd7ecafe64a7"></script>
+<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
+<script src="/assets/reading-layout.js?v=b085463d6b8e" defer></script>
+<script src="article.js?v=670b1b8ce489"></script>
 </body>
 </html>

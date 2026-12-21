@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>程式做對了，不代表問題問對了 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
-<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
+<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
+<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
 <link rel="canonical" href="https://dev.missart.net/prism-question-the-problem/">
 <meta name="description" content="pahud 的 PRism Review 是 AI 組隊審查的方法：主持者動態拆維度、派工、彙整。這篇記錄我採用時另外固定下來的追問清單——審查不只驗證程式做對了，還要敢於質疑問題定義與技術決策。">
 <meta name="author" content="Art">
@@ -31,7 +31,7 @@
 <meta name="twitter:description" content="pahud 的 PRism Review 是 AI 組隊審查的方法：主持者動態拆維度、派工、彙整。這篇記錄我採用時另外固定下來的追問清單——審查不只驗證程式做對了，還要敢於質疑問題定義與技術決策。">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/prism-question-the-problem/og-card.png">
 <meta name="twitter:image:alt" content="左側是標題「程式做對了，不代表問題問對了」和副標「PRism Review · 往上追問問題定義」，右側是光環中的 art 頭像，底部只有 dev.missart.net。">
-<link rel="stylesheet" href="article.css?v=e3adaf44c11a">
+<link rel="stylesheet" href="article.css?v=4cadfb451859">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/prism-question-the-problem.md">
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/prism-question-the-problem/" + location.hash);</script>
 </head>
@@ -54,7 +54,8 @@
   <p class="lede">pahud 的 PRism Review 是 AI 組隊審查的方法；這篇記錄我採用時，另外固定下來的一組追問：審查不只驗證程式做對了，還要敢回頭質疑——這個問題，問對了嗎？</p>
 </header>
 <section class="article-audio" aria-label="文章朗讀">
-  <div class="audio-heading">
+  <div class="article-tags"><span class="tag">PRism Review</span><span class="tag">程式審查</span><span class="tag">AI 協作</span><span class="tag">架構</span></div>
+  <div class="audio-bar">
     <div class="audio-intro">
       <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
       <div class="audio-caption" aria-live="off">
@@ -62,21 +63,22 @@
         <p class="audio-subtitle" hidden></p>
       </div>
     </div>
-    <div class="article-tags"><span class="tag">PRism Review</span><span class="tag">程式審查</span><span class="tag">AI 協作</span><span class="tag">架構</span></div>
-  </div>
-  <audio preload="metadata" src="audio.mp3" hidden></audio>
-  <div class="audio-controls" hidden>
-    <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
-    <div class="audio-timeline">
-      <input type="range" min="0" max="178" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:58" disabled>
-      <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:58</span></span>
+    <audio preload="metadata" src="audio.mp3" hidden></audio>
+    <div class="audio-controls" hidden>
+      <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
+      <div class="audio-timeline">
+        <input type="range" min="0" max="178" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:58" disabled>
+      </div>
+      <div class="audio-tools">
+        <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
+          </svg>
+        </button>
+        <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
+        <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:58</span></span>
+      </div>
     </div>
-    <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
-      </svg>
-    </button>
-    <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
   </div>
   <p class="audio-status" role="status"></p>
   <div class="audio-links"><a href="audio.mp3">朗讀 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
@@ -101,17 +103,17 @@
 <p>整理這套方法時，我和 AI 討論自己到底想補什麼，對方把我的意圖歸納成一句話，我覺得講完了：「我認為你真正希望 PRism 具備的，是一位資深工程師在審查時，敢於質疑問題定義與技術決策的能力。」先交代來源：這是那次討論裡對我意圖的歸納，不是 pahud 的原文，也不是哪位工程師的公開引言。</p>
 <p>一般程式審查回答的是「程式有沒有符合需求、有沒有寫錯」。但資深工程師還會多問一層：這個功能確實做到了，可是我們為什麼要用這個方式做？這件事情，真的應該由這個系統負責嗎？這篇就是記錄我怎麼把這一層追問，固定排進自己的審查流程裡。先說清楚：組隊審查的方法是 pahud 的；下面是我個人採用時固定下來的追問清單與輸出分類，不表示原版做不到這些——主持者本來就能依案件拆維度，我只是把某些追問從「臨場想到」改成「每案必考慮」，兩者不是誰取代誰。</p>
 
-<div class="room-tabs" data-tabs hidden>
-  <button type="button" id="tab-overview" aria-controls="panel-overview">總覽：理想架構</button>
+<div class="room-tabs dn-tabs" data-tabs hidden>
+  <button type="button" id="tab-overview" aria-controls="panel-overview">總覽</button>
   <button type="button" id="tab-panorama" aria-controls="panel-panorama">全景追問</button>
   <button type="button" id="tab-dimensions" aria-controls="panel-dimensions">七維度與七層追問</button>
   <button type="button" id="tab-questions" aria-controls="panel-questions">六組問題</button>
   <button type="button" id="tab-verdict" aria-controls="panel-verdict">裁決分類</button>
   <button type="button" id="tab-knowledge" aria-controls="panel-knowledge">隱性知識</button>
   <button type="button" id="tab-landing" aria-controls="panel-landing">對照、落地與演練</button>
-  <button type="button" id="tab-ai-guide" aria-controls="panel-ai-guide">給 AI 的操作指引</button>
-  <button type="button" id="tab-example" aria-controls="panel-example">完整範例（模擬）</button>
-  <button type="button" id="tab-shared-ending" aria-controls="panel-shared-ending">結語與參考來源</button>
+  <button type="button" id="tab-ai-guide" aria-controls="panel-ai-guide">操作指引</button>
+  <button type="button" id="tab-example" aria-controls="panel-example">範例</button>
+  <button type="button" id="tab-shared-ending" aria-controls="panel-shared-ending">參考來源</button>
 </div>
 
 <section class="room-panel" id="panel-overview">
@@ -124,15 +126,16 @@
 
   <h2>全貌圖：實際執行節點與資料流</h2>
   <p>這張圖畫的是實際在跑的東西：每個方框是一個實際節點——人（art）、主持者（aris-main，Muse）、pod agents（hana／vera／no18 合為一個節點）、aris-ops（另一位 Muse，不在 pod 裡，單獨一個節點）、文件（待審 PR、決策紀錄、證據與發現）、系統（裁決分級、實績回饋），節點固定不動；每條邊標明經由什麼途徑、流過去的是什麼資料。按場景按鈕，只亮起那一段的節點與資料流；細節在後面各 TAB。</p>
-  <figure class="room-diagram panorama">
-  <p class="panorama-hint"><strong>讀法：</strong>節點是實際的人與文件，固定不動；流程在邊上，線上面是資料種類、線下面是具體內容。主線由左往右：art → aris-main（Muse）主持派工 → pod agents（hana／vera／no18）與 aris-ops（不在 pod 裡）分維度審查 → 證據與發現 → 裁決分級；通過且測試／e2e 全過就 auto-merge（附帶的架構疑慮不擋合併、非同步確認），release 與「未完成」的待決策才回 art。手機上圖可左右滑動，頁面本身不橫捲。</p>
-  <div class="df-btns" role="group" aria-label="全貌圖場景">
+  <div class="df-btns dn-steps" role="group" aria-label="全貌圖場景">
     <button type="button" class="df-btn" data-view="all" aria-pressed="true">檢視全貌</button>
     <button type="button" class="df-btn" data-view="dispatch" aria-pressed="false">派工</button>
     <button type="button" class="df-btn" data-view="review" aria-pressed="false">審查</button>
     <button type="button" class="df-btn" data-view="verdict" aria-pressed="false">裁決</button>
     <button type="button" class="df-btn" data-view="feedback" aria-pressed="false">回饋</button>
   </div>
+<figure class="room-diagram panorama">
+  <p class="panorama-hint"><strong>讀法：</strong>節點是實際的人與文件，固定不動；流程在邊上，線上面是資料種類、線下面是具體內容。主線由左往右：art → aris-main（Muse）主持派工 → pod agents（hana／vera／no18）與 aris-ops（不在 pod 裡）分維度審查 → 證據與發現 → 裁決分級；通過且測試／e2e 全過就 auto-merge（附帶的架構疑慮不擋合併、非同步確認），release 與「未完成」的待決策才回 art。手機上圖可左右滑動，頁面本身不橫捲。</p>
+  
   <div class="panorama-scroll" role="img" aria-label="全貌圖：art 把原始意圖交給主持的 aris-main（Muse），aris-main 拆維度派工給 pod agents（hana、vera、no18 合為一個節點）與不在 pod 裡的 aris-ops 分維度審查，審查發現彙成證據與發現，進裁決分級，通過且測試／e2e 全過 auto-merge（附帶停留疑慮層的架構疑慮不阻擋合併，另行非同步請 art 確認）、release 由 art 拍板，未完成才在合併前停下回 art 決策；待審 PR 是審查對象，決策紀錄供派工前讀取、經 art 確認後寫回，實績回饋調整下一輪派工">
   <svg viewBox="0 0 1180 712" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif">
 <defs><marker id="dfA" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker><marker id="dfY" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker><marker id="dfP" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker><marker id="dfV" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c4a9ff"/></marker></defs>
@@ -221,15 +224,7 @@
     <li><strong>自動化會自己執行</strong>：排程、重試、自動核准這類沒有人盯著的行為，錯誤會自己放大。</li>
   </ul>
   <p>主持者依訊號決定深入程度，審查者則先獨立想一件事：「如果沒有指定解法，這個問題本身需要哪些事實、誰能證明這些事實？」想完再沿實際呼叫鏈比對——順序很重要，先看實作，容易被既有形狀帶著走。</p>
-  
-<div class="df-btns scenario-bottom" data-bottom-scenario="true" role="group" aria-label="全貌圖場景">
-    <button type="button" class="df-btn" data-view="all" aria-pressed="true">檢視全貌</button>
-    <button type="button" class="df-btn" data-view="dispatch" aria-pressed="false">派工</button>
-    <button type="button" class="df-btn" data-view="review" aria-pressed="false">審查</button>
-    <button type="button" class="df-btn" data-view="verdict" aria-pressed="false">裁決</button>
-    <button type="button" class="df-btn" data-view="feedback" aria-pressed="false">回饋</button>
-  </div>
-<nav class="panel-nav" aria-label="分頁導覽" hidden><span class="spacer"></span><button type="button" data-goto="panel-panorama">下一頁：全景追問 →</button></nav>
+  <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><span class="spacer"></span><button type="button" data-goto="panel-panorama">下一頁：全景追問 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-panorama">
@@ -296,7 +291,7 @@
     </tbody>
   </table></div>
   <p>越上游的錯誤，越難靠測試抓到，因為測試驗證的是「有沒有照規格做」，不是「規格本身對不對」。這也是為什麼追問要固定排進流程，而不是等某位資深工程師剛好路過。下一 TAB 的七個維度與七層追問，就是把這張圖拆成可以逐項核對的清單。</p>
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-overview">← 上一頁：總覽：理想架構</button><button type="button" data-goto="panel-dimensions">下一頁：七維度與七層追問 →</button></nav>
+  <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-overview">← 上一頁：總覽</button><button type="button" data-goto="panel-dimensions">下一頁：七維度與七層追問 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-dimensions">
@@ -341,7 +336,7 @@
   </ul>
   <div class="callout cyan"><p><strong>一條關鍵的通用指引：</strong>工單指定的作法，要和至少一個替代方向並列，用同一組判準比較（成本、責任、失敗方式、長期維護），不預設必須保留指定作法。只改善指定作法、從不比較替代方向，追問就停在下游了。</p></div>
 
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-panorama">← 上一頁：全景追問</button><button type="button" data-goto="panel-questions">下一頁：六組問題 →</button></nav>
+  <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-panorama">← 上一頁：全景追問</button><button type="button" data-goto="panel-questions">下一頁：六組問題 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-questions">
@@ -395,7 +390,7 @@
     <li>技術限制是已確認的決策，還是開發者自行設定的前提？</li>
   </ul>
   <p>原則句：試用期成立的前例，足以作為全面上線的合理依據嗎？</p>
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-dimensions">← 上一頁：七維度與七層追問</button><button type="button" data-goto="panel-verdict">下一頁：裁決分類 →</button></nav>
+  <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-dimensions">← 上一頁：七維度與七層追問</button><button type="button" data-goto="panel-verdict">下一頁：裁決分類 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-verdict">
@@ -442,7 +437,7 @@
     <li><strong>設計提問：</strong>報表查無資料時顯示 0 還是「未統計」——兩者對讀者的意思完全不同，請需求提出者確認。</li>
     <li><strong>改善建議：</strong>文件推薦先評估沿用既有標籤分類，與標題關鍵字比對並列比較維護成本與誤推率。</li>
   </ul>
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-questions">← 上一頁：六組問題</button><button type="button" data-goto="panel-knowledge">下一頁：隱性知識 →</button></nav>
+  <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-questions">← 上一頁：六組問題</button><button type="button" data-goto="panel-knowledge">下一頁：隱性知識 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-knowledge">
@@ -482,7 +477,7 @@
   </ul>
   <p>同樣的手法可以測規則的適用範圍：對外即時顯示不宜用每日彙總，內部每日彙總是否適用相同限制？若可以，例外可能取決於時效、使用目的或責任歸屬——逐一詢問，不把單一情境的疑慮擴大成全面禁止。找到反例時縮小適用範圍；答案與程式現況不同時，並列「現在怎麼做」與「希望怎麼做」，不自行選邊。</p>
 <div class="callout signal"><p>訪談的產出不是逐字稿，而是<strong>可檢查的決策</strong>：下一次審查遇到類似案件，能直接核對正例與反例，判斷這次的作法落在規則內、例外內，還是規則之外。</p></div>
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-verdict">← 上一頁：裁決分類</button><button type="button" data-goto="panel-landing">下一頁：對照、落地與演練 →</button></nav>
+  <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-verdict">← 上一頁：裁決分類</button><button type="button" data-goto="panel-landing">下一頁：對照、落地與演練 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-landing">
@@ -533,7 +528,7 @@
   <div class="callout pink"><p><strong>誠實標示樣本限制：</strong>兩次演練不足以證明穩定命中率，改善也不能全部歸因於一句指令。每次演練要記錄輸入範圍、模型、事前判準、結果與改動，讓結論可被複查；在累積到能談命中率之前，這一節的定位就是觀察，不是驗證。</p></div>
 
   <p>方法講完了。接下來兩個 TAB：一份給 AI 照做的操作指引，以及一份完整的模擬審查報告——先看怎麼裝，再看輸出長什麼樣子。</p>
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-knowledge">← 上一頁：隱性知識</button><button type="button" data-goto="panel-ai-guide">下一頁：給 AI 的操作指引 →</button></nav>
+  <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-knowledge">← 上一頁：隱性知識</button><button type="button" data-goto="panel-ai-guide">下一頁：操作指引 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-ai-guide">
@@ -695,7 +690,7 @@
     <li><strong>誠實標示樣本限制：</strong>少量演練不足以證明穩定命中率，改善也不能全部歸因於一句指令——模型差異同樣可能造成結果不同。記錄每次演練的輸入範圍、模型、事前判準、結果與改動，讓結論可被複查。</li>
   </ol>
   <div class="callout signal"><p><strong>給未來 AI 的一句話：</strong>如果你被要求「把 PRism 改得會質疑問題定義」，不要只改提示詞。依序改維度清單、派工包、裁決分級、決策紀錄格式，最後用演練檢查；每一處改動都要能回答「疑慮在這裡會不會被丟掉」。</p></div>
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-landing">← 上一頁：對照、落地與演練</button><button type="button" data-goto="panel-example">下一頁：完整範例（模擬） →</button></nav>
+  <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-landing">← 上一頁：對照、落地與演練</button><button type="button" data-goto="panel-example">下一頁：範例 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-example">
@@ -785,11 +780,11 @@
     <li><strong>七維度判定讓沉默可見：</strong>每個維度都有判定與依據摘要；若某維度通過，也要寫核對了什麼，分得清「看過沒問題」與「沒看」。</li>
     <li><strong>輸出回饋輸入：</strong>報告最後交代意見如何取捨、決策如何登錄——這次的追問答覆，就是下一次審查的決策紀錄。</li>
   </ul>
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-ai-guide">← 上一頁：給 AI 的操作指引</button><button type="button" data-goto="panel-shared-ending">下一頁：結語與參考來源 →</button></nav>
+  <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-ai-guide">← 上一頁：操作指引</button><button type="button" data-goto="panel-shared-ending">下一頁：參考來源 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-shared-ending">
-<section class="shared-ending" id="shared-ending" tabindex="-1" aria-label="結語與參考來源">
+<section class="shared-ending" id="shared-ending" tabindex="-1" aria-label="參考來源">
   <h2>結語</h2>
   <blockquote class="core">「我認為你真正希望 PRism 具備的，是一位資深工程師在審查時，敢於質疑問題定義與技術決策的能力。」<br><span style="font-size:.85em;color:var(--muted)">——整理這套方法時，AI 對我意圖的歸納（見文首來源說明），不是 pahud 原文。</span></blockquote>
   <p>即使程式完全符合規格、測試全部通過、沒有明顯錯誤，審查仍應能提出：這個功能確實做到了，但我們為什麼要用這個方式做？這件事情真的應該由這個系統負責嗎？——並且附上具體證據、系統脈絡、影響與替代方向，清楚區分哪些是已成立的問題，哪些需要人來做架構決策。「完整範例」TAB 裡的模擬報告，就是這句話落到紙面上的樣子。</p>
@@ -799,6 +794,8 @@
   </ul>
   <p>最後交代例子來源，與實際狀況一致：本文所有情境（匯出上限、庫存快照、簽核複製、設備借用、相關文章推薦等）都是彼此獨立的虛構例子，分散在不同主題示範不同追問，不對應單一真實案件，也不是把某次案件改名重演；方法部分整理自我個人採用 PRism 時固定下來的配置，演練部分只是個人觀察、不是有效性驗證。</p>
 </section>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-example">← 上一頁：範例</button></nav>
 </section>
 </main>
 <section class="quest-complete" data-wrap="false" aria-labelledby="quest-complete-title">
@@ -813,8 +810,8 @@
 </section>
 <footer>dev notes · PRism Review 與問題定義追問<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
-<script src="/assets/reading-layout.js?v=15e69e8e9e11" defer></script>
+<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
+<script src="/assets/reading-layout.js?v=b085463d6b8e" defer></script>
 <script src="article.js?v=5e63b8c7dc08"></script>
 </body>
 </html>

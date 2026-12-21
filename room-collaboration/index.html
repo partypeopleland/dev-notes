@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>把你的 AI Agent 放在聊天室讓它們自己交接 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
-<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
+<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
+<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
 <link rel="canonical" href="https://dev.missart.net/room-collaboration/">
 <meta name="description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="author" content="Art">
@@ -30,7 +30,7 @@
 <meta name="twitter:description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-collaboration/og-card.png">
 <meta name="twitter:image:alt" content="左側是標題「把你的 AI Agent 放在聊天室讓它們自己交接」和副標「協調者在 Room 點名，執行者用檔案交接」，右側是光環中的 art 頭像，底部只有 dev.missart.net。">
-<link rel="stylesheet" href="article.css?v=df55c12e14df">
+<link rel="stylesheet" href="article.css?v=5c2481477d2d">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-collaboration.md">
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/room-collaboration/" + location.hash);</script>
 </head>
@@ -53,7 +53,8 @@
   <p class="lede">用一個輕量的訊息頻道（Room）負責叫人，用檔案負責交接。內層長輪詢等新訊息，外層定時巡檢，符合條件才用指令列啟動 Agent。</p>
 </header>
 <section class="article-audio" aria-label="文章朗讀">
-  <div class="audio-heading">
+  <div class="article-tags"><span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span></div>
+  <div class="audio-bar">
     <div class="audio-intro">
       <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
       <div class="audio-caption" aria-live="off">
@@ -61,21 +62,22 @@
         <p class="audio-subtitle" hidden></p>
       </div>
     </div>
-    <div class="article-tags"><span class="tag">Room</span><span class="tag">OpenAB</span><span class="tag">AI 協作</span></div>
-  </div>
-  <audio preload="metadata" src="audio.mp3" hidden></audio>
-  <div class="audio-controls" hidden>
-    <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
-    <div class="audio-timeline">
-      <input type="range" min="0" max="131" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:11" disabled>
-      <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:11</span></span>
+    <audio preload="metadata" src="audio.mp3" hidden></audio>
+    <div class="audio-controls" hidden>
+      <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
+      <div class="audio-timeline">
+        <input type="range" min="0" max="131" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:11" disabled>
+      </div>
+      <div class="audio-tools">
+        <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
+          </svg>
+        </button>
+        <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
+        <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:11</span></span>
+      </div>
     </div>
-    <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
-      </svg>
-    </button>
-    <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
   </div>
   <p class="audio-status" role="status"></p>
   <div class="audio-links"><a href="audio.mp3">朗讀 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
@@ -115,7 +117,7 @@
       <figcaption><b>圖 2 · 背後機房：一個 Pod，兩個容器。</b>左邊容器是 Tailscale Sidecar，像門口的警衛，在門口接 443 的訊號；右邊容器是 openab-sb，兩個容器住在同一台 Pod 裡，走 127.0.0.1:8790 這條內部通道互通。各成員經由自己的工具向同一個 Room 發送或讀取訊息。</figcaption>
     </figure>
 
-<nav class="tabbar" aria-label="文章分頁">
+<nav class="tabbar dn-tabs" aria-label="文章分頁">
   <div class="tabs" role="tablist">
     <button class="tab-btn" role="tab" aria-selected="true" data-tab="overview">① 全貌圖 · 情境切換</button>
     <button class="tab-btn" role="tab" aria-selected="false" data-tab="tools">② Room 與連線工具</button>
@@ -131,7 +133,7 @@
     <div class="label">Overview — 先看懂整件事</div>
     <h2>這套機制在解決什麼問題？</h2>
     <p class="sub">當你有好幾位 AI 助手分工合作，真正的難題不是「它們會不會做事」，而是「一位做完，下一位怎麼知道要開始？」想像一個生存遊戲小隊：大家共用一條無線電頻道。有人負責指揮（協調者），有人負責執行不同任務。指揮官不需要走到每個人面前，只要在頻道裡喊名字、告訴他去看哪一份任務簡報，他就會動起來。</p>
-    <div class="scen-btns" role="group" aria-label="情境切換">
+    <div class="scen-btns dn-steps" role="group" aria-label="情境切換">
       <button class="scen-btn" aria-pressed="true" data-scen="dispatch">情境 1 · 協調者派工<small>一切的起點</small></button>
       <button class="scen-btn" aria-pressed="false" data-scen="wake">情境 2 · 喚醒與執行<small>在執行環境啟動 CLI</small></button>
       <button class="scen-btn" aria-pressed="false" data-scen="report">情境 3 · 回報與下一輪<small>做完 → 交棒</small></button>
@@ -262,14 +264,7 @@
     <p class="toc-note">這套分工的原則很單純：協調者逐一派工，執行者只接「頻道點名 + 檔案交接」，做完回報後才換下一位。責任鏈清楚，出問題時能立刻定位是哪一份文件、哪一位執行者。</p>
   </section>
 
-<div class="scen-btns scenario-bottom" data-bottom-scenario="true" role="group" aria-label="情境切換">
-      <button class="scen-btn" aria-pressed="true" data-scen="dispatch">情境 1 · 協調者派工<small>一切的起點</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="wake">情境 2 · 喚醒與執行<small>在執行環境啟動 CLI</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="report">情境 3 · 回報與下一輪<small>做完 → 交棒</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="dm">情境 4 · 點名與過濾<small>不是給我的，我不動</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="idle">情境 5 · 沒有新訊息時<small>安靜待機，不浪費資源</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="deployment">實際佈署<small>我的使用方式</small></button>
-    </div>
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><span class="spacer"></span><button type="button" data-goto="tab-tools">下一頁：② Room 與連線工具 →</button></nav>
 </div>
 
 <!-- TAB 2 -->
@@ -339,6 +334,8 @@ sbcli poll --session worker-demo --wait 25</code></pre>
     </div>
     <div class="callout violet"><p><strong>頻道怎麼點名？</strong> 訊息填上 <code class="mono">to</code> 就是指定收件人，省略時則是廣播。派工時，訊息只需帶上收件人和任務文件的位置。</p></div>
   </section>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="tab-overview">← 上一頁：① 全貌圖 · 情境切換</button><button type="button" data-goto="tab-layers">下一頁：③ 內外層實作 →</button></nav>
 </div>
 
 <!-- TAB 3 -->
@@ -396,6 +393,8 @@ agy -p "&lt;prompt&gt;"</code></pre>
       <li>如果程序中斷或卡住，協調者可能等不到回報。驗收時要確認有 <code>result.md</code> 和定向回報。</li>
     </ul>
   </section>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="tab-tools">← 上一頁：② Room 與連線工具</button><button type="button" data-goto="tab-arch">下一頁：④ 抽象架構 →</button></nav>
 </div>
 
 <!-- TAB 4 -->
@@ -566,6 +565,8 @@ agy -p "&lt;prompt&gt;"</code></pre>
     <h3>共享空間可以怎麼選？</h3>
     <p>主機掛載目錄、NAS、雲端共享資料夾或雲端文件都可以。<strong>只要參與交接的人各自能讀寫需要的內容，就能用自己環境裡方便的方式。</strong> 協調者寫任務、讀結果，執行者讀任務、寫結果。換成雲端文件時，可以在 Room 訊息裡放雙方都能開啟的文件連結，再用對應的工具讀寫。先備好文件再點名、寫好結果再回報，這兩個順序都適用。</p>
   </section>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="tab-layers">← 上一頁：③ 內外層實作</button><button type="button" data-goto="tab-handoff">下一頁：⑤ 任務交接規範 →</button></nav>
 </div>
 
 <!-- TAB 5 -->
@@ -606,6 +607,8 @@ agy -p "&lt;prompt&gt;"</code></pre>
     </table>
     <div class="callout violet"><p><strong>每一輪都有完整紀錄。</strong> 任務與結果成對保存在同一個目錄裡，事後想查「當時交代了什麼、對方回了什麼」，打開文件就看得到；需要接力時，協調者也能依同一份紀錄串接下一份任務。</p></div>
   </section>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="tab-arch">← 上一頁：④ 抽象架構</button></nav>
 </div>
 </main>
 <section class="quest-complete" data-wrap="true" aria-labelledby="quest-complete-title">
@@ -620,8 +623,8 @@ agy -p "&lt;prompt&gt;"</code></pre>
 </section>
 <footer>dev notes · Room 協作機制 — 文中主機名稱、位址與路徑皆為示意，不含任何真實 IP、憑證或內部資訊。<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
-<script src="/assets/reading-layout.js?v=15e69e8e9e11" defer></script>
+<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
+<script src="/assets/reading-layout.js?v=b085463d6b8e" defer></script>
 <script src="article.js?v=5be75f4b12d8"></script>
 </body>
 </html>

@@ -7,10 +7,10 @@
 <title>戰術小隊的無線電為什麼常卡住 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/room-squad-radio-stuck/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-squad-radio-stuck.md">
-<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
-<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/room-squad-radio-stuck/article.css?v=ae7c66865327">
+<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
+<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/room-squad-radio-stuck/article.css?v=26cb3570565a">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
 .ai-page { max-width: 68rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; overflow-wrap: anywhere; }
@@ -74,7 +74,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
       <h2>全貌圖：一趟任務怎麼從指揮官走到前線，再帶著證據回來</h2>
       <p>在聊哪裡卡住之前，先看整張地圖。我們把這套協作當成一支戰術小隊：指揮官（art）只在一開始給目標、最後拍板發布；中間兩位小隊長（<code>aris-main</code>、<code>aris-ops</code>）自己談好分工，誰接手誰帶隊到底；<strong>Room</strong> 就是小隊共用的無線電頻道，而<strong>任務簡報夾</strong>（我們平常叫它「抽屜」，目錄是 <code>room-team-work</code>）就像是共用的公文夾——無線電只負責叫人、報資料夾位置，真正的任務書跟戰報全部落在紙本檔案裡。</p>
 
-      <div class="scen" aria-label="全貌圖情境切換">
+      <div class="scen dn-steps" aria-label="全貌圖情境切換">
         <label class="btn" for="st-full">全貌</label>
         <label class="btn" for="st-dispatch">情境一：下達任務</label>
         <label class="btn" for="st-verify">情境二：驗收合併</label>
@@ -200,11 +200,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
       <p>圖上畫不下、但平常確實都在跑的還有三件事：第一是<strong>取消改派</strong>——逾時先呼叫確認在不在線，還是沒回就取消原任務、把舊簡報標記作廢，馬上改派備援，絕不傻等；第二是<strong>多面向審查（PRism）</strong>——像白光過三稜鏡，驗收時由不同審查員分看不同角度，送審前要附齊證據包，誰抓到什麼、漏了什麼都記實績，單一個人不能冒充多面向；第三是<strong>小隊長協調</strong>——兩位小隊長先自己談出共識、分好工，誰接手就誰帶到底，真的遇到繞不過的取捨才帶回指揮官拍板。</p>
     </div>
 
-<div class="scen scenario-bottom" aria-label="全貌圖情境切換">
-        <label class="btn" for="st-full">全貌</label>
-        <label class="btn" for="st-dispatch">情境一：下達任務</label>
-        <label class="btn" for="st-verify">情境二：驗收合併</label>
-      </div>
+
 </section>
 
 
@@ -214,7 +210,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
       <p>實際跑了幾天，我發現一件很現實的事：底層負責傳訊跟記帳的程式一直很穩，<strong>每次破功幾乎都出在「判斷層」</strong>——指望模型自己記得建檔、指望模型自己察覺該喊卡住、或者靠人去猜對面的沉默是不是在埋頭做事。</p>
       <p>後來我們定了一條鐵律：<strong>能用程式檢查的，就不讓模型自己判斷。</strong> 程式跑起來是原子性的，照固定步驟一次做完；模型的「自覺」卻每次都不一樣。點下面五個情境，左邊是當時卡住的現場，右邊是後來補上的解法；點右邊任一張解法卡，底下會展開它的邏輯流程圖，看程式怎麼做判斷、分支往哪裡走。</p>
 
-      <div class="scen cause-scen" aria-label="五個卡住情境">
+      <div class="scen cause-scen dn-steps" aria-label="五個卡住情境">
         <label class="btn" for="cg-1">1 沉默下達</label>
         <label class="btn" for="cg-2">2 收到藏受阻</label>
         <label class="btn" for="cg-3">3 額度喊不出</label>
@@ -727,13 +723,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
       </div>
     </div>
 
-<div class="scen cause-scen scenario-bottom" aria-label="五個卡住情境">
-        <label class="btn" for="cg-1">1 沉默下達</label>
-        <label class="btn" for="cg-2">2 收到藏受阻</label>
-        <label class="btn" for="cg-3">3 額度喊不出</label>
-        <label class="btn" for="cg-4">4 取消殘留</label>
-        <label class="btn" for="cg-5">5 證據包缺失</label>
-      </div>
+
 </section>
 
 
@@ -777,7 +767,9 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
         <div class="edesc">整張表攤開來看，最後還留給人把關的其實只剩三件事——<strong>審查品質、目標取捨、發布拍板</strong>——而且這三件事本來就該人來做。把雜事跟防呆交給程式，人才有餘裕顧好這三關。</div>
       </div>
     </div>
-  </section>
+
+
+</section>
 
 
   <section class="panel" id="p5">
@@ -907,7 +899,9 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
         <div class="edesc">這套東西刻意不全部塞在同一台機器上。<strong>aris VM 守「時間」</strong>：<code>hook</code> 巡邏、<code>pending</code> 登記表（放期限與回報狀態）、<code>inbox</code> 收件匣（先把訊息接住防漏）都在這裡。<strong>nuc 守「頻道與證據」</strong>：Room 本體、任務簡報夾（抽屜，放 <code>task.md</code>、<code>result.md</code> 與作廢標記）、<code>status</code> 狀態白板（每人只寫自己一行，是留底不是通知）、稽核站全都在 nuc。重要的進度再 commit／push 到 GitHub 存查。</div>
       </div>
     </div>
-  </section>
+
+
+</section>
 
 
   <section class="panel" id="p7">
@@ -1071,7 +1065,9 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
         </table>
       </div>
     </div>
-  </section>
+
+
+</section>
 
 
   <section class="panel" id="p6">
@@ -1090,13 +1086,15 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
       </ol>
       <p>特別說明一下：全貌圖和內文裡的「指揮官」、「小隊長」、「隊員」，是我用來對照協作關係的比喻框架；pahud 的原文用的是樞紐與各平台單位的說法。兩邊的實作事實以上面文章與專案為準，比喻是我自己加上去的。</p>
     </div>
-  </section>
+
+
+</section>
   <footer class="colophon">整理依據：2026-12-18 問題統整與機制補強、PR #52／#53／#54 合併紀錄，以及同日晚間定案的指揮官與小隊長協作模型。</footer>
 </div>
 
 
 </main>
 </div>
-<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
 </body>
 </html>

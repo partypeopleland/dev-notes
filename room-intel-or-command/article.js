@@ -69,7 +69,7 @@ document.querySelectorAll(".room-panel a[href^='#']").forEach(link => {
 showFragment();
 
 const panorama = document.querySelector(".panorama");
-const scenarioButtons = [...panorama.querySelectorAll("button[data-view]")];
+const scenarioButtons = [...document.querySelectorAll(".dn-steps button[data-view]")];
 scenarioButtons.forEach(button => {
   button.addEventListener("click", () => {
     panorama.dataset.view = button.dataset.view;
@@ -83,7 +83,7 @@ const dialog = document.querySelector(".diagram-dialog");
 const dialogBody = dialog.querySelector(".dialog-diagram");
 document.querySelectorAll("[data-controls]").forEach(controls => {
   const button = controls.querySelector("[data-zoom]");
-  const figure = button.closest("figure");
+  const figure = button.closest(".room-panel").querySelector("figure.panorama");
   button.addEventListener("click", () => {
     const placeholder = document.createTextNode("");
     figure.before(placeholder);

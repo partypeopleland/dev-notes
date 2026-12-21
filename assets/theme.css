@@ -18,6 +18,8 @@
   --shadow: 0 12px 34px rgb(3 2 11 / .55);
   --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --content-width: 1120px;
+  --dn-tabs-h: 65px;
   --page-bg: radial-gradient(ellipse at 96% 0%, #241443 0%, transparent 58%), var(--bg);
 }
 
@@ -43,32 +45,23 @@ html { scroll-behavior: auto; }
   color: var(--accent);
 }
 
+/* Article audio player (template-owned, art 2026-12-22): tag chips above
+   the player at the left; one full-content-width bar with avatar+greeting
+   at the left, play + long progress in the middle, transcript/speed/time
+   at the right-bottom; transcript expands below the whole player. */
 .article-audio {
-  max-inline-size: 46rem;
+  width: 100%;
   margin-block: 1rem 1.5rem;
-  padding: .65rem .85rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: linear-gradient(115deg, #211633, var(--surface) 64%);
 }
-
+.article-audio *, .article-audio *::before, .article-audio *::after { box-sizing: border-box; }
 .article-audio [hidden] { display: none; }
-
-.audio-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .2rem .65rem;
-}
-
+.article-audio > .article-tags { margin: 0 0 .45rem; justify-content: flex-start; }
 .article-tags {
   display: flex;
   flex-wrap: wrap;
   gap: .25rem;
   max-inline-size: 100%;
 }
-
 .article-tags .tag {
   box-sizing: border-box;
   max-inline-size: 100%;
@@ -81,51 +74,47 @@ html { scroll-behavior: auto; }
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-
 .wrap > .article-tags { margin-block: 1rem; }
-
+.audio-bar {
+  display: grid;
+  grid-template-columns: minmax(240px, 34%) minmax(0, 1fr);
+  align-items: center;
+  gap: .5rem 1.25rem;
+  width: 100%;
+  padding: .55rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(115deg, #211633, var(--surface) 64%);
+}
 .audio-intro {
-  flex: none;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: clamp(.45rem, 2vw, .85rem);
-  width: min(100%, max(50%, 20rem));
+  gap: .65rem;
+  min-width: 0;
 }
-
 .audio-avatar {
   display: block;
-  box-sizing: border-box;
   border: 2px solid #f29bc7;
   border-radius: 50%;
   background: var(--surface2);
   object-fit: cover;
 }
-
 .audio-caption p {
   margin: 0;
   color: var(--ink);
   font-size: .88rem;
-  line-height: 1.5;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
-
 .audio-caption b { color: var(--violet); }
-
-.audio-clock {
-  color: var(--muted);
-  font: .75rem var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
 .audio-controls {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: clamp(.35rem, 2vw, .65rem);
-  margin-top: .45rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: .35rem .65rem;
+  min-width: 0;
 }
-
 .article-audio button {
   min-height: 44px;
   border: 1px solid var(--line);
@@ -136,52 +125,38 @@ html { scroll-behavior: auto; }
   font-size: .8rem;
   cursor: pointer;
 }
-
 .article-audio button:hover { border-color: var(--violet); }
-
 .article-audio :is(button, input, a):focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: 3px;
 }
-
 .article-audio .audio-play {
   display: grid;
   width: 44px;
   place-items: center;
+  align-self: center;
   padding: 0;
   border-color: var(--accent);
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-ink);
 }
-
 .article-audio .audio-play:hover { background: #a6f4ff; }
-
 .audio-play span {
   margin-left: 3px;
   border-block: 7px solid transparent;
   border-left: 11px solid currentColor;
 }
-
 .is-playing .audio-play span {
-  box-sizing: border-box;
   width: 12px;
   height: 14px;
   margin: 0;
   border: 0;
   border-inline: 4px solid currentColor;
 }
-
-.article-audio .audio-speed {
-  min-width: 56px;
-  padding: 0 .35rem;
-  color: var(--signal);
-  font-family: var(--mono);
-}
-
+.audio-timeline { align-self: center; min-width: 0; }
 .audio-timeline input {
   display: block;
-  box-sizing: border-box;
   width: 100%;
   height: 24px;
   margin: 0;
@@ -189,9 +164,7 @@ html { scroll-behavior: auto; }
   background: linear-gradient(to right, var(--accent) var(--played, 0%), var(--line) var(--played, 0%)) center / 100% 4px no-repeat;
   cursor: pointer;
 }
-
 .audio-timeline input:disabled { cursor: default; opacity: .55; }
-
 .audio-timeline input::-webkit-slider-thumb {
   appearance: none;
   width: 12px;
@@ -200,7 +173,6 @@ html { scroll-behavior: auto; }
   border-radius: 50%;
   background: var(--accent);
 }
-
 .audio-timeline input::-moz-range-thumb {
   width: 12px;
   height: 12px;
@@ -208,82 +180,99 @@ html { scroll-behavior: auto; }
   border-radius: 50%;
   background: var(--accent);
 }
-
-.audio-clock {
-  display: block;
-  text-align: right;
+.audio-tools {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  justify-self: end;
 }
-
 .audio-transcript-toggle {
   display: grid;
   width: 44px;
   place-items: center;
   padding: 0;
 }
-
-.article-audio .audio-transcript-toggle[aria-expanded="true"],
-.audio-transcript-copy button[aria-current="true"] {
+.article-audio .audio-speed {
+  min-width: 52px;
+  padding: 0 .35rem;
+  color: var(--signal);
+  font-family: var(--mono);
+}
+.audio-clock {
+  color: var(--muted);
+  font: .75rem var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.article-audio .audio-transcript-toggle[aria-expanded="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
 }
-
 .audio-transcript {
   display: grid;
   grid-template-rows: 1fr;
+  width: 100%;
   transition: grid-template-rows .25s ease, visibility .25s;
 }
-
 .audio-transcript[inert] {
   grid-template-rows: 0fr;
   visibility: hidden;
 }
-
 .audio-transcript-inner { overflow: hidden; }
-
 .audio-transcript-copy {
   max-height: 13rem;
   overflow: auto;
   overscroll-behavior: contain;
-  margin-top: .7rem;
-  padding: .5rem;
-  border-inline-start: 2px solid var(--violet);
-  border-radius: 6px;
+  margin-top: .5rem;
+  padding: .55rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   background: var(--bg);
-  color: var(--ink);
+  color: var(--muted);
   font-size: .95rem;
-  line-height: 1.85;
+  line-height: 1.55;
   overflow-wrap: anywhere;
 }
-
 .audio-transcript-copy p { margin: 0; }
-.audio-transcript-copy p + p { margin-top: .5em; }
-
+.audio-transcript-copy p + p { margin-top: .35em; }
 .audio-transcript-copy button {
   display: block;
   width: 100%;
-  padding: .25rem .5rem;
-  border-color: transparent;
+  min-height: 0;
+  padding: .12rem .35rem;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: start;
   overflow-wrap: inherit;
 }
-
+.audio-transcript-copy button:hover { color: var(--ink); border-color: transparent; }
+/* Current sentence: colour only, no border box (art 2026-12-22). */
+.audio-transcript-copy button[aria-current="true"] {
+  border: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
 .audio-status { margin: 0; color: var(--signal); font-size: .85rem; }
 .audio-status:not(:empty), .audio-links { margin-top: .45rem; }
 .audio-links a { color: var(--accent); }
-
+@media (max-width: 720px) {
+  .audio-bar { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+  /* Progress stays long; transcript/speed/time sit at the right-bottom. */
+  .audio-controls { grid-template-columns: auto minmax(0, 1fr); }
+  .audio-tools { grid-column: 1 / -1; justify-self: end; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .is-playing .audio-avatar { animation: audio-ring 1.8s ease-out infinite; }
 }
-
 @keyframes audio-ring {
   from { box-shadow: 0 0 0 0 rgb(242 155 199 / .55); }
   to { box-shadow: 0 0 0 5px rgb(242 155 199 / 0); }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .audio-transcript { transition: none; }
 }
@@ -388,11 +377,192 @@ html { scroll-behavior: auto; }
   .quest-next:hover .quest-next-arrow { transform: none; }
 }
 
-/* fixed layout template: body/wrap/header/footer owned by template, not articles */
-body { margin:0; background:var(--page-bg, #0b0a17); color:var(--ink, #f6f1ff); font:17px/1.8 var(--sans, system-ui, sans-serif); }
-.wrap { max-width:1160px; margin:0 auto; padding:32px 20px 64px; }
-.wrap > footer { margin-top:2.5rem; padding-top:1rem; border-top:1px solid var(--line, #44345e); color:var(--muted, #bdb1d2); font-size:.875rem; line-height:1.7; }
-@media (max-width:640px){ .wrap{padding:20px 12px 48px;} }
+/* ===== Consistent experience spec (art, 2026-12-22) =====
+   One content width line site-wide for articles: body text, card inner
+   text, lists, tables, button rows and the player all span the same
+   --content-width. The template owns skeleton width, layer-1 chapter
+   TABs, layer-2 panorama step buttons, prev/next panel nav and footer.
+   Article CSS styles content only and must not redefine these
+   (pre_publish_gate.py enforces it). */
+body { margin: 0; background: var(--page-bg); color: var(--ink); font: 17px/1.8 var(--sans); }
+.wrap {
+  box-sizing: border-box;
+  width: min(calc(var(--content-width) + 40px), 100%);
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+.wrap *, .wrap *::before, .wrap *::after { box-sizing: border-box; }
+.wrap > header h1 { font-size: clamp(28px, 4.4vw, 40px); line-height: 1.28; margin: 24px 0 12px; }
+.wrap > header .lede { margin: 0; color: var(--muted); font-size: 18px; line-height: 1.8; }
+.wrap > footer {
+  margin-top: 2.5rem; padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 14px; line-height: 1.7;
+}
+.wrap > footer a { color: var(--accent); }
 
-/* Bottom copy of panorama scenario buttons (build.py relocation). */
-.scenario-bottom { margin-top: 1.25rem; }
+/* Text and blocks: no narrower measure than the content line. Card inner
+   text fills the card content box; tables span the full width. */
+.wrap main p, .wrap main ul, .wrap main ol, .wrap main pre,
+.wrap main blockquote, .wrap .callout, .wrap .guide-grid,
+.wrap .legend-list, .wrap .table-wrap, .wrap .tablewrap,
+.wrap .mini-diagram, .wrap .room-sources, .wrap .ask-list,
+.wrap .step-list, .wrap .review-sample, .wrap .intro, .wrap .lead,
+.wrap .card > p, .wrap .card > ul, .wrap .card > ol,
+.wrap .step-points, .wrap figure, .wrap .diagram-box,
+.wrap .flow-stage, .wrap .arch-stage, .wrap .key-idea {
+  max-width: none;
+}
+.wrap main table { width: 100%; }
+.wrap .card, .wrap section.card { padding: 24px; }
+
+/* Layer 1: chapter TABs. Sticky at the viewport top on every article.
+   Bigger, squarer, accent-filled when selected. */
+.dn-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin: 1.5rem 0 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+}
+.dn-tabs[hidden] { display: none; }
+.dn-tabs .tabs { display: contents; }
+.dn-tabs button, .dn-tabs label.btn, .dn-tabs .tab-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 9px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dn-tabs button:hover, .dn-tabs label.btn:hover, .dn-tabs .tab-btn:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.dn-tabs button[aria-selected="true"], .dn-tabs label.btn[aria-selected="true"],
+.dn-tabs .tab-btn[aria-selected="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.dn-tabs :focus-visible, .dn-steps :focus-visible, .dn-panel-nav :focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 2px;
+}
+
+/* Layer 2: panorama step buttons. Also sticky, directly under layer 1
+   (reading-layout.js measures the TAB bar into --dn-tabs-h). Smaller
+   pills, violet-soft when selected, so the hierarchy reads at a glance.
+   No bottom duplicate copy. */
+.dn-steps {
+  position: sticky;
+  top: var(--dn-tabs-h);
+  z-index: 29;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  margin: 14px 0;
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px);
+}
+.dn-steps[hidden] { display: none; }
+.dn-steps .scenario-buttons { display: contents; }
+.dn-steps button, .dn-steps label.btn, .dn-steps .scen-btn, .dn-steps .df-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface2);
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dn-steps button small, .dn-steps .scen-btn small {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dn-steps button:hover, .dn-steps label.btn:hover,
+.dn-steps .scen-btn:hover, .dn-steps .df-btn:hover {
+  color: var(--ink);
+  border-color: var(--violet);
+}
+.dn-steps button[aria-pressed="true"], .dn-steps label.btn[aria-pressed="true"],
+.dn-steps .scen-btn[aria-pressed="true"], .dn-steps .df-btn[aria-pressed="true"] {
+  background: #2a2047;
+  border-color: var(--violet);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--violet);
+}
+.dn-steps button[aria-pressed="true"] small { color: var(--violet); }
+.dn-steps [data-zoom] { margin-left: auto; }
+
+/* Prev/next page (prism design, site-wide via build.py generation). */
+.dn-panel-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-top: 2.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.dn-panel-nav[hidden] { display: none; }
+.dn-panel-nav .spacer { flex: 1; }
+.dn-panel-nav button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.dn-panel-nav button:hover { border-color: var(--accent); color: var(--accent); }
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .wrap { padding: 20px 12px 48px; }
+  .wrap .card, .wrap section.card { padding: 18px 14px; }
+  .dn-tabs button, .dn-tabs label.btn, .dn-tabs .tab-btn { padding: 8px 14px; font-size: 14px; }
+  .dn-steps button, .dn-steps label.btn, .dn-steps .scen-btn, .dn-steps .df-btn {
+    padding: 6px 12px; font-size: 13px;
+  }
+}
+@media print {
+  .dn-tabs, .dn-steps, .dn-panel-nav { display: none !important; }
+}

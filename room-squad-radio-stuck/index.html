@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>戰術小隊的無線電為什麼常卡住 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
-<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
+<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
+<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
 <link rel="canonical" href="https://dev.missart.net/room-squad-radio-stuck/">
 <meta name="description" content="把 AI 協作當成一支戰術小隊真的跑起來之後，命令喊出去沒人收到、「收到」裡藏著卡關、隊員額度撞天花板連喊救命都喊不出來。這篇記錄每個坑的現場與解法：roger 握手、三段回報、程式把關，以及卡一次訂一條規則。">
 <meta name="author" content="Art">
@@ -31,7 +31,7 @@
 <meta name="twitter:description" content="把 AI 協作當成一支戰術小隊真的跑起來之後，命令喊出去沒人收到、「收到」裡藏著卡關、隊員額度撞天花板連喊救命都喊不出來。這篇記錄每個坑的現場與解法：roger 握手、三段回報、程式把關，以及卡一次訂一條規則。">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-squad-radio-stuck/og-card.png">
 <meta name="twitter:image:alt" content="滿版 hana 日式半寫實畫風，凌晨戴耳機對著麥克風錄 podcast、一邊看稿，左側標題「戰術小隊的無線電為什麼常卡住」，底部 dev.missart.net。">
-<link rel="stylesheet" href="article.css?v=ae7c66865327">
+<link rel="stylesheet" href="article.css?v=26cb3570565a">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-squad-radio-stuck.md">
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/room-squad-radio-stuck/" + location.hash);</script>
 </head>
@@ -54,7 +54,8 @@
   <p class="lede">概念前一篇已經分清楚了；這篇直接聊真的搭起來跑之後踩到的坑——沉默下達、收到藏受阻、額度喊不出來，以及我們怎麼用程式與規則一條一條堵回去。</p>
 </header>
 <section class="article-audio" aria-label="文章朗讀">
-  <div class="audio-heading">
+  <div class="article-tags"><span class="tag">Room</span><span class="tag">AI 協作</span><span class="tag">戰術小隊</span><span class="tag">派工</span></div>
+  <div class="audio-bar">
     <div class="audio-intro">
       <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
       <div class="audio-caption" aria-live="off">
@@ -62,21 +63,22 @@
         <p class="audio-subtitle" hidden></p>
       </div>
     </div>
-    <div class="article-tags"><span class="tag">Room</span><span class="tag">AI 協作</span><span class="tag">戰術小隊</span><span class="tag">派工</span></div>
-  </div>
-  <audio preload="metadata" src="audio.mp3" hidden></audio>
-  <div class="audio-controls" hidden>
-    <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
-    <div class="audio-timeline">
-      <input type="range" min="0" max="159" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:39" disabled>
-      <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:39</span></span>
+    <audio preload="metadata" src="audio.mp3" hidden></audio>
+    <div class="audio-controls" hidden>
+      <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
+      <div class="audio-timeline">
+        <input type="range" min="0" max="159" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:39" disabled>
+      </div>
+      <div class="audio-tools">
+        <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
+          </svg>
+        </button>
+        <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
+        <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:39</span></span>
+      </div>
     </div>
-    <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
-      </svg>
-    </button>
-    <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
   </div>
   <p class="audio-status" role="status"></p>
   <div class="audio-links"><a href="audio.mp3">朗讀 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
@@ -122,12 +124,12 @@
 <input class="statein" type="radio" name="sol4" id="sol4-a" checked>
 <input class="statein" type="radio" name="sol5" id="sol5-a" checked>
 <div class="squad-article">
-<nav class="tabs" aria-label="文章分頁">
+<nav class="tabs dn-tabs" aria-label="文章分頁">
     <label class="btn" for="tab-p1">全貌圖</label>
     <label class="btn" for="tab-p3">卡住與解法</label>
     <label class="btn" for="tab-p4">陸續訂出的規則</label>
     <label class="btn" for="tab-p5">程式碼全貌</label>
-    <label class="btn" for="tab-p7">給 AI 的操作指引</label>
+    <label class="btn" for="tab-p7">操作指引</label>
     <label class="btn" for="tab-p6">附錄</label>
   </nav>
 
@@ -137,7 +139,7 @@
       <h2>全貌圖：一趟任務怎麼從指揮官走到前線，再帶著證據回來</h2>
       <p>在聊哪裡卡住之前，先看整張地圖。我們把這套協作當成一支戰術小隊：指揮官（art）只在一開始給目標、最後拍板發布；中間兩位小隊長（<code>aris-main</code>、<code>aris-ops</code>）自己談好分工，誰接手誰帶隊到底；<strong>Room</strong> 就是小隊共用的無線電頻道，而<strong>任務簡報夾</strong>（我們平常叫它「抽屜」，目錄是 <code>room-team-work</code>）就像是共用的公文夾——無線電只負責叫人、報資料夾位置，真正的任務書跟戰報全部落在紙本檔案裡。</p>
 
-      <div class="scen" aria-label="全貌圖情境切換">
+      <div class="scen dn-steps" aria-label="全貌圖情境切換">
         <label class="btn" for="st-full">全貌</label>
         <label class="btn" for="st-dispatch">情境一：下達任務</label>
         <label class="btn" for="st-verify">情境二：驗收合併</label>
@@ -263,11 +265,7 @@
       <p>圖上畫不下、但平常確實都在跑的還有三件事：第一是<strong>取消改派</strong>——逾時先呼叫確認在不在線，還是沒回就取消原任務、把舊簡報標記作廢，馬上改派備援，絕不傻等；第二是<strong>多面向審查（PRism）</strong>——像白光過三稜鏡，驗收時由不同審查員分看不同角度，送審前要附齊證據包，誰抓到什麼、漏了什麼都記實績，單一個人不能冒充多面向；第三是<strong>小隊長協調</strong>——兩位小隊長先自己談出共識、分好工，誰接手就誰帶到底，真的遇到繞不過的取捨才帶回指揮官拍板。</p>
     </div>
   
-<div class="scen scenario-bottom" data-bottom-scenario="true" aria-label="全貌圖情境切換">
-        <label class="btn" for="st-full">全貌</label>
-        <label class="btn" for="st-dispatch">情境一：下達任務</label>
-        <label class="btn" for="st-verify">情境二：驗收合併</label>
-      </div>
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><span class="spacer"></span><button type="button" data-goto="p3">下一頁：卡住與解法 →</button></nav>
 </section>
 
   <!-- TAB 2: 卡住與解法 -->
@@ -277,7 +275,7 @@
       <p>實際跑了幾天，我發現一件很現實的事：底層負責傳訊跟記帳的程式一直很穩，<strong>每次破功幾乎都出在「判斷層」</strong>——指望模型自己記得建檔、指望模型自己察覺該喊卡住、或者靠人去猜對面的沉默是不是在埋頭做事。</p>
       <p>後來我們定了一條鐵律：<strong>能用程式檢查的，就不讓模型自己判斷。</strong> 程式跑起來是原子性的，照固定步驟一次做完；模型的「自覺」卻每次都不一樣。點下面五個情境，左邊是當時卡住的現場，右邊是後來補上的解法；點右邊任一張解法卡，底下會展開它的邏輯流程圖，看程式怎麼做判斷、分支往哪裡走。</p>
 
-      <div class="scen cause-scen" aria-label="五個卡住情境">
+      <div class="scen cause-scen dn-steps" aria-label="五個卡住情境">
         <label class="btn" for="cg-1">1 沉默下達</label>
         <label class="btn" for="cg-2">2 收到藏受阻</label>
         <label class="btn" for="cg-3">3 額度喊不出</label>
@@ -790,13 +788,7 @@
       </div>
     </div>
   
-<div class="scen cause-scen scenario-bottom" data-bottom-scenario="true" aria-label="五個卡住情境">
-        <label class="btn" for="cg-1">1 沉默下達</label>
-        <label class="btn" for="cg-2">2 收到藏受阻</label>
-        <label class="btn" for="cg-3">3 額度喊不出</label>
-        <label class="btn" for="cg-4">4 取消殘留</label>
-        <label class="btn" for="cg-5">5 證據包缺失</label>
-      </div>
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="p1">← 上一頁：全貌圖</button><button type="button" data-goto="p4">下一頁：陸續訂出的規則 →</button></nav>
 </section>
 
   <!-- TAB 3: 陸續訂出的規則 -->
@@ -840,7 +832,9 @@
         <div class="edesc">整張表攤開來看，最後還留給人把關的其實只剩三件事——<strong>審查品質、目標取捨、發布拍板</strong>——而且這三件事本來就該人來做。把雜事跟防呆交給程式，人才有餘裕顧好這三關。</div>
       </div>
     </div>
-  </section>
+  
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="p3">← 上一頁：卡住與解法</button><button type="button" data-goto="p5">下一頁：程式碼全貌 →</button></nav>
+</section>
 
   <!-- TAB 4: 程式碼全貌 -->
   <section class="panel" id="p5" role="tabpanel">
@@ -970,7 +964,9 @@
         <div class="edesc">這套東西刻意不全部塞在同一台機器上。<strong>aris VM 守「時間」</strong>：<code>hook</code> 巡邏、<code>pending</code> 登記表（放期限與回報狀態）、<code>inbox</code> 收件匣（先把訊息接住防漏）都在這裡。<strong>nuc 守「頻道與證據」</strong>：Room 本體、任務簡報夾（抽屜，放 <code>task.md</code>、<code>result.md</code> 與作廢標記）、<code>status</code> 狀態白板（每人只寫自己一行，是留底不是通知）、稽核站全都在 nuc。重要的進度再 commit／push 到 GitHub 存查。</div>
       </div>
     </div>
-  </section>
+  
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="p4">← 上一頁：陸續訂出的規則</button><button type="button" data-goto="p7">下一頁：操作指引 →</button></nav>
+</section>
 
   <!-- TAB 5: 給 AI 的操作指引 -->
   <section class="panel" id="p7" role="tabpanel">
@@ -1134,7 +1130,9 @@
         </table>
       </div>
     </div>
-  </section>
+  
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="p5">← 上一頁：程式碼全貌</button><button type="button" data-goto="p6">下一頁：附錄 →</button></nav>
+</section>
 
   <!-- TAB 6: 附錄 -->
   <section class="panel" id="p6" role="tabpanel">
@@ -1153,7 +1151,9 @@
       </ol>
       <p>特別說明一下：全貌圖和內文裡的「指揮官」、「小隊長」、「隊員」，是我用來對照協作關係的比喻框架；pahud 的原文用的是樞紐與各平台單位的說法。兩邊的實作事實以上面文章與專案為準，比喻是我自己加上去的。</p>
     </div>
-  </section>
+  
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="p7">← 上一頁：操作指引</button></nav>
+</section>
   <footer class="colophon">整理依據：2026-12-18 問題統整與機制補強、PR #52／#53／#54 合併紀錄，以及同日晚間定案的指揮官與小隊長協作模型。</footer>
 </div>
 
@@ -1171,8 +1171,8 @@
 </section>
 <footer>dev notes · 戰術小隊 Room 實作篇<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
-<script src="/assets/reading-layout.js?v=15e69e8e9e11" defer></script>
+<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
+<script src="/assets/reading-layout.js?v=b085463d6b8e" defer></script>
 
 </body>
 </html>

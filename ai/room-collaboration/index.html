@@ -7,10 +7,10 @@
 <title>把你的 AI Agent 放在聊天室讓它們自己交接 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/room-collaboration/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-collaboration.md">
-<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
-<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/room-collaboration/article.css?v=df55c12e14df">
+<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
+<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/room-collaboration/article.css?v=5c2481477d2d">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
 .ai-page { max-width: 68rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; overflow-wrap: anywhere; }
@@ -253,6 +253,8 @@ sbcli poll --session worker-demo --wait 25</code></pre>
     </div>
     <div class="callout violet"><p><strong>頻道怎麼點名？</strong> 訊息填上 <code class="mono">to</code> 就是指定收件人，省略時則是廣播。派工時，訊息只需帶上收件人和任務文件的位置。</p></div>
   </section>
+
+
 </div>
 
 
@@ -310,6 +312,8 @@ agy -p "&lt;prompt&gt;"</code></pre>
       <li>如果程序中斷或卡住，協調者可能等不到回報。驗收時要確認有 <code>result.md</code> 和定向回報。</li>
     </ul>
   </section>
+
+
 </div>
 
 
@@ -424,6 +428,8 @@ agy -p "&lt;prompt&gt;"</code></pre>
     <h4>共享空間可以怎麼選？</h4>
     <p>主機掛載目錄、NAS、雲端共享資料夾或雲端文件都可以。<strong>只要參與交接的人各自能讀寫需要的內容，就能用自己環境裡方便的方式。</strong> 協調者寫任務、讀結果，執行者讀任務、寫結果。換成雲端文件時，可以在 Room 訊息裡放雙方都能開啟的文件連結，再用對應的工具讀寫。先備好文件再點名、寫好結果再回報，這兩個順序都適用。</p>
   </section>
+
+
 </div>
 
 
@@ -464,9 +470,11 @@ agy -p "&lt;prompt&gt;"</code></pre>
     </table>
     <div class="callout violet"><p><strong>每一輪都有完整紀錄。</strong> 任務與結果成對保存在同一個目錄裡，事後想查「當時交代了什麼、對方回了什麼」，打開文件就看得到；需要接力時，協調者也能依同一份紀錄串接下一份任務。</p></div>
   </section>
+
+
 </div>
 </main>
 </div>
-<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
 </body>
 </html>

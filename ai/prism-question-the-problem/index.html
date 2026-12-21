@@ -7,10 +7,10 @@
 <title>程式做對了，不代表問題問對了 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/prism-question-the-problem/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/prism-question-the-problem.md">
-<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
-<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/prism-question-the-problem/article.css?v=e3adaf44c11a">
+<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
+<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/prism-question-the-problem/article.css?v=4cadfb451859">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
 .ai-page { max-width: 68rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; overflow-wrap: anywhere; }
@@ -46,7 +46,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 
 
-<section id="panel-overview"><h2>總覽：理想架構</h2>
+<section id="panel-overview"><h2>總覽</h2>
   <h3>結論先行：三件事</h3>
   <div class="guide-grid">
     <div class="guide-card"><h4>1 · 固定追問層次</h4><p>在需求符合性與程式正確性之外，固定考慮設計合理性、架構一致性、資料責任、需求合理性與長期影響，不靠審查者當天有沒有想到。</p></div>
@@ -56,15 +56,16 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
   <h3>全貌圖：實際執行節點與資料流</h3>
   <p>這張圖畫的是實際在跑的東西：每個方框是一個實際節點——人（art）、主持者（aris-main，Muse）、pod agents（hana／vera／no18 合為一個節點）、aris-ops（另一位 Muse，不在 pod 裡，單獨一個節點）、文件（待審 PR、決策紀錄、證據與發現）、系統（裁決分級、實績回饋），節點固定不動；每條邊標明經由什麼途徑、流過去的是什麼資料。按場景按鈕，只亮起那一段的節點與資料流；細節在後面各 TAB。</p>
-  <figure class="room-diagram panorama">
-
-  <div class="df-btns" aria-label="全貌圖場景">
+  <div class="df-btns dn-steps" aria-label="全貌圖場景">
 
 
 
 
 
   </div>
+<figure class="room-diagram panorama">
+
+
   <div class="panorama-scroll" aria-label="全貌圖：art 把原始意圖交給主持的 aris-main（Muse），aris-main 拆維度派工給 pod agents（hana、vera、no18 合為一個節點）與不在 pod 裡的 aris-ops 分維度審查，審查發現彙成證據與發現，進裁決分級，通過且測試／e2e 全過 auto-merge（附帶停留疑慮層的架構疑慮不阻擋合併，另行非同步請 art 確認）、release 由 art 拍板，未完成才在合併前停下回 art 決策；待審 PR 是審查對象，決策紀錄供派工前讀取、經 art 確認後寫回，實績回饋調整下一輪派工">
   <div id="diagram-1"><svg viewBox="0 0 1180 712" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif">
 <defs><marker id="dfA" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#65eaff"/></marker><marker id="dfY" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffdf71"/></marker><marker id="dfP" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8bae"/></marker><marker id="dfV" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c4a9ff"/></marker></defs>
@@ -153,14 +154,6 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
     <li><strong>自動化會自己執行</strong>：排程、重試、自動核准這類沒有人盯著的行為，錯誤會自己放大。</li>
   </ul>
   <p>主持者依訊號決定深入程度，審查者則先獨立想一件事：「如果沒有指定解法，這個問題本身需要哪些事實、誰能證明這些事實？」想完再沿實際呼叫鏈比對——順序很重要，先看實作，容易被既有形狀帶著走。</p>
-
-<div class="df-btns scenario-bottom" aria-label="全貌圖場景">
-
-
-
-
-
-  </div>
 
 </section>
 
@@ -468,7 +461,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-ai-guide"><h2>給 AI 的操作指引</h2>
+<section id="panel-ai-guide"><h2>操作指引</h2>
   <h3>給 AI 的操作指引：照著改，就能把這套方法裝進你的 PRism</h3>
   <p class="tab-q">這篇存在的意義，是讓未來的 AI 讀完就知道怎麼調整 PRism 的結構與文件。下面五節是可直接照做的操作指引，範本區塊都可以複製貼上再改名。原則只有一句：維度決定問什麼，派工包決定怎麼問，裁決分級決定答案放哪，決策紀錄決定下次有沒有依據，演練檢查這一切是不是真的有用。</p>
   <div class="callout cyan"><p><strong>先分清三層文件，再動手。</strong>審查方法（共通規則）、已確認決策（可作判定依據）、待查線索（只能引導查證）必須分開存放。把未確認推論寫進決策層，是這套方法最容易犯、也最傷的錯。</p></div>
@@ -630,7 +623,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-example"><h2>完整範例（模擬）</h2>
+<section id="panel-example"><h2>範例</h2>
   <h3>完整範例：一次審查最終長什麼樣子（模擬）</h3>
   <p class="tab-q">前面講的都是機制，這一節直接給輸出。以下是<strong>虛構情境、模擬回覆</strong>：一個內部知識庫的「相關文章推薦」功能，不對應任何真實案件，也不是把某次案件換名重演。讀的時候對照前面的 TAB——七維度判定、Finding（缺陷）與疑慮分級、追問、裁決，都在這份樣本裡各就其位。</p>
 
@@ -720,8 +713,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-shared-ending"><h2>結語與參考來源</h2>
-<section class="shared-ending" id="shared-ending" tabindex="-1" aria-label="結語與參考來源">
+<section id="panel-shared-ending"><h2>參考來源</h2>
+<section class="shared-ending" id="shared-ending" tabindex="-1" aria-label="參考來源">
   <h3>結語</h3>
   <blockquote class="core">「我認為你真正希望 PRism 具備的，是一位資深工程師在審查時，敢於質疑問題定義與技術決策的能力。」<br><span style="font-size:.85em;color:var(--muted)">——整理這套方法時，AI 對我意圖的歸納（見文首來源說明），不是 pahud 原文。</span></blockquote>
   <p>即使程式完全符合規格、測試全部通過、沒有明顯錯誤，審查仍應能提出：這個功能確實做到了，但我們為什麼要用這個方式做？這件事情真的應該由這個系統負責嗎？——並且附上具體證據、系統脈絡、影響與替代方向，清楚區分哪些是已成立的問題，哪些需要人來做架構決策。「完整範例」TAB 裡的模擬報告，就是這句話落到紙面上的樣子。</p>
@@ -731,9 +724,11 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
   </ul>
   <p>最後交代例子來源，與實際狀況一致：本文所有情境（匯出上限、庫存快照、簽核複製、設備借用、相關文章推薦等）都是彼此獨立的虛構例子，分散在不同主題示範不同追問，不對應單一真實案件，也不是把某次案件改名重演；方法部分整理自我個人採用 PRism 時固定下來的配置，演練部分只是個人觀察、不是有效性驗證。</p>
 </section>
+
+
 </section>
 </main>
 </div>
-<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
 </body>
 </html>

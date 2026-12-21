@@ -7,10 +7,10 @@
 <title>Room 裡的訊息，是情資還是命令？ · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-intel-or-command.md">
-<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
-<link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=9809b36e3588">
-<link rel="stylesheet" href="https://dev.missart.net/room-intel-or-command/article.css?v=a1fe64a52667">
+<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
+<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="https://dev.missart.net/room-intel-or-command/article.css?v=cbf8e7cbf969">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
 .ai-page { max-width: 68rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; overflow-wrap: anywhere; }
@@ -51,7 +51,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
   <h3>同一條 Room，兩種用法差在哪裡？</h3>
   <p class="tab-q">本頁籤回答的問題：同一條 Room，為什麼在兩邊會變成兩種完全不同的東西？</p>
 
-  <figure class="room-diagram panorama">
+
+<figure class="room-diagram panorama">
 
 
     <div class="panorama-scroll" tabindex="0" aria-label="情境全貌圖，可橫向捲動">
@@ -133,11 +134,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
   <p>把這張圖看懂，整篇文章的核心就出來了。指揮部 A 在圖裡故意畫在正中間，上面接著平行協作的跨單位 Room，下面接著單位內部的派工 Room。同一個協調者角色，面對不同對象，送進 Room 的訊息意義就不一樣：往外給平行單位，是大家一起看的情資；往下給自己單位的執行者，就是點名開工的命令。</p>
   <p>先把「我們現在在哪一種情境」分清楚，後面討論該怎麼傳訊息、檔案怎麼交接、授權該放在哪裡，才不會把兩套邏輯混在一起吵。</p>
 
-<div class="scenario-buttons scenario-bottom" aria-label="選擇全貌圖的情境">
 
-
-
-      </div>
 </section>
 
 
@@ -218,6 +215,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
   </div>
 
   <p>所以把這整個邏輯收起來看，就很清楚了：在平行單位的協作裡，Room 傳的是情資。它把資訊打通、把人的意圖扇出去、把結果收回來，但把判斷和授權穩穩留在各指揮部自己手上。</p>
+
+
 </section>
 
 
@@ -328,6 +327,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
   <div class="callout pink">
     <p><strong>同一個單位裡，判斷留在指揮部，執行分散給執行者。</strong> 執行者不用花力氣猜「這件事該不該接」，它要花力氣的是「怎麼把交代的事做好」。這就是我們把 Room 當命令通道的理由。</p>
   </div>
+
+
 </section>
 
 
@@ -431,6 +432,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
   <p>很多人一開始會先問「Room 該怎麼接、工具該選哪一套」，但順序其實是反過來的。先看清楚自己的情境——是幾個平行單位在協作，還是同一個單位在分工——再回頭決定訊息怎麼傳、檔案怎麼放，實作的討論才有依據。</p>
   <p>以我們目前的狀態來說，手上就只有一個單位，所以我們現在不會預先去蓋一層跨單位的情資共享。那不是漏做，是現在用不到；哪天真的長出第二個平行單位，彼此要各自保留脈絡與判斷時，再把那一層補上就好。</p>
   <p>工具也是同樣的道理。你要用自己搭的 Room 頻道也行，用 Discord 也行，兩邊各有方便的地方。重要的是選擇權一直在自己手上，先想清楚情境，再挑順手的工具來配。</p>
+
+
 </section>
 
 
@@ -477,11 +480,13 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
     <li id="source-ours">dev notes，2026-12-11，<a href="https://dev.missart.net/room-collaboration/">把你的 AI Agent 放在聊天室讓它們自己交接</a>。我們自己的實作紀錄：任務檔交接、點名喚醒、回報驗收。</li>
   </ol>
   <p>特別說明一下：全貌圖和內文裡的「指揮部」、「作戰單位」，是我用來對照兩種協作關係的比喻框架；pahud 的原文用的是樞紐與各平台單位的說法。兩邊的實作事實以上面四篇為準，比喻是我自己加上去的。</p>
+
+
 </section>
 
 
 </main>
 </div>
-<script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
 </body>
 </html>
