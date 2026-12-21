@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Room 裡的訊息，是情資還是命令？ — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=89e25fb7b794">
+<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
 <link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
 <link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
 <meta name="description" content="同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。">
@@ -200,6 +200,12 @@
 
   <p>把這張圖看懂，整篇文章的核心就出來了。指揮部 A 在圖裡故意畫在正中間，上面接著平行協作的跨單位 Room，下面接著單位內部的派工 Room。同一個協調者角色，面對不同對象，送進 Room 的訊息意義就不一樣：往外給平行單位，是大家一起看的情資；往下給自己單位的執行者，就是點名開工的命令。</p>
   <p>先把「我們現在在哪一種情境」分清楚，後面討論該怎麼傳訊息、檔案怎麼交接、授權該放在哪裡，才不會把兩套邏輯混在一起吵。</p>
+
+<div class="scenario-buttons scenario-bottom" data-bottom-scenario="true" role="group" aria-label="選擇全貌圖的情境">
+        <button type="button" data-view="all" aria-pressed="true">檢視全貌</button>
+        <button type="button" data-view="multi" aria-pressed="false">情境一 · 跨單位</button>
+        <button type="button" data-view="single" aria-pressed="false">情境二 · 單位內</button>
+      </div>
 </section>
 
 <!-- TAB 2: pahud 的模式 -->
@@ -559,6 +565,7 @@
 <footer>dev notes · Room 協作與授權<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
 <script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+<script src="/assets/reading-layout.js?v=15e69e8e9e11" defer></script>
 <script src="article.js?v=bd7ecafe64a7"></script>
 </body>
 </html>

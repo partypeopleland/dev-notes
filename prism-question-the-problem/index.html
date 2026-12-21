@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>程式做對了，不代表問題問對了 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=89e25fb7b794">
+<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
 <link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
 <link rel="canonical" href="https://dev.missart.net/prism-question-the-problem/">
 <meta name="description" content="pahud 的 PRism Review 是 AI 組隊審查的方法：主持者動態拆維度、派工、彙整。這篇記錄我採用時另外固定下來的追問清單——審查不只驗證程式做對了，還要敢於質疑問題定義與技術決策。">
@@ -111,6 +111,7 @@
   <button type="button" id="tab-landing" aria-controls="panel-landing">對照、落地與演練</button>
   <button type="button" id="tab-ai-guide" aria-controls="panel-ai-guide">給 AI 的操作指引</button>
   <button type="button" id="tab-example" aria-controls="panel-example">完整範例（模擬）</button>
+  <button type="button" id="tab-shared-ending" aria-controls="panel-shared-ending">結語與參考來源</button>
 </div>
 
 <section class="room-panel" id="panel-overview">
@@ -220,7 +221,15 @@
     <li><strong>自動化會自己執行</strong>：排程、重試、自動核准這類沒有人盯著的行為，錯誤會自己放大。</li>
   </ul>
   <p>主持者依訊號決定深入程度，審查者則先獨立想一件事：「如果沒有指定解法，這個問題本身需要哪些事實、誰能證明這些事實？」想完再沿實際呼叫鏈比對——順序很重要，先看實作，容易被既有形狀帶著走。</p>
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><span class="spacer"></span><button type="button" data-goto="panel-panorama">下一頁：全景追問 →</button></nav>
+  
+<div class="df-btns scenario-bottom" data-bottom-scenario="true" role="group" aria-label="全貌圖場景">
+    <button type="button" class="df-btn" data-view="all" aria-pressed="true">檢視全貌</button>
+    <button type="button" class="df-btn" data-view="dispatch" aria-pressed="false">派工</button>
+    <button type="button" class="df-btn" data-view="review" aria-pressed="false">審查</button>
+    <button type="button" class="df-btn" data-view="verdict" aria-pressed="false">裁決</button>
+    <button type="button" class="df-btn" data-view="feedback" aria-pressed="false">回饋</button>
+  </div>
+<nav class="panel-nav" aria-label="分頁導覽" hidden><span class="spacer"></span><button type="button" data-goto="panel-panorama">下一頁：全景追問 →</button></nav>
 </section>
 
 <section class="room-panel" id="panel-panorama">
@@ -776,9 +785,10 @@
     <li><strong>七維度判定讓沉默可見：</strong>每個維度都有判定與依據摘要；若某維度通過，也要寫核對了什麼，分得清「看過沒問題」與「沒看」。</li>
     <li><strong>輸出回饋輸入：</strong>報告最後交代意見如何取捨、決策如何登錄——這次的追問答覆，就是下一次審查的決策紀錄。</li>
   </ul>
-  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-ai-guide">← 上一頁：給 AI 的操作指引</button><button type="button" data-goto="shared-ending">下一頁：結語與參考來源 →</button></nav>
+  <nav class="panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-ai-guide">← 上一頁：給 AI 的操作指引</button><button type="button" data-goto="panel-shared-ending">下一頁：結語與參考來源 →</button></nav>
 </section>
 
+<section class="room-panel" id="panel-shared-ending">
 <section class="shared-ending" id="shared-ending" tabindex="-1" aria-label="結語與參考來源">
   <h2>結語</h2>
   <blockquote class="core">「我認為你真正希望 PRism 具備的，是一位資深工程師在審查時，敢於質疑問題定義與技術決策的能力。」<br><span style="font-size:.85em;color:var(--muted)">——整理這套方法時，AI 對我意圖的歸納（見文首來源說明），不是 pahud 原文。</span></blockquote>
@@ -788,6 +798,7 @@
     <li>pahud 原版 PRism Review — <a href="https://notes.pahud.dev/prism-review">notes.pahud.dev/prism-review</a></li>
   </ul>
   <p>最後交代例子來源，與實際狀況一致：本文所有情境（匯出上限、庫存快照、簽核複製、設備借用、相關文章推薦等）都是彼此獨立的虛構例子，分散在不同主題示範不同追問，不對應單一真實案件，也不是把某次案件改名重演；方法部分整理自我個人採用 PRism 時固定下來的配置，演練部分只是個人觀察、不是有效性驗證。</p>
+</section>
 </section>
 </main>
 <section class="quest-complete" data-wrap="false" aria-labelledby="quest-complete-title">
@@ -803,6 +814,7 @@
 <footer>dev notes · PRism Review 與問題定義追問<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
 <script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+<script src="/assets/reading-layout.js?v=15e69e8e9e11" defer></script>
 <script src="article.js?v=5e63b8c7dc08"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
 <title>程式做對了，不代表問題問對了 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/prism-question-the-problem/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/prism-question-the-problem.md">
-<link rel="stylesheet" href="/assets/theme.css?v=89e25fb7b794">
+<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
 <link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
 <link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=9809b36e3588">
 <link rel="stylesheet" href="https://dev.missart.net/prism-question-the-problem/article.css?v=e3adaf44c11a">
@@ -153,6 +153,14 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
     <li><strong>自動化會自己執行</strong>：排程、重試、自動核准這類沒有人盯著的行為，錯誤會自己放大。</li>
   </ul>
   <p>主持者依訊號決定深入程度，審查者則先獨立想一件事：「如果沒有指定解法，這個問題本身需要哪些事實、誰能證明這些事實？」想完再沿實際呼叫鏈比對——順序很重要，先看實作，容易被既有形狀帶著走。</p>
+
+<div class="df-btns scenario-bottom" aria-label="全貌圖場景">
+
+
+
+
+
+  </div>
 
 </section>
 
@@ -712,15 +720,17 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
+<section id="panel-shared-ending"><h2>結語與參考來源</h2>
 <section class="shared-ending" id="shared-ending" tabindex="-1" aria-label="結語與參考來源">
-  <h2>結語</h2>
+  <h3>結語</h3>
   <blockquote class="core">「我認為你真正希望 PRism 具備的，是一位資深工程師在審查時，敢於質疑問題定義與技術決策的能力。」<br><span style="font-size:.85em;color:var(--muted)">——整理這套方法時，AI 對我意圖的歸納（見文首來源說明），不是 pahud 原文。</span></blockquote>
   <p>即使程式完全符合規格、測試全部通過、沒有明顯錯誤，審查仍應能提出：這個功能確實做到了，但我們為什麼要用這個方式做？這件事情真的應該由這個系統負責嗎？——並且附上具體證據、系統脈絡、影響與替代方向，清楚區分哪些是已成立的問題，哪些需要人來做架構決策。「完整範例」TAB 裡的模擬報告，就是這句話落到紙面上的樣子。</p>
-  <h2>參考來源與例子來源</h2>
+  <h3>參考來源與例子來源</h3>
   <ul>
     <li>pahud 原版 PRism Review — <a href="https://notes.pahud.dev/prism-review">notes.pahud.dev/prism-review</a></li>
   </ul>
   <p>最後交代例子來源，與實際狀況一致：本文所有情境（匯出上限、庫存快照、簽核複製、設備借用、相關文章推薦等）都是彼此獨立的虛構例子，分散在不同主題示範不同追問，不對應單一真實案件，也不是把某次案件改名重演；方法部分整理自我個人採用 PRism 時固定下來的配置，演練部分只是個人觀察、不是有效性驗證。</p>
+</section>
 </section>
 </main>
 </div>

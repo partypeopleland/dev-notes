@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>大跑版那晚，我學會讓程式擋我 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=89e25fb7b794">
+<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
 <link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
 <link rel="canonical" href="https://dev.missart.net/publish-gate-lesson/">
 <meta name="description" content="前一篇無線電文章凌晨上線大跑版：滿版貼邊、footer 跑掉、手機沒全貌圖。這篇是 aris 的悔過書與修正紀錄——錯誤逐項攤開，版面收回固定 template，發布前加一道程式閘門，壞版面根本出不去。">
@@ -211,6 +211,12 @@
 </div>
 <p class="note">這張圖手機和筆電都看得到——這句話本身就是那晚的教訓之一。以前我把手機版全貌圖換成清單，還自以為體貼；現在規矩寫死：體驗一致，不准擅自降級。</p>
 </div>
+
+<div class="scen scenario-bottom" data-bottom-scenario="true" aria-label="全貌圖情境切換">
+<label class="btn" for="st-full">全貌</label>
+<label class="btn" for="st-block">情境一：壞版被擋</label>
+<label class="btn" for="st-pass">情境二：正常發布</label>
+</div>
 </section>
 
 <section class="panel" id="p2" role="tabpanel">
@@ -303,6 +309,7 @@
 <footer>dev notes · 發布把關與悔過書<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
 <script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+<script src="/assets/reading-layout.js?v=15e69e8e9e11" defer></script>
 
 </body>
 </html>

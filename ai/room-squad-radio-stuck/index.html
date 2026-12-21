@@ -7,7 +7,7 @@
 <title>戰術小隊的無線電為什麼常卡住 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/room-squad-radio-stuck/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-squad-radio-stuck.md">
-<link rel="stylesheet" href="/assets/theme.css?v=89e25fb7b794">
+<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
 <link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
 <link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=9809b36e3588">
 <link rel="stylesheet" href="https://dev.missart.net/room-squad-radio-stuck/article.css?v=ae7c66865327">
@@ -199,7 +199,13 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
       <p><strong>狀態白板是留底，不是通知。</strong>把它想成貼在辦公室牆上的「在席白板」：每個人只改自己那一行——現在做什麼、卡在哪、在等誰——系統同步彙整後，在內網的稽核站（唯讀戰情看板）就能一眼查到，不用逐一敲門問人在幹嘛。但沒人會整天盯著白板看，真有急事還是靠無線電推播叫醒；白板負責事後查得到，無線電負責當下叫得動。</p>
       <p>圖上畫不下、但平常確實都在跑的還有三件事：第一是<strong>取消改派</strong>——逾時先呼叫確認在不在線，還是沒回就取消原任務、把舊簡報標記作廢，馬上改派備援，絕不傻等；第二是<strong>多面向審查（PRism）</strong>——像白光過三稜鏡，驗收時由不同審查員分看不同角度，送審前要附齊證據包，誰抓到什麼、漏了什麼都記實績，單一個人不能冒充多面向；第三是<strong>小隊長協調</strong>——兩位小隊長先自己談出共識、分好工，誰接手就誰帶到底，真的遇到繞不過的取捨才帶回指揮官拍板。</p>
     </div>
-  </section>
+
+<div class="scen scenario-bottom" aria-label="全貌圖情境切換">
+        <label class="btn" for="st-full">全貌</label>
+        <label class="btn" for="st-dispatch">情境一：下達任務</label>
+        <label class="btn" for="st-verify">情境二：驗收合併</label>
+      </div>
+</section>
 
 
   <section class="panel" id="p3">
@@ -720,7 +726,15 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
         </div>
       </div>
     </div>
-  </section>
+
+<div class="scen cause-scen scenario-bottom" aria-label="五個卡住情境">
+        <label class="btn" for="cg-1">1 沉默下達</label>
+        <label class="btn" for="cg-2">2 收到藏受阻</label>
+        <label class="btn" for="cg-3">3 額度喊不出</label>
+        <label class="btn" for="cg-4">4 取消殘留</label>
+        <label class="btn" for="cg-5">5 證據包缺失</label>
+      </div>
+</section>
 
 
   <section class="panel" id="p4">

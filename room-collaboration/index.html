@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>把你的 AI Agent 放在聊天室讓它們自己交接 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=89e25fb7b794">
+<link rel="stylesheet" href="/assets/theme.css?v=a76ee3b67c68">
 <link rel="stylesheet" href="/assets/navbar.css?v=9809b36e3588">
 <link rel="canonical" href="https://dev.missart.net/room-collaboration/">
 <meta name="description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
@@ -261,6 +261,15 @@
     </table>
     <p class="toc-note">這套分工的原則很單純：協調者逐一派工，執行者只接「頻道點名 + 檔案交接」，做完回報後才換下一位。責任鏈清楚，出問題時能立刻定位是哪一份文件、哪一位執行者。</p>
   </section>
+
+<div class="scen-btns scenario-bottom" data-bottom-scenario="true" role="group" aria-label="情境切換">
+      <button class="scen-btn" aria-pressed="true" data-scen="dispatch">情境 1 · 協調者派工<small>一切的起點</small></button>
+      <button class="scen-btn" aria-pressed="false" data-scen="wake">情境 2 · 喚醒與執行<small>在執行環境啟動 CLI</small></button>
+      <button class="scen-btn" aria-pressed="false" data-scen="report">情境 3 · 回報與下一輪<small>做完 → 交棒</small></button>
+      <button class="scen-btn" aria-pressed="false" data-scen="dm">情境 4 · 點名與過濾<small>不是給我的，我不動</small></button>
+      <button class="scen-btn" aria-pressed="false" data-scen="idle">情境 5 · 沒有新訊息時<small>安靜待機，不浪費資源</small></button>
+      <button class="scen-btn" aria-pressed="false" data-scen="deployment">實際佈署<small>我的使用方式</small></button>
+    </div>
 </div>
 
 <!-- TAB 2 -->
@@ -612,6 +621,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
 <footer>dev notes · Room 協作機制 — 文中主機名稱、位址與路徑皆為示意，不含任何真實 IP、憑證或內部資訊。<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
 <script src="/assets/navbar.js?v=9809b36e3588" defer></script>
+<script src="/assets/reading-layout.js?v=15e69e8e9e11" defer></script>
 <script src="article.js?v=5be75f4b12d8"></script>
 </body>
 </html>
