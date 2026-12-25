@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Room 裡的訊息，是情資還是命令？ — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
 <link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
 <meta name="description" content="同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。">
 <meta name="author" content="Art">
@@ -43,6 +43,7 @@
       <a href="/#articles">文章</a>
       <a href="/team/">團隊</a>
       <a href="/ai/">AI版</a>
+      <button type="button" class="page-toggle" aria-pressed="false" title="整頁閱讀">整頁</button>
       <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
     </nav>
   </div>
@@ -101,24 +102,24 @@
 <p>我們照官方教學搭了 Room，也參考了 pahud 的文章。搭完實際跑了幾輪、回頭對照兩邊的做法，我才發現一件事：大家用的工具差不多，但送進 Room 的那則訊息，意思其實不一樣。</p>
 <p>一則訊息是情資還是命令，不看訊息本身怎麼寫，看收到的人跟你是什麼關係。幾個平行單位一起協作時，訊息是情資，收到的人自己判斷要不要動、怎麼動；同一個單位裡分工時，訊息是命令，點名了就照著開工。這篇就是把這兩種情境拆開對照清楚。</p>
 
-<div class="room-tabs dn-tabs" data-tabs hidden aria-label="文章頁籤">
-  <button type="button" id="tab-overview" aria-controls="panel-overview">全貌</button>
-  <button type="button" id="tab-pahud" aria-controls="panel-pahud">pahud 的模式</button>
-  <button type="button" id="tab-ours" aria-controls="panel-ours">我們的模式</button>
-  <button type="button" id="tab-scenario" aria-controls="panel-scenario">情境不同，作法不同</button>
-  <button type="button" id="tab-sources" aria-controls="panel-sources">來源</button>
+<div class="room-tabs dn-tabs" role="tablist" aria-label="文章頁籤">
+<button type="button" role="tab" id="tab-overview" aria-controls="panel-overview">全貌</button>
+<button type="button" role="tab" id="tab-pahud" aria-controls="panel-pahud">pahud 的模式</button>
+<button type="button" role="tab" id="tab-ours" aria-controls="panel-ours">我們的模式</button>
+<button type="button" role="tab" id="tab-scenario" aria-controls="panel-scenario">情境不同，作法不同</button>
+<button type="button" role="tab" id="tab-sources" aria-controls="panel-sources">來源</button>
 </div>
 
 <!-- TAB 1: 全貌 -->
-<section class="room-panel" id="panel-overview">
+<section class="room-panel" id="panel-overview" data-dn-panel aria-labelledby="tab-overview">
   <h2>同一條 Room，兩種用法差在哪裡？</h2>
   <p class="tab-q">本頁籤回答的問題：同一條 Room，為什麼在兩邊會變成兩種完全不同的東西？</p>
 
   <div class="diagram-controls dn-steps" data-controls hidden>
       <div class="scenario-buttons" role="group" aria-label="選擇全貌圖的情境">
-        <button type="button" data-view="all" aria-pressed="true">檢視全貌</button>
-        <button type="button" data-view="multi" aria-pressed="false">情境一 · 跨單位</button>
-        <button type="button" data-view="single" aria-pressed="false">情境二 · 單位內</button>
+        <button type="button" class="" data-dn-step="all">檢視全貌</button>
+        <button type="button" class="" data-dn-step="multi">情境一 · 跨單位</button>
+        <button type="button" class="" data-dn-step="single">情境二 · 單位內</button>
       </div>
       <button type="button" data-zoom>全螢幕檢視</button>
     </div>
@@ -208,7 +209,7 @@
 </section>
 
 <!-- TAB 2: pahud 的模式 -->
-<section class="room-panel" id="panel-pahud">
+<section class="room-panel" id="panel-pahud" data-dn-panel aria-labelledby="tab-pahud">
   <h2>pahud 的模式：平行單位，共享情資</h2>
   <p class="tab-q">本頁籤回答的問題：pahud 那邊為什麼把 Room 當情資在用？</p>
 
@@ -290,7 +291,7 @@
 </section>
 
 <!-- TAB 3: 我們的模式 -->
-<section class="room-panel" id="panel-ours">
+<section class="room-panel" id="panel-ours" data-dn-panel aria-labelledby="tab-ours">
   <h2>我們的模式：同一個單位，下達命令</h2>
   <p class="tab-q">本頁籤回答的問題：我們這邊為什麼把 Room 當命令在用？</p>
 
@@ -402,7 +403,7 @@
 </section>
 
 <!-- TAB 4: 情境不同，作法不同 -->
-<section class="room-panel" id="panel-scenario">
+<section class="room-panel" id="panel-scenario" data-dn-panel aria-labelledby="tab-scenario">
   <h2>情境不同，作法不同</h2>
   <p class="tab-q">本頁籤回答的問題：兩種模式差在哪裡？如果互換會發生什麼事？</p>
 
@@ -507,7 +508,7 @@
 </section>
 
 <!-- TAB 5: 來源 -->
-<section class="room-panel" id="panel-sources">
+<section class="room-panel" id="panel-sources" data-dn-panel aria-labelledby="tab-sources">
   <h2>來源</h2>
   <p class="tab-q">本頁籤回答的問題：這篇的判斷依據是什麼？哪些是原文事實，哪些是我加的比喻？</p>
 
@@ -571,8 +572,8 @@
 </section>
 <footer>dev notes · Room 協作與授權<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
-<script src="/assets/reading-layout.js?v=b085463d6b8e" defer></script>
-<script src="article.js?v=670b1b8ce489"></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
+<script src="/assets/reading-layout.js?v=d8b062c8b739" defer></script>
+
 </body>
 </html>

@@ -38,90 +38,138 @@ Overview — 先看懂整件事
 
 Agent 文件 系統 程式 · 排程 節點是實體、位置固定不動；切換情境只亮起該情境走的連線。每條邊的上方是途徑種類、下方是具體名稱。
 
-[互動式 SVG 全貌圖](<https://dev.missart.net/room-collaboration/#scenario-view>)
+[SVG 圖](<https://dev.missart.net/ai/room-collaboration/#diagram-1>) · Room 協作全貌圖：協調者、任務文件、Room 頻道、內層 Poller、外層 Watcher、CLI 執行環境、執行者 Agent 與結果文件之間的連線
 
-圖中節點
-
-- 協調者 · Coordinator · 主工作階段 · AGENT
-- 任務文件 · task.md · 任務目錄 · 文件
-- Room 頻道 · openab-sb · Switchboard · 系統
-- 內層 Poller · sbcli poll · 持續收件 · 程式
-- 外層 Watcher · 每 60 秒巡檢 · 排程
-- CLI 執行環境 · Pod 內 · 執行指令 · 系統
-- 執行者 Agent · Coding CLI · 新工作階段 · AGENT
-- 結果文件 · result.md · 同一目錄 · 文件
-
-圖中連線與註記
-
-- 寫文件 · task.md
-- MCP 發出派工 · to + 檔案路徑
-- sbcli · poll
-- 檔案交接 · 收件匣 + 水位線
-- 巡檢確認 · 比對 to
-- CLI 非互動 · 開新工作階段
-- 讀文件 · task.md
-- 寫文件 · result.md
-- 發訊息 · sbcli / MCP · DONE + 結果路徑
-- Muse 用 MCP 讀回報 · room_fetch / room_poll
-- 讀文件 · result.md
-- sbcli · poll 待機
-- 排程 · 每 60 秒巡檢
+- AGENT
+- 協調者
+- Coordinator · 主工作階段
+- 文件
+- 任務文件
+- task.md · 任務目錄
+- 系統
+- Room 頻道
+- openab-sb · Switchboard
+- 程式
+- 內層 Poller
+- sbcli poll · 持續收件
+- 排程
+- 外層 Watcher
+- 每 60 秒巡檢
+- CLI 執行環境
+- Pod 內 · 執行指令
+- 執行者 Agent
+- Coding CLI · 新工作階段
+- 結果文件
+- result.md · 同一目錄
+- 寫文件
+- task.md
+- MCP 發出派工
+- to + 檔案路徑
+- sbcli
+- poll
+- 檔案交接
+- 收件匣 + 水位線
+- 巡檢確認
+- 比對 to
+- CLI 非互動
+- 開新工作階段
+- 讀文件
+- result.md
+- 發訊息 · sbcli / MCP
+- DONE + 結果路徑
+- Muse 用 MCP 讀回報
+- room_fetch / room_poll
+- poll 待機
 - to ≠ 我 → 跳過，不喚醒 ✕
 - 無新訊息 → 不喚醒任何 Agent
 
-#### 解說 · 情境 1：派工的順序是「先文件，後訊息」
-
 協調者先寫 task.md，再透過 MCP 在 Room 點名
 
-1. **協調者先寫文件，不先喊人** 建立一個專屬任務目錄，寫好 task.md：背景、要做的事、驗收方式，一次講清楚。
-2. **目錄命名帶齊四個資訊** 時間、發起人、收件人、任務簡稱——依時間排序，幾乎不會撞名。
-3. **最後才在 Room 發一則短訊息** 內容只有兩樣：to（給誰）與檔案路徑。頻道保持乾淨，細節留在文件。
+1. 1
+   
+   **協調者先寫文件，不先喊人**建立一個專屬任務目錄，寫好 task.md：背景、要做的事、驗收方式，一次講清楚。
+2. 2
+   
+   **目錄命名帶齊四個資訊**時間、發起人、收件人、任務簡稱——依時間排序，幾乎不會撞名。
+3. 3
+   
+   **最後才在 Room 發一則短訊息**內容只有兩樣：to（給誰）與檔案路徑。頻道保持乾淨，細節留在文件。
+
+##### 解說 · 情境 1：派工的順序是「先文件，後訊息」
 
 圖上亮起兩條邊：協調者經「寫文件」產生任務文件，再經「透過 MCP 發訊息」把 to + 檔案路徑送進 Room。文件先就緒，訊息只是「去看文件」的通知——執行者醒來的第一秒，就有完整的任務可以讀，不需要來回追問。
 
-#### 解說 · 情境 2：喚醒 = 開一個新工作階段處理一份文件
-
 內層以 sbcli 主動讀 Room，外層巡檢後啟動 CLI，新的工作階段再讀文件
 
-1. **內層 Poller 立刻收到** sbcli 長輪詢讓訊息一進 Room 就落地到收件匣，並推進已讀水位線。
-2. **外層 Watcher 下一輪確認** 巡檢時比對 to 欄位，點名給自己的任務才交給執行程式，巡檢約每 60 秒一輪。
-3. **在執行環境啟動 CLI** 透過 Codex 或 Antigravity CLI 開啟新的非互動工作階段。啟動形式與權限設定見 TAB ③。
-4. **新工作階段讀文件開工** 執行者經「讀文件」從 task.md 取得全部上下文，開始執行——不需要任何人與它對話。
+1. 1
+   
+   **內層 Poller 立刻收到**sbcli 長輪詢讓訊息一進 Room 就落地到收件匣，並推進已讀水位線。
+2. 2
+   
+   **外層 Watcher 下一輪確認**巡檢時比對 to 欄位，點名給自己的任務才交給執行程式，巡檢約每 60 秒一輪。
+3. 3
+   
+   **在執行環境啟動 CLI**透過 Codex 或 Antigravity CLI 開啟新的非互動工作階段。啟動形式與權限設定見 TAB ③。
+4. 4
+   
+   **新工作階段讀文件開工**執行者經「讀文件」從 task.md 取得全部上下文，開始執行——不需要任何人與它對話。
+
+##### 解說 · 情境 2：喚醒 = 開一個新工作階段處理一份文件
 
 內層一有新訊息就寫入收件匣。外層定時巡檢並選出該處理的任務，接著開啟新的工作階段，由 Agent 從文件取得任務背景。
 
-#### 解說 · 情境 3：協調者主動查回報，再讀結果
-
 執行者寫 result.md 後在 Room 留下回報，協調者透過 MCP 主動讀取，再驗收結果文件
 
-1. **新工作階段把成果寫回同一目錄** result.md 與 task.md 放在一起：做了什麼、結果如何、產出在哪，一目了然。
-2. **執行者經 Room 發一則短訊息** 用 sbcli / MCP 送出「DONE + 結果路徑」，收件人寫明 to: 協調者——只給結論與位置，不貼長文。
-3. **協調者透過 MCP 主動讀回報** 協調者向 Room 查詢訊息，找到以自己為收件人的回報後，依訊息中的路徑找到結果文件。
-4. **協調者讀 result.md 驗收** 依通知裡的路徑去讀結果文件，確認品質與完整性後，決定下一件任務派給誰，開啟下一輪（回到情境 1）。
+1. 1
+   
+   **新工作階段把成果寫回同一目錄**result.md 與 task.md 放在一起：做了什麼、結果如何、產出在哪，一目了然。
+2. 2
+   
+   **執行者經 Room 發一則短訊息**用 sbcli / MCP 送出「DONE + 結果路徑」，收件人寫明 to: 協調者——只給結論與位置，不貼長文。
+3. 3
+   
+   **協調者透過 MCP 主動讀回報**協調者向 Room 查詢訊息，找到以自己為收件人的回報後，依訊息中的路徑找到結果文件。
+4. 4
+   
+   **協調者讀 result.md 驗收**依通知裡的路徑去讀結果文件，確認品質與完整性後，決定下一件任務派給誰，開啟下一輪（回到情境 1）。
+
+##### 解說 · 情境 3：協調者主動查回報，再讀結果
 
 執行者先寫好 result.md，再到 Room 發出定向回報。協調者透過 MCP 主動讀取這則回報，接著從共享目錄讀結果文件並驗收。
 
-#### 解說 · 情境 4：定向點名由接收端過濾
-
 內層主動向 Room 讀取，外層比對 to，符合才喚醒
 
-1. **成員共讀訊息，定向任務由收件人處理** Room 所有成員都看得到同一份訊息流，外層 watcher 依收件人過濾定向任務。
-2. **不是給我的 → 跳過** 外層 Watcher 比對 to 欄位，不符就直接忽略：不喚醒、不消耗任何資源（圖上 CLI 那條邊不會亮）。
-3. **是給我的 → 才喚醒** 過濾邏輯只有一行判斷，這也是訊息格式要極簡的原因。
+1. 1
+   
+   **成員共讀訊息，定向任務由收件人處理**Room 所有成員都看得到同一份訊息流，外層 watcher 依收件人過濾定向任務。
+2. 2
+   
+   **不是給我的 → 跳過**外層 Watcher 比對 to 欄位，不符就直接忽略：不喚醒、不消耗任何資源（圖上 CLI 那條邊不會亮）。
+3. 3
+   
+   **是給我的 → 才喚醒**過濾邏輯只有一行判斷，這也是訊息格式要極簡的原因。
+
+##### 解說 · 情境 4：定向點名由接收端過濾
 
 定向只影響哪個 watcher 處理這則訊息。Room 成員都能讀到訊息內容，任務細節留在有適當存取權限的文件。
 
-#### 解說 · 情境 5：安靜，是一種設計
-
 內層 Poller 長輪詢待機 ──▶ 外層 Watcher 巡檢 ──▶ 無新訊息，不喚醒任何人
 
-1. **內層持續掛著，但幾乎不耗資源** 長輪詢是「等伺服器有消息才回應」，沒有訊息時就是安靜等待。
-2. **外層巡檢：沒有給我的訊息** 掃一眼收件匣、確認內層還活著，沒有新任務就直接結束這一輪。
-3. **AI 本人完全不醒來** 沒有任何一位 Agent 被喚醒，不消耗對話額度——這正是分內外兩層的意義。
+1. 1
+   
+   **內層持續掛著，但幾乎不耗資源**長輪詢是「等伺服器有消息才回應」，沒有訊息時就是安靜等待。
+2. 2
+   
+   **外層巡檢：沒有給我的訊息**掃一眼收件匣、確認內層還活著，沒有新任務就直接結束這一輪。
+3. 3
+   
+   **AI 本人完全不醒來**沒有任何一位 Agent 被喚醒，不消耗對話額度——這正是分內外兩層的意義。
+
+##### 解說 · 情境 5：安靜，是一種設計
 
 大多數時間，系統裡什麼事都沒有。一套好的協作機制，必須在「沒事時夠便宜」，才敢讓它全天候開著待命。內外兩層的分工，就是為了讓待機成本趨近於零。
 
-[SVG 圖](<https://dev.missart.net/ai/room-collaboration/#diagram-1>) · openab-sb 全貌圖：art 交辦給 aris，aris 的 MCP client 與 Agent Pod 的 sbcli 共用 Room。圖中也標示 Tailscale sidecar、憑證注入與共用工具。
+[SVG 圖](<https://dev.missart.net/ai/room-collaboration/#diagram-2>) · openab-sb 全貌圖：art 交辦給 aris，aris 的 MCP client 與 Agent Pod 的 sbcli 共用 Room。圖中也標示 Tailscale sidecar、憑證注入與共用工具。
 
 - 交辦
 - 日常對話
@@ -326,7 +374,7 @@ Architecture — 把鏡頭拉遠
 
 **Room 連線箭頭**＝由客戶端發起請求 **檔案雙向箭頭**＝讀寫都有 **虛線**＝掛載 / 接入關係
 
-[SVG 圖](<https://dev.missart.net/ai/room-collaboration/#diagram-2>) · 抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並透過 Host PTY 讀寫主機上的 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar
+[SVG 圖](<https://dev.missart.net/ai/room-collaboration/#diagram-3>) · 抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並透過 Host PTY 讀寫主機上的 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar
 
 - Muse 雲端 — 協調者
 - 思考 · 寫任務文件 · 逐一派工

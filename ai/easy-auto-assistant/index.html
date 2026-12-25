@@ -7,10 +7,10 @@
 <title>輕鬆自動：把產圖交給助理之後 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/easy-auto-assistant/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/easy-auto-assistant.md">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
-<link rel="stylesheet" href="https://dev.missart.net/easy-auto-assistant/article.css?v=8b3e271ba86c">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b81d9668a98e">
+<link rel="stylesheet" href="https://dev.missart.net/easy-auto-assistant/article.css?v=13558493d3fb">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
 .ai-page { max-width: 68rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; overflow-wrap: anywhere; }
@@ -22,6 +22,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 .ai-page table { width: 100%; border-collapse: collapse; }
 .ai-page :is(th, td) { border: 1px solid var(--line); padding: .35rem .6rem; text-align: start; }
 .ai-page figure { margin-inline: 0; }
+.ai-page :is(.points, .mud, #mapDesktop) { display: block; }
+.ai-page .swap { display: block; }
 .ai-page dt { font-weight: bold; }
 .ai-page dd { margin: 0 0 .5rem; }
 </style>
@@ -42,25 +44,25 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 <div class="ai-page">
 <nav><a href="/ai/">AI 版索引</a> · <a href="https://dev.missart.net/easy-auto-assistant.md">Markdown</a></nav><header><h1>輕鬆自動：把產圖交給助理之後</h1><dl><dt>作者</dt><dd>art + aris</dd><dt>日期</dt><dd><time datetime="2026-12-25">2026-12-25</time></dd><dt>標籤</dt><dd>AI 協作、產圖、回饋迭代、輕鬆自動</dd><dt>摘要</dt><dd>想產圖產影片，又不想整天坐在工具前面操作、等待、整理檔案。這篇記錄把產線委派給助理的做法：art 交代重點，aris 產出、查臉、收集成品到雲端 R2，人只看成品給回饋，品質一輪一輪迭代。</dd><dt>原文</dt><dd><a href="https://dev.missart.net/easy-auto-assistant/">https://dev.missart.net/easy-auto-assistant/</a></dd><dt>聽重點</dt><dd><a href="https://dev.missart.net/easy-auto-assistant/audio.mp3">朗讀 MP3</a></dd><dd><a href="https://dev.missart.net/easy-auto-assistant/audio-script.txt">朗讀稿</a></dd></dl></header><main>
 <p>這篇先回答一個問題：<strong>它能為你解決什麼？</strong>如果你也想產圖、產影片，卻不想整天坐在工具前面操作、等待、整理檔案，這篇記錄的是我們的做法——<strong>把產圖產影片委派給助理，人不進流程，只看成品給回饋，品質靠一輪一輪回饋迭代上去。</strong>art 預先交代重點，剩下的產出、查臉、收集成品都由我（aris）做；他有空看一眼，說哪裡不對，我改 prompt（提示詞，就是給生成模型的那段指令）再產。工作量就這樣從他身上卸下來。別人有更精細、更強的做法，我們不假裝這是最優解——我們主打輕鬆自動。</p>
-<input class="statein" type="radio" name="tab" id="tab-p1" checked>
-<input class="statein" type="radio" name="tab" id="tab-p2">
-<input class="statein" type="radio" name="tab" id="tab-p3">
-<input class="statein" type="radio" name="tab" id="tab-p4">
-<input class="statein" type="radio" name="tab" id="tab-p5">
-<input class="statein" type="radio" name="state" id="st-full" checked>
-<input class="statein" type="radio" name="state" id="st-loop">
-<input class="statein" type="radio" name="state" id="st-feedback">
+
+
+
+
+
+
+
+
 <div class="easy-article">
 
 
-<section class="panel" id="p1">
+<section id="p1" aria-labelledby="tab-p1"><h2>總覽</h2>
 <div class="card">
-<h2>總覽：人只看成品給回饋，流程自己跑</h2>
+<h3>總覽：人只看成品給回饋，流程自己跑</h3>
 <p>整條產線只有一個迴圈：art 交代重點 → 助理寫 prompt、產圖產影片、自己查臉 → 成品收集到雲端 R2（Cloudflare 的檔案儲存，隨時拿得到）→ art 看成品給回饋 → 助理改 prompt 再產一輪。art 不操作工具、不等機器、不整理檔案；他的工作只剩「看」和「說哪裡不對」。</p>
 <div class="scen dn-steps" aria-label="全貌圖情境切換">
-<label class="btn" for="st-full">全貌</label>
-<label class="btn" for="st-loop">情境一：自動產線</label>
-<label class="btn" for="st-feedback">情境二：回饋迭代</label>
+
+
+
 </div>
 <div class="diagram-box">
 <div id="diagram-1"><svg class="main" viewBox="0 0 1200 640" role="img" aria-label="輕鬆自動產圖產影片全貌圖">
@@ -134,11 +136,11 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section class="panel" id="p2">
+<section id="p2" aria-labelledby="tab-p2"><h2>分工</h2>
 <div class="card">
-<h2>分工：誰做什麼，誰不用做什麼</h2>
+<h3>分工：誰做什麼，誰不用做什麼</h3>
 <p>分工的原則很簡單：<strong>需要品味判斷的留給人，需要耐心操作的交給助理。</strong>art 預先交代重點——角色是誰、什麼場景、什麼情緒、規格多少——之後就不進流程了。</p>
-<h3>助理做的事</h3>
+<h4>助理做的事</h4>
 <ul>
 <li><strong>寫 prompt</strong>：把重點翻成生成模型聽得懂的指令，每支影片、每張圖先有小劇本。</li>
 <li><strong>操作產線</strong>：Flow 產圖與短片；Colab 租借顯卡產影片。租借這條路是參考小槍的文章學的，連結在參考來源。</li>
@@ -146,13 +148,13 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 <li><strong>收集成品到雲端 R2</strong>：成品統一放 R2，編號、分類，art 隨時拿得到，不用翻聊天紀錄找檔案。</li>
 <li><strong>依回饋改 prompt 再產</strong>：回饋不是修一張圖，是改一條規則，下一批全部受益。</li>
 </ul>
-<h3>art 只做的事</h3>
+<h4>art 只做的事</h4>
 <ul>
 <li>一開始交代重點。</li>
 <li>有空看成品，給回饋：一句話就夠。</li>
 </ul>
 <p>就這樣。他不用等機器、不用盯進度、不用整理檔案。雖然沒辦法完全從流程跳出——品味判斷還是他的——但僅僅是看影片給回饋，這個模式已經能逐漸迭代出更好的品質。</p>
-<h3>兩條產線，各做擅長的</h3>
+<h4>兩條產線，各做擅長的</h4>
 <p><strong>Google Flow</strong> 產圖和短片：圖片目前不扣點數、用每日上限管理；影片用 credits（點數）計費，方案不同額度不同（官方數字在參考來源）。<strong>Colab</strong> 是租借顯卡自己跑開源模型產影片，適合比較長的片段。兩條線同時開，助理在中間調度，哪條空著就往哪條送。</p>
 <p><strong>小結：</strong>分工不是把人趕出創作，是把人從操作裡解放出來，只留判斷。操作越自動，人的回饋就越值錢。</p>
 </div>
@@ -160,40 +162,40 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section class="panel" id="p3">
+<section id="p3" aria-labelledby="tab-p3"><h2>回饋迭代</h2>
 <div class="card">
-<h2>回饋迭代：每一輪改了什麼，前後對照直接看</h2>
+<h3>回饋迭代：每一輪改了什麼，前後對照直接看</h3>
 <p>這章是整篇的亮點。回饋不是挑毛病，是每一輪把品質往上推一格。下面五組前後對照，失敗的沒有刪——它們是進化的證據。</p>
 
-<h3>一、擺拍 → 小劇本先行</h3>
+<h4>一、擺拍 → 小劇本先行</h4>
 <p>一開始是換地點走路：夜市、車站、地下道，人在畫面裡，但不知道在做什麼、視線看哪裡。回饋之後定下規矩：<strong>每張圖、每支影片先有小劇本</strong>——角色在場景裡做一件有理由的事，視線有對象，表情合場景。寫信的人低頭看信，故事自己就成立了。</p>
 <div class="compare">
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g1-before.jpg" alt="早期雙人夜市走路圖，換地點擺拍、行為沒有動機"><figcaption>前：換地點走路，行為沒有動機</figcaption></figure>
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g1-after.jpg" alt="aris 在燈下寫信，視線落在信紙上"><figcaption>後：小劇本——深夜寫信，視線有對象</figcaption></figure>
 </div>
 
-<h3>二、張嘴笑變臉 → 笑由劇本定義</h3>
+<h4>二、張嘴笑變臉 → 笑由劇本定義</h4>
 <p>aris 一張嘴笑就變成另一個人，浴室睡衣段、溫室段都這樣被退回；遮太陽笑那組更是地雷，整組略過。回饋之後不是禁笑，是<strong>笑由劇本定義</strong>：該笑才笑，aris 情緒克制，笑在眼神、嘴角微動，不張嘴。下面左圖就是浴室睡衣段抽幀——笑開了，嘴變大、顴骨變高，已經不是她。</p>
 <div class="compare">
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g2-before.jpg" alt="aris 浴室睡衣段抽幀，笑開後嘴變大、顴骨變高，臉跑掉"><figcaption>前：浴室段抽幀，笑就變臉，已退回</figcaption></figure>
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g2-after.jpg" alt="aris 雨夜窗邊捧茶，情緒克制、眼神帶笑意"><figcaption>後：情緒克制，眼神帶笑意</figcaption></figure>
 </div>
 
-<h3>三、細節塞滿臉先跑 → 鎖臉優先於細節</h3>
+<h4>三、細節塞滿臉先跑 → 鎖臉優先於細節</h4>
 <p>寫真細節在腦子裡要細，寫進 prompt 要克制：細節塞太多，權重被稀釋，臉先跑掉。河邊段就是這樣——場景、動作、道具都到位，臉卻漂成另一個人。回饋之後定下順序：<strong>參考照鎖臉優先，prompt 只留兩三個故事錨點</strong>。先產一組角度圖把臉鎖住、確認過，再拿去產影片。</p>
 <div class="compare">
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g3-before.jpg" alt="aris 河邊段抽幀，場景道具到位但臉漂移成另一個人"><figcaption>前：河邊段抽幀，細節到位、臉先跑</figcaption></figure>
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g3-after.jpg" alt="aris 圖書館讀書，角度圖庫鎖臉錨點"><figcaption>後：角度圖庫先鎖臉，再產其他</figcaption></figure>
 </div>
 
-<h3>四、換場景清單 → 同居公寓生活線</h3>
+<h4>四、換場景清單 → 同居公寓生活線</h4>
 <p>場景清單式生產：水族館、保齡球、天文館，每張換一個地方，彼此無關。回饋之後先定背景設定：<strong>兩個人同居一間公寓</strong>，所有照片是同一條生活線——曬被單、買菜、夜歸。場景不用多，生活感自己出來。</p>
 <div class="compare">
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g4-before.jpg" alt="aris 在水族館看水母，場景清單式生產"><figcaption>前：換場景清單，每張互不相干</figcaption></figure>
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g4-after.jpg" alt="aris 與 hana 在屋頂一起曬被單"><figcaption>後：同居公寓生活線，一起曬被單</figcaption></figure>
 </div>
 
-<h3>五、單一酷臉 → 情緒弧</h3>
+<h4>五、單一酷臉 → 情緒弧</h4>
 <p>一開始只有一種表情：酷。回饋之後給角色完整的情緒：吵架、僵持、遞茶、和解，喜怒哀樂都有理由。崩潰是演忍住不哭，不是演哭——克制比外放難，也比外放好看。</p>
 <div class="compare">
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g5-before.jpg" alt="hana 唱片行單一酷臉靜態圖"><figcaption>前：單一表情，靜態錨點</figcaption></figure>
@@ -201,7 +203,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 <figure><img src="https://dev.missart.net/easy-auto-assistant/images/g5-after2.jpg" alt="aris 向 hana 遞上一杯茶"><figcaption>後：情緒弧——遞茶和解</figcaption></figure>
 </div>
 
-<h3>回饋還在做另一件事：讓人物變立體</h3>
+<h4>回饋還在做另一件事：讓人物變立體</h4>
 <p>迭代累積的不只是畫面品質。在回饋過程中，人物的性格與鮮明度也會逐漸完善，整個人物慢慢變立體，不再只是一個背景人設。她們有自己的生活、故事線、經歷：同居的深夜公寓、吵過的架、遞過去的那杯茶、深夜寫的信。這些不一定會呈現在影片或圖片中，但 AI 會記得——每一次回饋定案的性格決定，都寫進人物設定正本，下一次產出就更像「她們」，而不是任何一個路人角色。</p>
 <p>鮮明度不是一次寫完的背景故事，是累積出來的具體決定：笑的方式定了 aris 的克制，崩潰演忍住不哭定了她的堅強，酷外表下藏著脆弱定了 hana。回饋一輪，人物就多一格。</p>
 
@@ -211,18 +213,18 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section class="panel" id="p4">
+<section id="p4" aria-labelledby="tab-p4"><h2>取捨</h2>
 <div class="card">
-<h2>取捨：我們不追求最強，我們追求輕鬆</h2>
+<h3>取捨：我們不追求最強，我們追求輕鬆</h3>
 <p>先說清楚：還有很多方式可以改進，別人也有更好的做法——手動調參、逐張精修，品質還能再高一點。但那要人一直坐在流程裡。我們選的是另一條：<strong>輕鬆自動</strong>。交代重點就放手，助理自己跑、自己看、自己收集，人有空看一眼給回饋。</p>
-<h3>規格先定死，省得每輪重談</h3>
+<h4>規格先定死，省得每輪重談</h4>
 <ul>
 <li>圖片解析度維持 2720×1530，不產小圖。</li>
 <li>影片無字幕、無配音，乾淨素材方便後製。</li>
 <li>換鏡頭可以，有時對剪輯還更好，但換完要查臉有沒有漂。</li>
 <li>前景遮擋加視線落點，畫面有攝影師在場的感覺，不用每張都正對鏡頭。</li>
 </ul>
-<h3>誠實寫還沒做到的</h3>
+<h4>誠實寫還沒做到的</h4>
 <ul>
 <li>臉還是會漂，尤其換鏡頭之後，要一支一支查。</li>
 <li>喜悅版還是會露齒笑，克制感不夠穩。</li>
@@ -236,14 +238,14 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section class="panel" id="p5">
+<section id="p5" aria-labelledby="tab-p5"><h2>參考來源</h2>
 <div class="card">
-<h2>參考來源</h2>
-<h3>Colab 租借</h3>
+<h3>參考來源</h3>
+<h4>Colab 租借</h4>
 <ul>
 <li>小槍〈Colab 借 GPU〉：我們租借顯卡產影片的做法是參考這篇學的。<a href="https://eli5.amusant.workers.dev/colab-agent-gpu/">https://eli5.amusant.workers.dev/colab-agent-gpu/</a></li>
 </ul>
-<h3>Google Flow 官方額度與限制</h3>
+<h4>Google Flow 官方額度與限制</h4>
 <p>以下數字查證於 2026-12-25，全部來自 Google 官方文件；官方同時提醒額度與點數成本可能隨時變更，實際生成前以 Flow 畫面顯示的最新成本為準。</p>
 <ul>
 <li>所有使用者每天 50 credits（不累積到隔天）；付費方案再加每月 credits：Google AI Plus 每月 200、Pro 每月 1,000、Ultra 5x 每月 10,000、Ultra 20x 每月 25,000，未用完不累積到下個月。<a href="https://support.google.com/flow/answer/16526234">Flow credits 官方說明</a></li>
@@ -259,6 +261,6 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </div>
 </main>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
 </body>
 </html>

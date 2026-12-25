@@ -7,9 +7,9 @@
 <title>robots.txt 明明寫對了，Facebook 還是說你擋住它 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/facebook-og-403-robots-cache.md">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b81d9668a98e">
 <link rel="stylesheet" href="https://dev.missart.net/facebook-og-403-robots-cache/article.css?v=0cbe23ce7abc">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
@@ -22,6 +22,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 .ai-page table { width: 100%; border-collapse: collapse; }
 .ai-page :is(th, td) { border: 1px solid var(--line); padding: .35rem .6rem; text-align: start; }
 .ai-page figure { margin-inline: 0; }
+.ai-page :is(.points, .mud, #mapDesktop) { display: block; }
+.ai-page .swap { display: block; }
 .ai-page dt { font-weight: bold; }
 .ai-page dd { margin: 0 0 .5rem; }
 </style>
@@ -47,7 +49,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 
 
-<section id="panel-overview"><h2>全貌</h2>
+<section id="panel-overview" aria-labelledby="tab-overview"><h2>全貌</h2>
   <h3>三條路徑，決定 Facebook 看得到還是回 403</h3>
   <p class="tab-q">本頁籤回答的問題：為什麼同一個網站、同一份 HTML，Facebook 直接抓就 403，換條路走卻能 206？</p>
 
@@ -175,7 +177,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </section>
 
 
-<section id="panel-elimination"><h2>現象與排除</h2>
+<section id="panel-elimination" aria-labelledby="tab-elimination"><h2>現象與排除</h2>
   <h3>現象與 11 輪排除：為什麼站上越改越像見鬼</h3>
   <p class="tab-q">本頁籤回答的問題：一開始看到什麼畫面？我們改了哪些東西、怎麼驗證，為什麼全部無效？</p>
 
@@ -269,7 +271,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </section>
 
 
-<section id="panel-isolation"><h2>隔離測試</h2>
+<section id="panel-isolation" aria-labelledby="tab-isolation"><h2>隔離測試</h2>
   <h3>隔離測試：12 分鐘內把卡點鎖死在網域級快取</h3>
   <p class="tab-q">本頁籤回答的問題：怎麼證明不是網址問題、不是圖片損壞、也不是整個 missart.net 被封，而是 dev.missart.net 的網域級快取？</p>
 
@@ -380,7 +382,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </section>
 
 
-<section id="panel-workaround"><h2>解法與現況</h2>
+<section id="panel-workaround" aria-labelledby="tab-workaround"><h2>解法與現況</h2>
   <h3>解法與現況：繞開卡住的網域，22:32 驗收通過</h3>
   <p class="tab-q">本頁籤回答的問題：在 Facebook 快取自己過期之前，我們怎麼讓兩篇文章的分享預覽先正常出圖？</p>
 
@@ -451,7 +453,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </section>
 
 
-<section id="panel-sources"><h2>來源與未驗證</h2>
+<section id="panel-sources" aria-labelledby="tab-sources"><h2>來源與未驗證</h2>
   <h3>來源與未驗證事項</h3>
   <p class="tab-q">本頁籤回答的問題：這篇參考了哪些外部資料？哪些只是目前還沒證實的假設？</p>
 
@@ -482,6 +484,6 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </main>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
 </body>
 </html>

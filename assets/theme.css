@@ -566,3 +566,42 @@ body { margin: 0; background: var(--page-bg); color: var(--ink); font: 17px/1.8 
 @media print {
   .dn-tabs, .dn-steps, .dn-panel-nav { display: none !important; }
 }
+
+/* Shared chapter/step visibility, including legacy diagram containers. */
+.wrap [data-dn-panel][hidden], .wrap [data-dn-copy][hidden] { display: none; }
+.wrap .points[data-dn-copy]:not([hidden]) { display: block; }
+.wrap .swap[data-dn-copy]:not([hidden]) { display: grid; }
+
+/* Page mode leaves the player and all original content in place. */
+.dn-chapter-title, .dn-step-title, .dn-routes { display: none; }
+.dn-page .wrap .dn-chapter-title {
+  display: block;
+  margin: 2.5rem 0 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 1.25rem;
+}
+.dn-page .wrap .dn-step-title {
+  display: block;
+  margin: 1.5rem 0 .75rem;
+  color: var(--signal);
+  font-size: 1rem;
+  white-space: pre-line;
+}
+.dn-page .dn-routes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+.dn-page .wrap .swap { grid-template-areas: none; }
+.dn-page .wrap .swap > * { grid-area: auto; }
+.dn-page .wrap .mud { display: block; grid-column: 1 / -1; }
+.dn-page .swap-sol, .dn-page .tool-card:disabled { cursor: default; pointer-events: none; }
+.dn-page .swap .click-hint, .dn-page .tool-card::after { display: none; }
+.dn-page .wrap .swap > .dn-step-title { grid-column: 1 / -1; }
+.dn-page .wrap :is(.panorama-scroll, .deployment-scroll) svg { min-width: 0; width: 100%; }
+.dn-page .diagram-controls + .panorama .panorama-hint { display: none; }

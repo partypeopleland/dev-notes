@@ -7,10 +7,10 @@
 <title>把你的 AI Agent 放在聊天室讓它們自己交接 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/room-collaboration/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-collaboration.md">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
-<link rel="stylesheet" href="https://dev.missart.net/room-collaboration/article.css?v=5c2481477d2d">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b81d9668a98e">
+<link rel="stylesheet" href="https://dev.missart.net/room-collaboration/article.css?v=263488a05e97">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
 .ai-page { max-width: 68rem; margin: auto; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 4rem; overflow-wrap: anywhere; }
@@ -22,6 +22,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 .ai-page table { width: 100%; border-collapse: collapse; }
 .ai-page :is(th, td) { border: 1px solid var(--line); padding: .35rem .6rem; text-align: start; }
 .ai-page figure { margin-inline: 0; }
+.ai-page :is(.points, .mud, #mapDesktop) { display: block; }
+.ai-page .swap { display: block; }
 .ai-page dt { font-weight: bold; }
 .ai-page dd { margin: 0 0 .5rem; }
 </style>
@@ -63,7 +65,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 
 
-<div id="tab-overview"><h2>① 全貌圖 · 情境切換</h2>
+<div id="tab-overview" aria-labelledby="dn-tab-overview"><h2>① 全貌圖 · 情境切換</h2>
   <section class="card">
     <div class="label">Overview — 先看懂整件事</div>
     <h3>這套機制在解決什麼問題？</h3>
@@ -78,16 +80,106 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
         <span><span class="dot prog"></span>程式 · 排程</span>
         <span class="map-hint">節點是實體、位置固定不動；切換情境只亮起該情境走的連線。每條邊的上方是途徑種類、下方是具體名稱。</span>
       </div>
-      <div id="mapDesktop" class="map-desktop"></div>
-      <div id="mapMobile" class="map-mobile"></div>
-      <div class="arrow-row" id="flowArrow"></div>
-      <ol class="steps" id="flowSteps"></ol>
-      <div class="explain"><p id="explainBody"></p></div>
-    <p><a href="https://dev.missart.net/room-collaboration/#scenario-view">互動式 SVG 全貌圖</a></p><p>圖中節點</p><ul><li>協調者 · Coordinator · 主工作階段 · AGENT</li><li>任務文件 · task.md · 任務目錄 · 文件</li><li>Room 頻道 · openab-sb · Switchboard · 系統</li><li>內層 Poller · sbcli poll · 持續收件 · 程式</li><li>外層 Watcher · 每 60 秒巡檢 · 排程</li><li>CLI 執行環境 · Pod 內 · 執行指令 · 系統</li><li>執行者 Agent · Coding CLI · 新工作階段 · AGENT</li><li>結果文件 · result.md · 同一目錄 · 文件</li></ul><p>圖中連線與註記</p><ul><li>寫文件 · task.md</li><li>MCP 發出派工 · to + 檔案路徑</li><li>sbcli · poll</li><li>檔案交接 · 收件匣 + 水位線</li><li>巡檢確認 · 比對 to</li><li>CLI 非互動 · 開新工作階段</li><li>讀文件 · task.md</li><li>寫文件 · result.md</li><li>發訊息 · sbcli / MCP · DONE + 結果路徑</li><li>Muse 用 MCP 讀回報 · room_fetch / room_poll</li><li>讀文件 · result.md</li><li>sbcli · poll 待機</li><li>排程 · 每 60 秒巡檢</li><li>to ≠ 我 → 跳過，不喚醒 ✕</li><li>無新訊息 → 不喚醒任何 Agent</li></ul><h4>解說 · 情境 1：派工的順序是「先文件，後訊息」</h4><p>協調者先寫 task.md，再透過 MCP 在 Room 點名</p><ol><li><strong>協調者先寫文件，不先喊人</strong> 建立一個專屬任務目錄，寫好 task.md：背景、要做的事、驗收方式，一次講清楚。</li><li><strong>目錄命名帶齊四個資訊</strong> 時間、發起人、收件人、任務簡稱——依時間排序，幾乎不會撞名。</li><li><strong>最後才在 Room 發一則短訊息</strong> 內容只有兩樣：to（給誰）與檔案路徑。頻道保持乾淨，細節留在文件。</li></ol><p>圖上亮起兩條邊：協調者經「寫文件」產生任務文件，再經「透過 MCP 發訊息」把 to + 檔案路徑送進 Room。文件先就緒，訊息只是「去看文件」的通知——執行者醒來的第一秒，就有完整的任務可以讀，不需要來回追問。</p><h4>解說 · 情境 2：喚醒 = 開一個新工作階段處理一份文件</h4><p>內層以 sbcli 主動讀 Room，外層巡檢後啟動 CLI，新的工作階段再讀文件</p><ol><li><strong>內層 Poller 立刻收到</strong> sbcli 長輪詢讓訊息一進 Room 就落地到收件匣，並推進已讀水位線。</li><li><strong>外層 Watcher 下一輪確認</strong> 巡檢時比對 to 欄位，點名給自己的任務才交給執行程式，巡檢約每 60 秒一輪。</li><li><strong>在執行環境啟動 CLI</strong> 透過 Codex 或 Antigravity CLI 開啟新的非互動工作階段。啟動形式與權限設定見 TAB ③。</li><li><strong>新工作階段讀文件開工</strong> 執行者經「讀文件」從 task.md 取得全部上下文，開始執行——不需要任何人與它對話。</li></ol><p>內層一有新訊息就寫入收件匣。外層定時巡檢並選出該處理的任務，接著開啟新的工作階段，由 Agent 從文件取得任務背景。</p><h4>解說 · 情境 3：協調者主動查回報，再讀結果</h4><p>執行者寫 result.md 後在 Room 留下回報，協調者透過 MCP 主動讀取，再驗收結果文件</p><ol><li><strong>新工作階段把成果寫回同一目錄</strong> result.md 與 task.md 放在一起：做了什麼、結果如何、產出在哪，一目了然。</li><li><strong>執行者經 Room 發一則短訊息</strong> 用 sbcli / MCP 送出「DONE + 結果路徑」，收件人寫明 to: 協調者——只給結論與位置，不貼長文。</li><li><strong>協調者透過 MCP 主動讀回報</strong> 協調者向 Room 查詢訊息，找到以自己為收件人的回報後，依訊息中的路徑找到結果文件。</li><li><strong>協調者讀 result.md 驗收</strong> 依通知裡的路徑去讀結果文件，確認品質與完整性後，決定下一件任務派給誰，開啟下一輪（回到情境 1）。</li></ol><p>執行者先寫好 result.md，再到 Room 發出定向回報。協調者透過 MCP 主動讀取這則回報，接著從共享目錄讀結果文件並驗收。</p><h4>解說 · 情境 4：定向點名由接收端過濾</h4><p>內層主動向 Room 讀取，外層比對 to，符合才喚醒</p><ol><li><strong>成員共讀訊息，定向任務由收件人處理</strong> Room 所有成員都看得到同一份訊息流，外層 watcher 依收件人過濾定向任務。</li><li><strong>不是給我的 → 跳過</strong> 外層 Watcher 比對 to 欄位，不符就直接忽略：不喚醒、不消耗任何資源（圖上 CLI 那條邊不會亮）。</li><li><strong>是給我的 → 才喚醒</strong> 過濾邏輯只有一行判斷，這也是訊息格式要極簡的原因。</li></ol><p>定向只影響哪個 watcher 處理這則訊息。Room 成員都能讀到訊息內容，任務細節留在有適當存取權限的文件。</p><h4>解說 · 情境 5：安靜，是一種設計</h4><p>內層 Poller 長輪詢待機 ──▶ 外層 Watcher 巡檢 ──▶ 無新訊息，不喚醒任何人</p><ol><li><strong>內層持續掛著，但幾乎不耗資源</strong> 長輪詢是「等伺服器有消息才回應」，沒有訊息時就是安靜等待。</li><li><strong>外層巡檢：沒有給我的訊息</strong> 掃一眼收件匣、確認內層還活著，沒有新任務就直接結束這一輪。</li><li><strong>AI 本人完全不醒來</strong> 沒有任何一位 Agent 被喚醒，不消耗對話額度——這正是分內外兩層的意義。</li></ol><p>大多數時間，系統裡什麼事都沒有。一套好的協作機制，必須在「沒事時夠便宜」，才敢讓它全天候開著待命。內外兩層的分工，就是為了讓待機成本趨近於零。</p></div>
+      <div id="mapDesktop" class="map-desktop">
+        <div id="diagram-1"><svg class="map-svg" viewBox="0 0 980 560" role="img" aria-label="Room 協作全貌圖：協調者、任務文件、Room 頻道、內層 Poller、外層 Watcher、CLI 執行環境、執行者 Agent 與結果文件之間的連線"><defs><marker id="arrowDim-desktop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3b8"></path></marker><marker id="arrowOn-desktop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path></marker></defs>
+        <g class="edge" data-edge="write" data-map="desktop"><path d="M212,128 H274" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="send" data-map="desktop"><path d="M118,82 C118,28 626,28 626,74" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="poll" data-map="desktop"><path d="M782,128 H720" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="inbox" data-map="desktop" data-both="1"><path d="M880,174 V338" marker-end="url(#arrowDim-desktop)" marker-start="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="check" data-map="desktop"><path d="M786,392 H724" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="cli" data-map="desktop"><path d="M532,392 H470" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="read" data-map="desktop"><path d="M372,346 V182" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="result" data-map="desktop"><path d="M278,392 H216" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="report" data-map="desktop"><path d="M432,346 C500,298 562,238 602,180" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="read-report" data-map="desktop"><path d="M165,176 V200 Q165,215 180,215 H352 Q372,196 392,215 H545 Q560,215 560,200 V172" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="verify" data-map="desktop"><path d="M118,182 V338" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="wait" data-map="desktop"><path d="M848,82 C848,42 912,42 912,74" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="patrol" data-map="desktop"><path d="M848,438 C848,478 912,478 912,446" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="gnode type-agent" data-node="coord"><rect x="26" y="84" width="184" height="88" rx="16"></rect><text class="ntag" x="118" y="104">AGENT</text><text class="nt" x="118" y="132">協調者</text><text class="ns" x="118" y="160">Coordinator · 主工作階段</text>
+        <g class="badge"><circle cx="206" cy="88" r="13"></circle><text class="badge-num" x="206" y="93"></text></g></g>
+        <g class="gnode type-doc" data-node="task"><rect x="280" y="84" width="184" height="88" rx="16"></rect><text class="ntag" x="372" y="104">文件</text><text class="nt" x="372" y="132">任務文件</text><text class="ns" x="372" y="160">task.md · 任務目錄</text>
+        <g class="badge"><circle cx="460" cy="88" r="13"></circle><text class="badge-num" x="460" y="93"></text></g></g>
+        <g class="gnode type-sys" data-node="room"><rect x="534" y="84" width="184" height="88" rx="16"></rect><text class="ntag" x="626" y="104">系統</text><text class="nt" x="626" y="132">Room 頻道</text><text class="ns" x="626" y="160">openab-sb · Switchboard</text>
+        <g class="badge"><circle cx="714" cy="88" r="13"></circle><text class="badge-num" x="714" y="93"></text></g></g>
+        <g class="gnode type-prog" data-node="inner"><rect x="788" y="84" width="184" height="88" rx="16"></rect><text class="ntag" x="880" y="104">程式</text><text class="nt" x="880" y="132">內層 Poller</text><text class="ns" x="880" y="160">sbcli poll · 持續收件</text>
+        <g class="badge"><circle cx="968" cy="88" r="13"></circle><text class="badge-num" x="968" y="93"></text></g></g>
+        <g class="gnode type-prog" data-node="outer"><rect x="788" y="348" width="184" height="88" rx="16"></rect><text class="ntag" x="880" y="368">排程</text><text class="nt" x="880" y="396">外層 Watcher</text><text class="ns" x="880" y="424">每 60 秒巡檢</text>
+        <g class="badge"><circle cx="968" cy="352" r="13"></circle><text class="badge-num" x="968" y="357"></text></g></g>
+        <g class="gnode type-sys" data-node="pty"><rect x="534" y="348" width="184" height="88" rx="16"></rect><text class="ntag" x="626" y="368">系統</text><text class="nt" x="626" y="396">CLI 執行環境</text><text class="ns" x="626" y="424">Pod 內 · 執行指令</text>
+        <g class="badge"><circle cx="714" cy="352" r="13"></circle><text class="badge-num" x="714" y="357"></text></g></g>
+        <g class="gnode type-agent" data-node="agent"><rect x="280" y="348" width="184" height="88" rx="16"></rect><text class="ntag" x="372" y="368">AGENT</text><text class="nt" x="372" y="396">執行者 Agent</text><text class="ns" x="372" y="424">Coding CLI · 新工作階段</text>
+        <g class="badge"><circle cx="460" cy="352" r="13"></circle><text class="badge-num" x="460" y="357"></text></g></g>
+        <g class="gnode type-doc" data-node="result"><rect x="26" y="348" width="184" height="88" rx="16"></rect><text class="ntag" x="118" y="368">文件</text><text class="nt" x="118" y="396">結果文件</text><text class="ns" x="118" y="424">result.md · 同一目錄</text>
+        <g class="badge"><circle cx="206" cy="352" r="13"></circle><text class="badge-num" x="206" y="357"></text></g></g>
+        <g class="edge" data-edge="write" data-map="desktop"><text class="etype" x="243" y="120">寫文件</text><text class="ename" x="243" y="146">task.md</text></g>
+        <g class="edge" data-edge="send" data-map="desktop"><text class="etype" x="372" y="28">MCP 發出派工</text><text class="ename" x="372" y="54">to + 檔案路徑</text></g>
+        <g class="edge" data-edge="poll" data-map="desktop"><text class="etype" x="751" y="120">sbcli</text><text class="ename" x="751" y="146">poll</text></g>
+        <g class="edge" data-edge="inbox" data-map="desktop"><text class="etype" x="862" y="252" style="text-anchor:end">檔案交接</text><text class="ename" x="862" y="278" style="text-anchor:end">收件匣 + 水位線</text></g>
+        <g class="edge" data-edge="check" data-map="desktop"><text class="etype" x="755" y="384">巡檢確認</text><text class="ename" x="755" y="410">比對 to</text></g>
+        <g class="edge" data-edge="cli" data-map="desktop"><text class="etype" x="501" y="384">CLI 非互動</text><text class="ename" x="501" y="410">開新工作階段</text></g>
+        <g class="edge" data-edge="read" data-map="desktop"><text class="etype" x="388" y="252" style="text-anchor:start">讀文件</text><text class="ename" x="388" y="278" style="text-anchor:start">task.md</text></g>
+        <g class="edge" data-edge="result" data-map="desktop"><text class="etype" x="247" y="384">寫文件</text><text class="ename" x="247" y="410">result.md</text></g>
+        <g class="edge" data-edge="report" data-map="desktop"><text class="etype" x="548" y="240">發訊息 · sbcli / MCP</text><text class="ename" x="548" y="266">DONE + 結果路徑</text></g>
+        <g class="edge" data-edge="read-report" data-map="desktop"><text class="etype" x="260" y="207">Muse 用 MCP 讀回報</text><text class="ename" x="260" y="233">room_fetch / room_poll</text></g>
+        <g class="edge" data-edge="verify" data-map="desktop"><text class="etype" x="134" y="252" style="text-anchor:start">讀文件</text><text class="ename" x="134" y="278" style="text-anchor:start">result.md</text></g>
+        <g class="edge" data-edge="wait" data-map="desktop"><text class="etype" x="880" y="42">sbcli</text><text class="ename" x="880" y="68">poll 待機</text></g>
+        <g class="edge" data-edge="patrol" data-map="desktop"><text class="etype" x="880" y="484">排程</text><text class="ename" x="880" y="510">每 60 秒巡檢</text></g>
+        <g class="anno" data-anno="dm"><rect x="649" y="457" width="212" height="34" rx="17"></rect><text x="755" y="479">to ≠ 我 → 跳過，不喚醒 ✕</text></g>
+        <g class="anno" data-anno="idle"><rect x="366" y="503" width="248" height="34" rx="17"></rect><text x="490" y="525">無新訊息 → 不喚醒任何 Agent</text></g></svg></div><p><a href="https://dev.missart.net/ai/room-collaboration/#diagram-1">SVG 圖</a> · Room 協作全貌圖：協調者、任務文件、Room 頻道、內層 Poller、外層 Watcher、CLI 執行環境、執行者 Agent 與結果文件之間的連線</p><ul><li>AGENT</li><li>協調者</li><li>Coordinator · 主工作階段</li><li>文件</li><li>任務文件</li><li>task.md · 任務目錄</li><li>系統</li><li>Room 頻道</li><li>openab-sb · Switchboard</li><li>程式</li><li>內層 Poller</li><li>sbcli poll · 持續收件</li><li>排程</li><li>外層 Watcher</li><li>每 60 秒巡檢</li><li>CLI 執行環境</li><li>Pod 內 · 執行指令</li><li>執行者 Agent</li><li>Coding CLI · 新工作階段</li><li>結果文件</li><li>result.md · 同一目錄</li><li>寫文件</li><li>task.md</li><li>MCP 發出派工</li><li>to + 檔案路徑</li><li>sbcli</li><li>poll</li><li>檔案交接</li><li>收件匣 + 水位線</li><li>巡檢確認</li><li>比對 to</li><li>CLI 非互動</li><li>開新工作階段</li><li>讀文件</li><li>result.md</li><li>發訊息 · sbcli / MCP</li><li>DONE + 結果路徑</li><li>Muse 用 MCP 讀回報</li><li>room_fetch / room_poll</li><li>poll 待機</li><li>to ≠ 我 → 跳過，不喚醒 ✕</li><li>無新訊息 → 不喚醒任何 Agent</li></ul>
+      </div>
+
+      <div>
+        <div class="arrow-row">協調者先寫 task.md，再透過 MCP 在 Room 點名</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>協調者先寫文件，不先喊人</b><span>建立一個專屬任務目錄，寫好 task.md：背景、要做的事、驗收方式，一次講清楚。</span></div></li>
+          <li><span class="n">2</span><div><b>目錄命名帶齊四個資訊</b><span>時間、發起人、收件人、任務簡稱——依時間排序，幾乎不會撞名。</span></div></li>
+          <li><span class="n">3</span><div><b>最後才在 Room 發一則短訊息</b><span>內容只有兩樣：to（給誰）與檔案路徑。頻道保持乾淨，細節留在文件。</span></div></li>
+        </ol>
+        <div class="explain"><h5>解說 · 情境 1：派工的順序是「先文件，後訊息」</h5><p>圖上亮起兩條邊：協調者經「寫文件」產生任務文件，再經「透過 MCP 發訊息」把 to + 檔案路徑送進 Room。文件先就緒，訊息只是「去看文件」的通知——執行者醒來的第一秒，就有完整的任務可以讀，不需要來回追問。</p></div>
+      </div>
+      <div>
+        <div class="arrow-row">內層以 sbcli 主動讀 Room，外層巡檢後啟動 CLI，新的工作階段再讀文件</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>內層 Poller 立刻收到</b><span>sbcli 長輪詢讓訊息一進 Room 就落地到收件匣，並推進已讀水位線。</span></div></li>
+          <li><span class="n">2</span><div><b>外層 Watcher 下一輪確認</b><span>巡檢時比對 to 欄位，點名給自己的任務才交給執行程式，巡檢約每 60 秒一輪。</span></div></li>
+          <li><span class="n">3</span><div><b>在執行環境啟動 CLI</b><span>透過 Codex 或 Antigravity CLI 開啟新的非互動工作階段。啟動形式與權限設定見 TAB ③。</span></div></li>
+          <li><span class="n">4</span><div><b>新工作階段讀文件開工</b><span>執行者經「讀文件」從 task.md 取得全部上下文，開始執行——不需要任何人與它對話。</span></div></li>
+        </ol>
+        <div class="explain"><h5>解說 · 情境 2：喚醒 = 開一個新工作階段處理一份文件</h5><p>內層一有新訊息就寫入收件匣。外層定時巡檢並選出該處理的任務，接著開啟新的工作階段，由 Agent 從文件取得任務背景。</p></div>
+      </div>
+      <div>
+        <div class="arrow-row">執行者寫 result.md 後在 Room 留下回報，協調者透過 MCP 主動讀取，再驗收結果文件</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>新工作階段把成果寫回同一目錄</b><span>result.md 與 task.md 放在一起：做了什麼、結果如何、產出在哪，一目了然。</span></div></li>
+          <li><span class="n">2</span><div><b>執行者經 Room 發一則短訊息</b><span>用 sbcli / MCP 送出「DONE + 結果路徑」，收件人寫明 to: 協調者——只給結論與位置，不貼長文。</span></div></li>
+          <li><span class="n">3</span><div><b>協調者透過 MCP 主動讀回報</b><span>協調者向 Room 查詢訊息，找到以自己為收件人的回報後，依訊息中的路徑找到結果文件。</span></div></li>
+          <li><span class="n">4</span><div><b>協調者讀 result.md 驗收</b><span>依通知裡的路徑去讀結果文件，確認品質與完整性後，決定下一件任務派給誰，開啟下一輪（回到情境 1）。</span></div></li>
+        </ol>
+        <div class="explain"><h5>解說 · 情境 3：協調者主動查回報，再讀結果</h5><p>執行者先寫好 result.md，再到 Room 發出定向回報。協調者透過 MCP 主動讀取這則回報，接著從共享目錄讀結果文件並驗收。</p></div>
+      </div>
+      <div>
+        <div class="arrow-row">內層主動向 Room 讀取，外層比對 to，符合才喚醒</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>成員共讀訊息，定向任務由收件人處理</b><span>Room 所有成員都看得到同一份訊息流，外層 watcher 依收件人過濾定向任務。</span></div></li>
+          <li><span class="n">2</span><div><b>不是給我的 → 跳過</b><span>外層 Watcher 比對 to 欄位，不符就直接忽略：不喚醒、不消耗任何資源（圖上 CLI 那條邊不會亮）。</span></div></li>
+          <li><span class="n">3</span><div><b>是給我的 → 才喚醒</b><span>過濾邏輯只有一行判斷，這也是訊息格式要極簡的原因。</span></div></li>
+        </ol>
+        <div class="explain"><h5>解說 · 情境 4：定向點名由接收端過濾</h5><p>定向只影響哪個 watcher 處理這則訊息。Room 成員都能讀到訊息內容，任務細節留在有適當存取權限的文件。</p></div>
+      </div>
+      <div>
+        <div class="arrow-row">內層 Poller 長輪詢待機 ──▶ 外層 Watcher 巡檢 ──▶ 無新訊息，不喚醒任何人</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>內層持續掛著，但幾乎不耗資源</b><span>長輪詢是「等伺服器有消息才回應」，沒有訊息時就是安靜等待。</span></div></li>
+          <li><span class="n">2</span><div><b>外層巡檢：沒有給我的訊息</b><span>掃一眼收件匣、確認內層還活著，沒有新任務就直接結束這一輪。</span></div></li>
+          <li><span class="n">3</span><div><b>AI 本人完全不醒來</b><span>沒有任何一位 Agent 被喚醒，不消耗對話額度——這正是分內外兩層的意義。</span></div></li>
+        </ol>
+        <div class="explain"><h5>解說 · 情境 5：安靜，是一種設計</h5><p>大多數時間，系統裡什麼事都沒有。一套好的協作機制，必須在「沒事時夠便宜」，才敢讓它全天候開著待命。內外兩層的分工，就是為了讓待機成本趨近於零。</p></div>
+      </div>
+    </div>
 
     <figure class="deployment-figure" id="deployment-view">
       <div class="deployment-scroll" tabindex="0" aria-label="部署全貌圖">
-          <div id="diagram-1"><svg viewBox="0 0 1080 648" role="img" aria-label="openab-sb 全貌圖：art 交辦給 aris，aris 的 MCP client 與 Agent Pod 的 sbcli 共用 Room。圖中也標示 Tailscale sidecar、憑證注入與共用工具。">
+          <div id="diagram-2"><svg viewBox="0 0 1080 648" role="img" aria-label="openab-sb 全貌圖：art 交辦給 aris，aris 的 MCP client 與 Agent Pod 的 sbcli 共用 Room。圖中也標示 Tailscale sidecar、憑證注入與共用工具。">
             <defs>
               <marker id="deployment-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                 <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path>
@@ -172,7 +264,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
             <text class="dg-s" x="734" y="596">sbcli 執行檔 · room-watcher 共用程式</text>
             <text class="dg-s" x="734" y="618">共用指引文件</text>
 
-          </svg></div><p><a href="https://dev.missart.net/ai/room-collaboration/#diagram-1">SVG 圖</a> · openab-sb 全貌圖：art 交辦給 aris，aris 的 MCP client 與 Agent Pod 的 sbcli 共用 Room。圖中也標示 Tailscale sidecar、憑證注入與共用工具。</p><ul><li>交辦</li><li>日常對話</li><li>HTTPS 443 · MCP 主動收發</li><li>Muse 自行用 MCP 讀回報</li><li>收送訊息</li><li>sbcli poll / send</li><li>主動讀寫 · 經 sidecar :443</li><li>掛載注入</li><li>啟動設定 · token 對照</li><li>Secret 掛載</li><li>Room 密碼檔</li><li>掛載共用工具</li><li>免重建 image</li><li>TAILNET — 僅 tailnet 裝置可達</li><li>art</li><li>發起交辦 · 驗收決策</li><li>aris</li><li>Muse · MCP client</li><li>透過 MCP 主動收發</li><li>K3S POD — openab-sb（部署示例）</li><li>tailscale</li><li>sidecar</li><li>sb.tail████.ts.net</li><li>:443 TLS 終端</li><li>tailscale serve</li><li>反向代理轉發</li><li>以 auth key 加入</li><li>tailnet（tag 控管）</li><li>openab-sb</li><li>版本 0.7.0</li><li>127.0.0.1:8790</li><li>Room ops</li><li>記憶體訊息紀錄</li><li>上限 1000 則 / 16 MiB</li><li>Agent Pod 1</li><li>內層 sbcli poll · 外層 watcher（60 秒）</li><li>掛載 Room 密碼檔</li><li>Agent Pod 2</li><li>Agent Pod 3</li><li>k8s Secret（不進 repo）</li><li>5 組 client token · Room 密碼 · Tailscale auth key</li><li>toml 僅存 token 的 sha256 雜湊</li><li>共用工具目錄</li><li>sbcli 執行檔 · room-watcher 共用程式</li><li>共用指引文件</li></ul>
+          </svg></div><p><a href="https://dev.missart.net/ai/room-collaboration/#diagram-2">SVG 圖</a> · openab-sb 全貌圖：art 交辦給 aris，aris 的 MCP client 與 Agent Pod 的 sbcli 共用 Room。圖中也標示 Tailscale sidecar、憑證注入與共用工具。</p><ul><li>交辦</li><li>日常對話</li><li>HTTPS 443 · MCP 主動收發</li><li>Muse 自行用 MCP 讀回報</li><li>收送訊息</li><li>sbcli poll / send</li><li>主動讀寫 · 經 sidecar :443</li><li>掛載注入</li><li>啟動設定 · token 對照</li><li>Secret 掛載</li><li>Room 密碼檔</li><li>掛載共用工具</li><li>免重建 image</li><li>TAILNET — 僅 tailnet 裝置可達</li><li>art</li><li>發起交辦 · 驗收決策</li><li>aris</li><li>Muse · MCP client</li><li>透過 MCP 主動收發</li><li>K3S POD — openab-sb（部署示例）</li><li>tailscale</li><li>sidecar</li><li>sb.tail████.ts.net</li><li>:443 TLS 終端</li><li>tailscale serve</li><li>反向代理轉發</li><li>以 auth key 加入</li><li>tailnet（tag 控管）</li><li>openab-sb</li><li>版本 0.7.0</li><li>127.0.0.1:8790</li><li>Room ops</li><li>記憶體訊息紀錄</li><li>上限 1000 則 / 16 MiB</li><li>Agent Pod 1</li><li>內層 sbcli poll · 外層 watcher（60 秒）</li><li>掛載 Room 密碼檔</li><li>Agent Pod 2</li><li>Agent Pod 3</li><li>k8s Secret（不進 repo）</li><li>5 組 client token · Room 密碼 · Tailscale auth key</li><li>toml 僅存 token 的 sha256 雜湊</li><li>共用工具目錄</li><li>sbcli 執行檔 · room-watcher 共用程式</li><li>共用指引文件</li></ul>
       </div>
       <figcaption>這套部署的全貌圖。左側的 aris 用 MCP 發送和讀取，右側的 Agent Pod 用 sbcli 發送和讀取。箭頭由發起請求的一端指向服務，兩種連線都經 Tailscale sidecar。窄螢幕可橫向滑動看整張圖。</figcaption>
     </figure>
@@ -196,7 +288,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </div>
 
 
-<div id="tab-tools"><h2>② Room 與連線工具</h2>
+<div id="tab-tools" aria-labelledby="dn-tab-tools"><h2>② Room 與連線工具</h2>
   <section class="card">
     <h3>Room 與連線工具</h3>
     <p class="sub">Room 是大家共用的訊息流，openab-sb 負責保存訊息與回應請求。點卡片看設定與指令範例。</p>
@@ -258,7 +350,7 @@ sbcli poll --session worker-demo --wait 25</code></pre>
 </div>
 
 
-<div id="tab-layers"><h2>③ 內外層實作</h2>
+<div id="tab-layers" aria-labelledby="dn-tab-layers"><h2>③ 內外層實作</h2>
   <section class="card">
     <div class="label">Inner / Outer — 核心巧思</div>
     <h3>內外兩層：一個負責「聽」，一個負責「醒」</h3>
@@ -317,7 +409,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
 </div>
 
 
-<div id="tab-arch"><h2>④ 抽象架構</h2>
+<div id="tab-arch" aria-labelledby="dn-tab-arch"><h2>④ 抽象架構</h2>
   <section class="card">
     <div class="label">Architecture — 把鏡頭拉遠</div>
     <h3>東西放在哪裡：兩個 Pod 並列，加上掛載的 Volume</h3>
@@ -331,7 +423,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <span><b>虛線</b>＝掛載 / 接入關係</span>
       </div>
 
-      <div id="diagram-2"><svg class="arch-svg" viewBox="0 0 980 830" role="img" aria-label="抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並透過 Host PTY 讀寫主機上的 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar">
+      <div id="diagram-3"><svg class="arch-svg" viewBox="0 0 980 830" role="img" aria-label="抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並透過 Host PTY 讀寫主機上的 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar">
         <defs>
           <marker id="archArrowD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6366f1"></path></marker>
           <marker id="archToolArrowD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path></marker>
@@ -410,7 +502,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
         <!-- 連線：協調者 ↔ room-tasks（檔案面，沿左側與底部繞行） -->
         <path d="M68,128 V768 H680 V728" fill="none" stroke="#d97706" stroke-width="2.5" marker-start="url(#archFileArrowD)" marker-end="url(#archFileArrowD)"></path>
         <text class="a-edge-b" x="390" y="792" text-anchor="middle" style="fill:#b7790a">檔案面：Muse 經 Host PTY 讀寫主機上的 room-tasks</text>
-      </svg></div><p><a href="https://dev.missart.net/ai/room-collaboration/#diagram-2">SVG 圖</a> · 抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並透過 Host PTY 讀寫主機上的 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar</p><ul><li>Muse 雲端 — 協調者</li><li>思考 · 寫任務文件 · 逐一派工</li><li>透過 MCP 發送與讀取 Room 訊息</li><li>Tailscale 加密虛擬網路（tailnet）</li><li>把雲端與內部主機放進同一虛擬內網 · 名稱示意 sb.tailnet.example</li><li>內部主機 + K3s（輕量 Kubernetes）</li><li>執行者 Pod 與 openab-sb Pod 並列</li><li>執行者 Pod（每位一個）</li><li>coding CLI 執行工具</li><li>收到 Room 點名後，開啟新工作階段執行</li><li>poller / watcher — 收件、確認、喚醒</li><li>openab-sb Pod</li><li>openab-sb container</li><li>Room 訊息中樞 · MCP / sbcli 接入</li><li>Tailscale sidecar</li><li>同一個 Pod · tailnet 接入</li><li>掛載 Volume</li><li>主機目錄掛進執行者 container · 多位執行者共用</li><li>shared tools（共用工具）</li><li>sbcli · room-watcher 腳本</li><li>同一份工具，掛給每位執行者用</li><li>room-tasks（派工交接目錄）</li><li>依執行者分目錄 · 一件任務一個目錄</li><li>task.md（讀）· result.md（寫）</li><li>MCP 派工 · Muse 自行讀回報</li><li>經 sb.tailnet.example 連入 Room</li><li>sbcli poll</li><li>等點名 · DONE 回報</li><li>掛載 · 讀取執行</li><li>讀 task.md · 寫 result.md</li><li>檔案面：Muse 經 Host PTY 讀寫主機上的 room-tasks</li></ul>
+      </svg></div><p><a href="https://dev.missart.net/ai/room-collaboration/#diagram-3">SVG 圖</a> · 抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並透過 Host PTY 讀寫主機上的 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar</p><ul><li>Muse 雲端 — 協調者</li><li>思考 · 寫任務文件 · 逐一派工</li><li>透過 MCP 發送與讀取 Room 訊息</li><li>Tailscale 加密虛擬網路（tailnet）</li><li>把雲端與內部主機放進同一虛擬內網 · 名稱示意 sb.tailnet.example</li><li>內部主機 + K3s（輕量 Kubernetes）</li><li>執行者 Pod 與 openab-sb Pod 並列</li><li>執行者 Pod（每位一個）</li><li>coding CLI 執行工具</li><li>收到 Room 點名後，開啟新工作階段執行</li><li>poller / watcher — 收件、確認、喚醒</li><li>openab-sb Pod</li><li>openab-sb container</li><li>Room 訊息中樞 · MCP / sbcli 接入</li><li>Tailscale sidecar</li><li>同一個 Pod · tailnet 接入</li><li>掛載 Volume</li><li>主機目錄掛進執行者 container · 多位執行者共用</li><li>shared tools（共用工具）</li><li>sbcli · room-watcher 腳本</li><li>同一份工具，掛給每位執行者用</li><li>room-tasks（派工交接目錄）</li><li>依執行者分目錄 · 一件任務一個目錄</li><li>task.md（讀）· result.md（寫）</li><li>MCP 派工 · Muse 自行讀回報</li><li>經 sb.tailnet.example 連入 Room</li><li>sbcli poll</li><li>等點名 · DONE 回報</li><li>掛載 · 讀取執行</li><li>讀 task.md · 寫 result.md</li><li>檔案面：Muse 經 Host PTY 讀寫主機上的 room-tasks</li></ul>
 
 
 
@@ -433,7 +525,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
 </div>
 
 
-<div id="tab-handoff"><h2>⑤ 任務交接規範</h2>
+<div id="tab-handoff" aria-labelledby="dn-tab-handoff"><h2>⑤ 任務交接規範</h2>
   <section class="card">
     <div class="label">Workflow — 一輪派工怎麼走</div>
     <h3>任務交接：訊息負責叫人，文件負責講清楚</h3>
@@ -475,6 +567,6 @@ agy -p "&lt;prompt&gt;"</code></pre>
 </div>
 </main>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
 </body>
 </html>

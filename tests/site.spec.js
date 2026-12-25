@@ -300,16 +300,19 @@ test.describe('Navigation', () => {
     await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveAttribute('href', '/ai/');
   });
 
-  test('navbar is identical on home, article, team, and AI pages', async ({ page, request }) => {
+  test('navbar is shared, with an extra reading switch only on articles', async ({ page, request }) => {
     const articles = await articlesFromIndex(request);
     const paths = ['/', articles[0].path, '/team/', '/team/aris/', '/ai/'];
     const seen = [];
     for (const path of paths) {
       await openPage(page, path);
-      seen.push(await page.locator('.site-header').evaluate((el) => ({
-        html: el.outerHTML.replace(/\s+/g, ' '),
-        height: Math.round(el.getBoundingClientRect().height),
-      })));
+      await expect(mainNav(page).locator('a[href="/ai/"] + .page-toggle'))
+        .toHaveCount(path === articles[0].path ? 1 : 0);
+      seen.push(await page.locator('.site-header').evaluate((el) => {
+        const common = el.cloneNode(true);
+        common.querySelector('.page-toggle')?.remove();
+        return { html: common.outerHTML.replace(/\s+/g, ' '), height: Math.round(el.getBoundingClientRect().height) };
+      }));
     }
     for (const item of seen.slice(1)) expect(item).toEqual(seen[0]);
   });
@@ -1244,6 +1247,92 @@ test.describe('Team', () => {
   test('the retired OG test page returns HTTP 404 with or without a cache-busting query', async ({ request }) => {
     for (const path of ['/og-test/', `/og-test/?check=${randomUUID()}`]) {
       expect((await request.get(path)).status(), path).toBe(404);
+    }
+  });
+});
+
+test.describe('Article reading mode', () => {
+  for (const width of [1280, 390]) {
+    test('all chapters and step text in order at ' + width, async ({ page, request }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await forEachArticle(request, async ({ path }) => {
+        await openPage(page, path);
+        const toggle = mainNav(page).locator('.page-toggle');
+        await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+        const chapters = await page.locator('.dn-tabs button').allTextContents();
+        const second = page.locator('[data-dn-step]').nth(1);
+        await second.click();
+        await expect(second).toHaveAttribute('aria-pressed', 'true');
+        await toggle.click();
+        expect(new URL(page.url()).searchParams.get('view')).toBe('page');
+        await expect(page.locator('.dn-tabs:visible, .dn-steps:visible, .dn-panel-nav:visible')).toHaveCount(0);
+        await expect(page.locator('.dn-chapter-title:visible')).toHaveText(chapters);
+        await expect(page.locator('[data-dn-panel]:visible')).toHaveCount(chapters.length);
+        await expect(page.locator('[data-dn-step][aria-pressed=true], .df-dim, .gnode.dim, .edge.dim')).toHaveCount(0);
+        await expect(page.locator('[data-dn-copy], .mud, .tool-detail').filter({ visible: false })).toHaveCount(0);
+        const layout = await page.evaluate(() => ({
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          clipped: [...document.querySelectorAll('.panorama-scroll, .deployment-scroll')]
+            .some(el => el.scrollWidth > el.clientWidth + 1),
+          steps: [...document.querySelectorAll('[data-dn-step]')].map(e => e.dataset.dnStep),
+          copy: [...document.querySelectorAll('[data-dn-copy]')].map(e => e.dataset.dnCopy),
+          footer: document.querySelector('.wrap > footer').offsetTop > document.querySelector('main').offsetTop,
+        }));
+        expect(layout.overflow).toBeLessThanOrEqual(0);
+        expect(layout.clipped).toBe(false);
+        expect(layout.footer).toBe(true);
+        if (layout.copy.length) expect(layout.copy).toEqual(layout.steps);
+        else await expect(page.locator('.dn-routes li')).toHaveCount(layout.steps.length - 1);
+        await toggle.click();
+        await expect(second).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.getByRole('tabpanel')).toHaveCount(1);
+        await expect(page.locator('.dn-step-title:visible, .dn-routes:visible')).toHaveCount(0);
+      });
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('share URL preserves anchors and other parameters without storing a preference', async ({ page, request }) => {
+    const storage = () => page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage), document.cookie]);
+    await forEachArticle(request, async ({ path }) => {
+      await openPage(page, path);
+      const initial = await storage();
+      const id = await page.locator('[data-dn-panel]').last().getAttribute('id');
+      const base = path + '?src=test';
+      await openPage(page, base + '&view=page#' + id);
+      const toggle = page.locator('.page-toggle');
+      await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('[data-dn-panel]').filter({ visible: false })).toHaveCount(0);
+      await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', new URL(path, site).href);
+      await toggle.click();
+      await expect(page).toHaveURL(base + '#' + id);
+      await expect(page.getByRole('tabpanel')).toHaveAttribute('id', id);
+      await toggle.click();
+      expect(await storage()).toEqual(initial);
+      await openPage(page, path);
+      await expect(page.locator('.page-toggle')).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
+  test('switching both ways keeps the same narration running', async ({ page }) => {
+    await openPage(page, '/room-collaboration/');
+    const audio = await page.locator('.article-audio audio').elementHandle();
+    await page.locator('.audio-play').click();
+    await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeGreaterThan(0);
+    await audio.evaluate(el => {
+      el.dataset.interruptions = '';
+      for (const event of ['pause', 'emptied', 'seeking']) {
+        el.addEventListener(event, () => { el.dataset.interruptions += event; });
+      }
+    });
+    for (const state of ['true', 'false']) {
+      const before = await audio.evaluate(el => el.currentTime);
+      await page.locator('.page-toggle').click();
+      await expect(page.locator('.page-toggle')).toHaveAttribute('aria-pressed', state);
+      await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeGreaterThan(before);
+      expect(await audio.evaluate(el => el.isConnected && !el.paused && !el.dataset.interruptions)).toBe(true);
     }
   });
 });

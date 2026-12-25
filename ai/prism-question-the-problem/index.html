@@ -7,9 +7,9 @@
 <title>程式做對了，不代表問題問對了 · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/prism-question-the-problem/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/prism-question-the-problem.md">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b81d9668a98e">
 <link rel="stylesheet" href="https://dev.missart.net/prism-question-the-problem/article.css?v=4cadfb451859">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
@@ -22,6 +22,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 .ai-page table { width: 100%; border-collapse: collapse; }
 .ai-page :is(th, td) { border: 1px solid var(--line); padding: .35rem .6rem; text-align: start; }
 .ai-page figure { margin-inline: 0; }
+.ai-page :is(.points, .mud, #mapDesktop) { display: block; }
+.ai-page .swap { display: block; }
 .ai-page dt { font-weight: bold; }
 .ai-page dd { margin: 0 0 .5rem; }
 </style>
@@ -46,7 +48,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 
 
-<section id="panel-overview"><h2>總覽</h2>
+<section id="panel-overview" aria-labelledby="tab-overview"><h2>總覽</h2>
   <h3>結論先行：三件事</h3>
   <div class="guide-grid">
     <div class="guide-card"><h4>1 · 固定追問層次</h4><p>在需求符合性與程式正確性之外，固定考慮設計合理性、架構一致性、資料責任、需求合理性與長期影響，不靠審查者當天有沒有想到。</p></div>
@@ -157,7 +159,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-panorama"><h2>全景追問</h2>
+<section id="panel-panorama" aria-labelledby="tab-panorama"><h2>全景追問</h2>
   <h3>全景追問：決策往下游做，審查往上游問</h3>
   <p class="tab-q">這是整套方法的推理地圖：每一層追問，都對應一個可能被改變的決定。</p>
   <p>決策是從上游往下游做的（圖中左→右）：先有業務目標，才有需求、資料責任、技術方案，最後才是程式。審查反過來，從最右邊的程式一路往上游追問（右→左）。每往上游一格，都可能改變一個決定；只驗證最下游，容易把上游的誤解一路實作到底。</p>
@@ -224,7 +226,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-dimensions"><h2>七維度與七層追問</h2>
+<section id="panel-dimensions" aria-labelledby="tab-dimensions"><h2>七維度與七層追問</h2>
   <h3>七個維度：同一份變更，同時有七種判斷</h3>
   <p class="tab-q">同一份變更可以同時符合文字規格，又暴露出值得討論的資訊缺口。拆成七個維度，才看得清每一種判斷各自在問什麼。</p>
   <div class="table-wrap"><table>
@@ -269,7 +271,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-questions"><h2>六組問題</h2>
+<section id="panel-questions" aria-labelledby="tab-questions"><h2>六組問題</h2>
   <h3>六組問題：把直覺轉成可重複的追問</h3>
   <p class="tab-q">七個維度描述整份報告的彙整範圍；其中後五個維度（設計合理性、架構一致性、資料與責任歸屬、需求合理性、長期架構影響）搭配六組問題這套追問工具，構成派工時固定保留的「設計與架構」維度。每次規劃審查時都必須考慮，由主持者依案件內容決定深入到什麼程度；需求符合性與程式正確性則由對應的動態維度主責，最後由主持者彙整成七維度判定表。</p>
 
@@ -323,7 +325,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-verdict"><h2>裁決分類</h2>
+<section id="panel-verdict" aria-labelledby="tab-verdict"><h2>裁決分類</h2>
   <h3>裁決分類：保留疑慮，又不誤判退件</h3>
   <p class="tab-q">如果直接放寬缺陷判定標準，審查很容易對每一張單提出大量主觀的架構意見，甚至因個人偏好的寫法而阻擋案件。解法是：保留嚴格的缺陷判定，另外建立設計意見的輸出空間。</p>
   <h4>先定義：裁決只有三種狀態</h4>
@@ -370,7 +372,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-knowledge"><h2>隱性知識</h2>
+<section id="panel-knowledge" aria-labelledby="tab-knowledge"><h2>隱性知識</h2>
   <h3>隱性知識：讀完程式碼，也分不清慣例與例外</h3>
   <p class="tab-q">團隊成員知道：哪些資料應由誰提供、哪些資料來源是為特定用途而存在、哪些跨系統呼叫是歷史包袱、哪些既有程式雖然存在卻不應繼續仿效。但這些知識大多沒有寫下來。</p>
   <p>即使讀完整個程式庫，也未必能判斷哪些是團隊認可的設計、哪些只是歷史遺留的例外。更麻煩的是：錯誤的架構模式累積得越多，越容易被誤認為正式慣例——「大家都這樣寫」不等於「應該這樣寫」。對策是逐步累積經確認的架構指引，讓審查時能區分三種狀態：正式架構原則、既有實作慣例、尚待確認的推論，而不是把三者混為一談。</p>
@@ -410,7 +412,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-landing"><h2>對照、落地與演練</h2>
+<section id="panel-landing" aria-labelledby="tab-landing"><h2>對照、落地與演練</h2>
   <h3>與 pahud 原版的關係：沿用組隊，固定追問</h3>
   <p class="tab-q">這裡只對照我個人採用時的配置，不評優劣，也不概括原版的上限：組隊方式沿用原版，我另外把一組追問固定下來，兩邊接起來是我現在用的形狀。</p>
   <div class="table-wrap"><table>
@@ -461,7 +463,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-ai-guide"><h2>操作指引</h2>
+<section id="panel-ai-guide" aria-labelledby="tab-ai-guide"><h2>操作指引</h2>
   <h3>給 AI 的操作指引：照著改，就能把這套方法裝進你的 PRism</h3>
   <p class="tab-q">這篇存在的意義，是讓未來的 AI 讀完就知道怎麼調整 PRism 的結構與文件。下面五節是可直接照做的操作指引，範本區塊都可以複製貼上再改名。原則只有一句：維度決定問什麼，派工包決定怎麼問，裁決分級決定答案放哪，決策紀錄決定下次有沒有依據，演練檢查這一切是不是真的有用。</p>
   <div class="callout cyan"><p><strong>先分清三層文件，再動手。</strong>審查方法（共通規則）、已確認決策（可作判定依據）、待查線索（只能引導查證）必須分開存放。把未確認推論寫進決策層，是這套方法最容易犯、也最傷的錯。</p></div>
@@ -623,7 +625,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-example"><h2>範例</h2>
+<section id="panel-example" aria-labelledby="tab-example"><h2>範例</h2>
   <h3>完整範例：一次審查最終長什麼樣子（模擬）</h3>
   <p class="tab-q">前面講的都是機制，這一節直接給輸出。以下是<strong>虛構情境、模擬回覆</strong>：一個內部知識庫的「相關文章推薦」功能，不對應任何真實案件，也不是把某次案件換名重演。讀的時候對照前面的 TAB——七維度判定、Finding（缺陷）與疑慮分級、追問、裁決，都在這份樣本裡各就其位。</p>
 
@@ -713,7 +715,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </section>
 
-<section id="panel-shared-ending"><h2>參考來源</h2>
+<section id="panel-shared-ending" aria-labelledby="tab-shared-ending"><h2>參考來源</h2>
 <section class="shared-ending" id="shared-ending" tabindex="-1" aria-label="參考來源">
   <h3>結語</h3>
   <blockquote class="core">「我認為你真正希望 PRism 具備的，是一位資深工程師在審查時，敢於質疑問題定義與技術決策的能力。」<br><span style="font-size:.85em;color:var(--muted)">——整理這套方法時，AI 對我意圖的歸納（見文首來源說明），不是 pahud 原文。</span></blockquote>
@@ -729,6 +731,6 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </section>
 </main>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
 </body>
 </html>

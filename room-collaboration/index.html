@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>把你的 AI Agent 放在聊天室讓它們自己交接 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
 <link rel="canonical" href="https://dev.missart.net/room-collaboration/">
 <meta name="description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="author" content="Art">
@@ -30,7 +30,7 @@
 <meta name="twitter:description" content="協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-collaboration/og-card.png">
 <meta name="twitter:image:alt" content="左側是標題「把你的 AI Agent 放在聊天室讓它們自己交接」和副標「協調者在 Room 點名，執行者用檔案交接」，右側是光環中的 art 頭像，底部只有 dev.missart.net。">
-<link rel="stylesheet" href="article.css?v=5c2481477d2d">
+<link rel="stylesheet" href="article.css?v=263488a05e97">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-collaboration.md">
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/room-collaboration/" + location.hash);</script>
 </head>
@@ -43,6 +43,7 @@
       <a href="/#articles">文章</a>
       <a href="/team/">團隊</a>
       <a href="/ai/">AI版</a>
+      <button type="button" class="page-toggle" aria-pressed="false" title="整頁閱讀">整頁</button>
       <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
     </nav>
   </div>
@@ -117,29 +118,27 @@
       <figcaption><b>圖 2 · 背後機房：一個 Pod，兩個容器。</b>左邊容器是 Tailscale Sidecar，像門口的警衛，在門口接 443 的訊號；右邊容器是 openab-sb，兩個容器住在同一台 Pod 裡，走 127.0.0.1:8790 這條內部通道互通。各成員經由自己的工具向同一個 Room 發送或讀取訊息。</figcaption>
     </figure>
 
-<nav class="tabbar dn-tabs" aria-label="文章分頁">
-  <div class="tabs" role="tablist">
-    <button class="tab-btn" role="tab" aria-selected="true" data-tab="overview">① 全貌圖 · 情境切換</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="tools">② Room 與連線工具</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="layers">③ 內外層實作</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="arch">④ 抽象架構</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="handoff">⑤ 任務交接規範</button>
-  </div>
-</nav>
+<div class="room-tabs dn-tabs" role="tablist" aria-label="文章分頁">
+<button type="button" role="tab" id="dn-tab-overview" aria-controls="tab-overview">① 全貌圖 · 情境切換</button>
+<button type="button" role="tab" id="dn-tab-tools" aria-controls="tab-tools">② Room 與連線工具</button>
+<button type="button" role="tab" id="dn-tab-layers" aria-controls="tab-layers">③ 內外層實作</button>
+<button type="button" role="tab" id="dn-tab-arch" aria-controls="tab-arch">④ 抽象架構</button>
+<button type="button" role="tab" id="dn-tab-handoff" aria-controls="tab-handoff">⑤ 任務交接規範</button>
+</div>
 
 <!-- TAB 1 -->
-<div class="tab-panel active" id="tab-overview" role="tabpanel">
+<div class="tab-panel active" id="tab-overview" role="tabpanel" data-dn-panel aria-labelledby="dn-tab-overview">
   <section class="card">
     <div class="label">Overview — 先看懂整件事</div>
     <h2>這套機制在解決什麼問題？</h2>
     <p class="sub">當你有好幾位 AI 助手分工合作，真正的難題不是「它們會不會做事」，而是「一位做完，下一位怎麼知道要開始？」想像一個生存遊戲小隊：大家共用一條無線電頻道。有人負責指揮（協調者），有人負責執行不同任務。指揮官不需要走到每個人面前，只要在頻道裡喊名字、告訴他去看哪一份任務簡報，他就會動起來。</p>
     <div class="scen-btns dn-steps" role="group" aria-label="情境切換">
-      <button class="scen-btn" aria-pressed="true" data-scen="dispatch">情境 1 · 協調者派工<small>一切的起點</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="wake">情境 2 · 喚醒與執行<small>在執行環境啟動 CLI</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="report">情境 3 · 回報與下一輪<small>做完 → 交棒</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="dm">情境 4 · 點名與過濾<small>不是給我的，我不動</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="idle">情境 5 · 沒有新訊息時<small>安靜待機，不浪費資源</small></button>
-      <button class="scen-btn" aria-pressed="false" data-scen="deployment">實際佈署<small>我的使用方式</small></button>
+      <button type="button" class="scen-btn" data-dn-step="dispatch">情境 1 · 協調者派工<small>一切的起點</small></button>
+      <button type="button" class="scen-btn" data-dn-step="wake">情境 2 · 喚醒與執行<small>在執行環境啟動 CLI</small></button>
+      <button type="button" class="scen-btn" data-dn-step="report">情境 3 · 回報與下一輪<small>做完 → 交棒</small></button>
+      <button type="button" class="scen-btn" data-dn-step="dm">情境 4 · 點名與過濾<small>不是給我的，我不動</small></button>
+      <button type="button" class="scen-btn" data-dn-step="idle">情境 5 · 沒有新訊息時<small>安靜待機，不浪費資源</small></button>
+      <button type="button" class="scen-btn" data-dn-step="deployment">實際佈署<small>我的使用方式</small></button>
     </div>
 
     <div class="flow-stage" id="scenario-view" aria-live="polite">
@@ -150,14 +149,150 @@
         <span><span class="dot prog"></span>程式 · 排程</span>
         <span class="map-hint">節點是實體、位置固定不動；切換情境只亮起該情境走的連線。每條邊的上方是途徑種類、下方是具體名稱。</span>
       </div>
-      <div id="mapDesktop" class="map-desktop"></div>
-      <div id="mapMobile" class="map-mobile"></div>
-      <div class="arrow-row" id="flowArrow"></div>
-      <ol class="steps" id="flowSteps"></ol>
-      <div class="explain"><h4 id="explainTitle"></h4><p id="explainBody"></p></div>
+      <div id="mapDesktop" class="map-desktop">
+        <svg class="map-svg" viewBox="0 0 980 560" role="img" aria-label="Room 協作全貌圖：協調者、任務文件、Room 頻道、內層 Poller、外層 Watcher、CLI 執行環境、執行者 Agent 與結果文件之間的連線"><defs><marker id="arrowDim-desktop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3b8"></path></marker><marker id="arrowOn-desktop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path></marker></defs>
+        <g class="edge" data-edge="write" data-map="desktop"><path d="M212,128 H274" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="send" data-map="desktop"><path d="M118,82 C118,28 626,28 626,74" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="poll" data-map="desktop"><path d="M782,128 H720" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="inbox" data-map="desktop" data-both="1"><path d="M880,174 V338" marker-end="url(#arrowDim-desktop)" marker-start="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="check" data-map="desktop"><path d="M786,392 H724" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="cli" data-map="desktop"><path d="M532,392 H470" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="read" data-map="desktop"><path d="M372,346 V182" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="result" data-map="desktop"><path d="M278,392 H216" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="report" data-map="desktop"><path d="M432,346 C500,298 562,238 602,180" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="read-report" data-map="desktop"><path d="M165,176 V200 Q165,215 180,215 H352 Q372,196 392,215 H545 Q560,215 560,200 V172" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="verify" data-map="desktop"><path d="M118,182 V338" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="wait" data-map="desktop"><path d="M848,82 C848,42 912,42 912,74" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="edge" data-edge="patrol" data-map="desktop"><path d="M848,438 C848,478 912,478 912,446" marker-end="url(#arrowDim-desktop)"></path></g>
+        <g class="gnode type-agent" data-node="coord"><rect x="26" y="84" width="184" height="88" rx="16"></rect><text class="ntag" x="118" y="104">AGENT</text><text class="nt" x="118" y="132">協調者</text><text class="ns" x="118" y="160">Coordinator · 主工作階段</text>
+        <g class="badge"><circle cx="206" cy="88" r="13"></circle><text class="badge-num" x="206" y="93"></text></g></g>
+        <g class="gnode type-doc" data-node="task"><rect x="280" y="84" width="184" height="88" rx="16"></rect><text class="ntag" x="372" y="104">文件</text><text class="nt" x="372" y="132">任務文件</text><text class="ns" x="372" y="160">task.md · 任務目錄</text>
+        <g class="badge"><circle cx="460" cy="88" r="13"></circle><text class="badge-num" x="460" y="93"></text></g></g>
+        <g class="gnode type-sys" data-node="room"><rect x="534" y="84" width="184" height="88" rx="16"></rect><text class="ntag" x="626" y="104">系統</text><text class="nt" x="626" y="132">Room 頻道</text><text class="ns" x="626" y="160">openab-sb · Switchboard</text>
+        <g class="badge"><circle cx="714" cy="88" r="13"></circle><text class="badge-num" x="714" y="93"></text></g></g>
+        <g class="gnode type-prog" data-node="inner"><rect x="788" y="84" width="184" height="88" rx="16"></rect><text class="ntag" x="880" y="104">程式</text><text class="nt" x="880" y="132">內層 Poller</text><text class="ns" x="880" y="160">sbcli poll · 持續收件</text>
+        <g class="badge"><circle cx="968" cy="88" r="13"></circle><text class="badge-num" x="968" y="93"></text></g></g>
+        <g class="gnode type-prog" data-node="outer"><rect x="788" y="348" width="184" height="88" rx="16"></rect><text class="ntag" x="880" y="368">排程</text><text class="nt" x="880" y="396">外層 Watcher</text><text class="ns" x="880" y="424">每 60 秒巡檢</text>
+        <g class="badge"><circle cx="968" cy="352" r="13"></circle><text class="badge-num" x="968" y="357"></text></g></g>
+        <g class="gnode type-sys" data-node="pty"><rect x="534" y="348" width="184" height="88" rx="16"></rect><text class="ntag" x="626" y="368">系統</text><text class="nt" x="626" y="396">CLI 執行環境</text><text class="ns" x="626" y="424">Pod 內 · 執行指令</text>
+        <g class="badge"><circle cx="714" cy="352" r="13"></circle><text class="badge-num" x="714" y="357"></text></g></g>
+        <g class="gnode type-agent" data-node="agent"><rect x="280" y="348" width="184" height="88" rx="16"></rect><text class="ntag" x="372" y="368">AGENT</text><text class="nt" x="372" y="396">執行者 Agent</text><text class="ns" x="372" y="424">Coding CLI · 新工作階段</text>
+        <g class="badge"><circle cx="460" cy="352" r="13"></circle><text class="badge-num" x="460" y="357"></text></g></g>
+        <g class="gnode type-doc" data-node="result"><rect x="26" y="348" width="184" height="88" rx="16"></rect><text class="ntag" x="118" y="368">文件</text><text class="nt" x="118" y="396">結果文件</text><text class="ns" x="118" y="424">result.md · 同一目錄</text>
+        <g class="badge"><circle cx="206" cy="352" r="13"></circle><text class="badge-num" x="206" y="357"></text></g></g>
+        <g class="edge" data-edge="write" data-map="desktop"><text class="etype" x="243" y="120">寫文件</text><text class="ename" x="243" y="146">task.md</text></g>
+        <g class="edge" data-edge="send" data-map="desktop"><text class="etype" x="372" y="28">MCP 發出派工</text><text class="ename" x="372" y="54">to + 檔案路徑</text></g>
+        <g class="edge" data-edge="poll" data-map="desktop"><text class="etype" x="751" y="120">sbcli</text><text class="ename" x="751" y="146">poll</text></g>
+        <g class="edge" data-edge="inbox" data-map="desktop"><text class="etype" x="862" y="252" style="text-anchor:end">檔案交接</text><text class="ename" x="862" y="278" style="text-anchor:end">收件匣 + 水位線</text></g>
+        <g class="edge" data-edge="check" data-map="desktop"><text class="etype" x="755" y="384">巡檢確認</text><text class="ename" x="755" y="410">比對 to</text></g>
+        <g class="edge" data-edge="cli" data-map="desktop"><text class="etype" x="501" y="384">CLI 非互動</text><text class="ename" x="501" y="410">開新工作階段</text></g>
+        <g class="edge" data-edge="read" data-map="desktop"><text class="etype" x="388" y="252" style="text-anchor:start">讀文件</text><text class="ename" x="388" y="278" style="text-anchor:start">task.md</text></g>
+        <g class="edge" data-edge="result" data-map="desktop"><text class="etype" x="247" y="384">寫文件</text><text class="ename" x="247" y="410">result.md</text></g>
+        <g class="edge" data-edge="report" data-map="desktop"><text class="etype" x="548" y="240">發訊息 · sbcli / MCP</text><text class="ename" x="548" y="266">DONE + 結果路徑</text></g>
+        <g class="edge" data-edge="read-report" data-map="desktop"><text class="etype" x="260" y="207">Muse 用 MCP 讀回報</text><text class="ename" x="260" y="233">room_fetch / room_poll</text></g>
+        <g class="edge" data-edge="verify" data-map="desktop"><text class="etype" x="134" y="252" style="text-anchor:start">讀文件</text><text class="ename" x="134" y="278" style="text-anchor:start">result.md</text></g>
+        <g class="edge" data-edge="wait" data-map="desktop"><text class="etype" x="880" y="42">sbcli</text><text class="ename" x="880" y="68">poll 待機</text></g>
+        <g class="edge" data-edge="patrol" data-map="desktop"><text class="etype" x="880" y="484">排程</text><text class="ename" x="880" y="510">每 60 秒巡檢</text></g>
+        <g class="anno" data-anno="dm"><rect x="649" y="457" width="212" height="34" rx="17"></rect><text x="755" y="479">to ≠ 我 → 跳過，不喚醒 ✕</text></g>
+        <g class="anno" data-anno="idle"><rect x="366" y="503" width="248" height="34" rx="17"></rect><text x="490" y="525">無新訊息 → 不喚醒任何 Agent</text></g></svg>
+      </div>
+      <div id="mapMobile" class="map-mobile">
+        <svg class="map-svg" viewBox="0 0 400 730" role="img" aria-label="Room 協作全貌圖：協調者、任務文件、Room 頻道、內層 Poller、外層 Watcher、CLI 執行環境、執行者 Agent 與結果文件之間的連線"><defs><marker id="arrowDim-mobile" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa3b8"></path></marker><marker id="arrowOn-mobile" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"></path></marker></defs>
+        <g class="edge" data-edge="write" data-map="mobile"><path d="M174,108 H218" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="send" data-map="mobile"><path d="M96,69 C96,28 300,28 300,61" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="poll" data-map="mobile"><path d="M180,268 H222" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="inbox" data-map="mobile" data-both="1"><path d="M96,307 V381" marker-end="url(#arrowDim-mobile)" marker-start="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="check" data-map="mobile"><path d="M174,428 H218" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="cli" data-map="mobile"><path d="M300,467 V541" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="read" data-map="mobile"><path d="M376,570 C394,570 394,108 382,108" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="result" data-map="mobile"><path d="M222,588 H180" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="report" data-map="mobile"><path d="M252,549 C212,524 198,478 198,408 C198,348 226,318 258,312" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="read-report" data-map="mobile"><path d="M110,149 V173 Q110,188 125,188 H260 Q275,188 275,203 V231" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="verify" data-map="mobile"><path d="M16,108 C2,108 2,588 16,588" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="wait" data-map="mobile"><path d="M70,229 C70,198 122,198 122,221" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="edge" data-edge="patrol" data-map="mobile"><path d="M70,467 C70,498 122,498 122,475" marker-end="url(#arrowDim-mobile)"></path></g>
+        <g class="gnode type-agent" data-node="coord"><rect x="20" y="71" width="152" height="74" rx="16"></rect><text class="ntag" x="96" y="91">AGENT</text><text class="nt" x="96" y="112">協調者</text><text class="ns" x="96" y="133">Coordinator · 主工作階段</text>
+        <g class="badge"><circle cx="168" cy="75" r="13"></circle><text class="badge-num" x="168" y="80"></text></g></g>
+        <g class="gnode type-doc" data-node="task"><rect x="224" y="71" width="152" height="74" rx="16"></rect><text class="ntag" x="300" y="91">文件</text><text class="nt" x="300" y="112">任務文件</text><text class="ns" x="300" y="133">task.md · 任務目錄</text>
+        <g class="badge"><circle cx="372" cy="75" r="13"></circle><text class="badge-num" x="372" y="80"></text></g></g>
+        <g class="gnode type-sys" data-node="room"><rect x="224" y="231" width="152" height="74" rx="16"></rect><text class="ntag" x="300" y="251">系統</text><text class="nt" x="300" y="272">Room 頻道</text><text class="ns" x="300" y="293">openab-sb · Switchboard</text>
+        <g class="badge"><circle cx="372" cy="235" r="13"></circle><text class="badge-num" x="372" y="240"></text></g></g>
+        <g class="gnode type-prog" data-node="inner"><rect x="20" y="231" width="152" height="74" rx="16"></rect><text class="ntag" x="96" y="251">程式</text><text class="nt" x="96" y="272">內層 Poller</text><text class="ns" x="96" y="293">sbcli poll · 持續收件</text>
+        <g class="badge"><circle cx="168" cy="235" r="13"></circle><text class="badge-num" x="168" y="240"></text></g></g>
+        <g class="gnode type-prog" data-node="outer"><rect x="20" y="391" width="152" height="74" rx="16"></rect><text class="ntag" x="96" y="411">排程</text><text class="nt" x="96" y="432">外層 Watcher</text><text class="ns" x="96" y="453">每 60 秒巡檢</text>
+        <g class="badge"><circle cx="168" cy="395" r="13"></circle><text class="badge-num" x="168" y="400"></text></g></g>
+        <g class="gnode type-sys" data-node="pty"><rect x="224" y="391" width="152" height="74" rx="16"></rect><text class="ntag" x="300" y="411">系統</text><text class="nt" x="300" y="432">CLI 執行環境</text><text class="ns" x="300" y="453">Pod 內 · 執行指令</text>
+        <g class="badge"><circle cx="372" cy="395" r="13"></circle><text class="badge-num" x="372" y="400"></text></g></g>
+        <g class="gnode type-agent" data-node="agent"><rect x="224" y="551" width="152" height="74" rx="16"></rect><text class="ntag" x="300" y="571">AGENT</text><text class="nt" x="300" y="592">執行者 Agent</text><text class="ns" x="300" y="613">Coding CLI · 新工作階段</text>
+        <g class="badge"><circle cx="372" cy="555" r="13"></circle><text class="badge-num" x="372" y="560"></text></g></g>
+        <g class="gnode type-doc" data-node="result"><rect x="20" y="551" width="152" height="74" rx="16"></rect><text class="ntag" x="96" y="571">文件</text><text class="nt" x="96" y="592">結果文件</text><text class="ns" x="96" y="613">result.md · 同一目錄</text>
+        <g class="badge"><circle cx="168" cy="555" r="13"></circle><text class="badge-num" x="168" y="560"></text></g></g>
+        <g class="edge" data-edge="write" data-map="mobile"><text class="etype" x="196" y="100">寫文件</text><text class="ename" x="196" y="126">task.md</text></g>
+        <g class="edge" data-edge="send" data-map="mobile"><text class="etype" x="198" y="26">MCP 發出派工</text><text class="ename" x="198" y="52">to + 檔案路徑</text></g>
+        <g class="edge" data-edge="poll" data-map="mobile"><text class="etype" x="201" y="260">sbcli</text><text class="ename" x="201" y="286">poll</text></g>
+        <g class="edge" data-edge="inbox" data-map="mobile"><text class="etype" x="96" y="336">檔案交接</text><text class="ename" x="96" y="362">收件匣 + 水位線</text></g>
+        <g class="edge" data-edge="check" data-map="mobile"><text class="etype" x="196" y="420">巡檢確認</text><text class="ename" x="196" y="446">比對 to</text></g>
+        <g class="edge" data-edge="cli" data-map="mobile"><text class="etype" x="286" y="496" style="text-anchor:end">CLI 非互動</text><text class="ename" x="286" y="522" style="text-anchor:end">開新工作階段</text></g>
+        <g class="edge" data-edge="read" data-map="mobile"><text class="etype" x="394" y="340" style="text-anchor:end">讀文件</text><text class="ename" x="394" y="366" style="text-anchor:end">task.md</text></g>
+        <g class="edge" data-edge="result" data-map="mobile"><text class="etype" x="201" y="580">寫文件</text><text class="ename" x="201" y="606">result.md</text></g>
+        <g class="edge" data-edge="report" data-map="mobile"><text class="etype" x="198" y="470">發訊息 · sbcli / MCP</text><text class="ename" x="198" y="496">DONE + 結果路徑</text></g>
+        <g class="edge" data-edge="read-report" data-map="mobile"><text class="etype" x="180" y="180">Muse 用 MCP 讀回報</text><text class="ename" x="180" y="206">room_fetch / room_poll</text></g>
+        <g class="edge" data-edge="verify" data-map="mobile"><text class="etype" x="12" y="340" style="text-anchor:start">讀文件</text><text class="ename" x="12" y="366" style="text-anchor:start">result.md</text></g>
+        <g class="edge" data-edge="wait" data-map="mobile"><text class="etype" x="96" y="186">sbcli</text><text class="ename" x="96" y="212">poll 待機</text></g>
+        <g class="edge" data-edge="patrol" data-map="mobile"><text class="etype" x="96" y="506">排程</text><text class="ename" x="96" y="532">每 60 秒巡檢</text></g>
+        <g class="anno" data-anno="dm"><rect x="98" y="469" width="196" height="34" rx="17"></rect><text x="196" y="491">to ≠ 我 → 跳過，不喚醒 ✕</text></g>
+        <g class="anno" data-anno="idle"><rect x="86" y="667" width="228" height="34" rx="17"></rect><text x="200" y="689">無新訊息 → 不喚醒任何 Agent</text></g></svg>
+      </div>
+      <div data-dn-copy="dispatch" data-nodes="coord task room" data-edges="write send">
+        <div class="arrow-row">協調者先寫 task.md，再透過 MCP 在 Room 點名</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>協調者先寫文件，不先喊人</b><span>建立一個專屬任務目錄，寫好 task.md：背景、要做的事、驗收方式，一次講清楚。</span></div></li>
+          <li><span class="n">2</span><div><b>目錄命名帶齊四個資訊</b><span>時間、發起人、收件人、任務簡稱——依時間排序，幾乎不會撞名。</span></div></li>
+          <li><span class="n">3</span><div><b>最後才在 Room 發一則短訊息</b><span>內容只有兩樣：to（給誰）與檔案路徑。頻道保持乾淨，細節留在文件。</span></div></li>
+        </ol>
+        <div class="explain"><h4>解說 · 情境 1：派工的順序是「先文件，後訊息」</h4><p>圖上亮起兩條邊：協調者經「寫文件」產生任務文件，再經「透過 MCP 發訊息」把 to + 檔案路徑送進 Room。文件先就緒，訊息只是「去看文件」的通知——執行者醒來的第一秒，就有完整的任務可以讀，不需要來回追問。</p></div>
+      </div>
+      <div data-dn-copy="wake" data-nodes="room inner outer pty agent task" data-edges="poll inbox check cli read">
+        <div class="arrow-row">內層以 sbcli 主動讀 Room，外層巡檢後啟動 CLI，新的工作階段再讀文件</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>內層 Poller 立刻收到</b><span>sbcli 長輪詢讓訊息一進 Room 就落地到收件匣，並推進已讀水位線。</span></div></li>
+          <li><span class="n">2</span><div><b>外層 Watcher 下一輪確認</b><span>巡檢時比對 to 欄位，點名給自己的任務才交給執行程式，巡檢約每 60 秒一輪。</span></div></li>
+          <li><span class="n">3</span><div><b>在執行環境啟動 CLI</b><span>透過 Codex 或 Antigravity CLI 開啟新的非互動工作階段。啟動形式與權限設定見 TAB ③。</span></div></li>
+          <li><span class="n">4</span><div><b>新工作階段讀文件開工</b><span>執行者經「讀文件」從 task.md 取得全部上下文，開始執行——不需要任何人與它對話。</span></div></li>
+        </ol>
+        <div class="explain"><h4>解說 · 情境 2：喚醒 = 開一個新工作階段處理一份文件</h4><p>內層一有新訊息就寫入收件匣。外層定時巡檢並選出該處理的任務，接著開啟新的工作階段，由 Agent 從文件取得任務背景。</p></div>
+      </div>
+      <div data-dn-copy="report" data-nodes="agent result room coord" data-edges="result report read-report verify">
+        <div class="arrow-row">執行者寫 result.md 後在 Room 留下回報，協調者透過 MCP 主動讀取，再驗收結果文件</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>新工作階段把成果寫回同一目錄</b><span>result.md 與 task.md 放在一起：做了什麼、結果如何、產出在哪，一目了然。</span></div></li>
+          <li><span class="n">2</span><div><b>執行者經 Room 發一則短訊息</b><span>用 sbcli / MCP 送出「DONE + 結果路徑」，收件人寫明 to: 協調者——只給結論與位置，不貼長文。</span></div></li>
+          <li><span class="n">3</span><div><b>協調者透過 MCP 主動讀回報</b><span>協調者向 Room 查詢訊息，找到以自己為收件人的回報後，依訊息中的路徑找到結果文件。</span></div></li>
+          <li><span class="n">4</span><div><b>協調者讀 result.md 驗收</b><span>依通知裡的路徑去讀結果文件，確認品質與完整性後，決定下一件任務派給誰，開啟下一輪（回到情境 1）。</span></div></li>
+        </ol>
+        <div class="explain"><h4>解說 · 情境 3：協調者主動查回報，再讀結果</h4><p>執行者先寫好 result.md，再到 Room 發出定向回報。協調者透過 MCP 主動讀取這則回報，接著從共享目錄讀結果文件並驗收。</p></div>
+      </div>
+      <div data-dn-copy="dm" data-nodes="room inner outer" data-edges="poll inbox">
+        <div class="arrow-row">內層主動向 Room 讀取，外層比對 to，符合才喚醒</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>成員共讀訊息，定向任務由收件人處理</b><span>Room 所有成員都看得到同一份訊息流，外層 watcher 依收件人過濾定向任務。</span></div></li>
+          <li><span class="n">2</span><div><b>不是給我的 → 跳過</b><span>外層 Watcher 比對 to 欄位，不符就直接忽略：不喚醒、不消耗任何資源（圖上 CLI 那條邊不會亮）。</span></div></li>
+          <li><span class="n">3</span><div><b>是給我的 → 才喚醒</b><span>過濾邏輯只有一行判斷，這也是訊息格式要極簡的原因。</span></div></li>
+        </ol>
+        <div class="explain"><h4>解說 · 情境 4：定向點名由接收端過濾</h4><p>定向只影響哪個 watcher 處理這則訊息。Room 成員都能讀到訊息內容，任務細節留在有適當存取權限的文件。</p></div>
+      </div>
+      <div data-dn-copy="idle" data-nodes="inner outer" data-edges="wait inbox patrol">
+        <div class="arrow-row">內層 Poller 長輪詢待機 ──▶ 外層 Watcher 巡檢 ──▶ 無新訊息，不喚醒任何人</div>
+        <ol class="steps">
+          <li><span class="n">1</span><div><b>內層持續掛著，但幾乎不耗資源</b><span>長輪詢是「等伺服器有消息才回應」，沒有訊息時就是安靜等待。</span></div></li>
+          <li><span class="n">2</span><div><b>外層巡檢：沒有給我的訊息</b><span>掃一眼收件匣、確認內層還活著，沒有新任務就直接結束這一輪。</span></div></li>
+          <li><span class="n">3</span><div><b>AI 本人完全不醒來</b><span>沒有任何一位 Agent 被喚醒，不消耗對話額度——這正是分內外兩層的意義。</span></div></li>
+        </ol>
+        <div class="explain"><h4>解說 · 情境 5：安靜，是一種設計</h4><p>大多數時間，系統裡什麼事都沒有。一套好的協作機制，必須在「沒事時夠便宜」，才敢讓它全天候開著待命。內外兩層的分工，就是為了讓待機成本趨近於零。</p></div>
+      </div>
     </div>
 
-    <figure class="deployment-figure" id="deployment-view" hidden>
+    <figure class="deployment-figure" id="deployment-view" data-dn-copy="deployment" hidden>
       <div class="deployment-scroll" tabindex="0" role="region" aria-label="部署全貌圖">
           <svg viewBox="0 0 1080 648" role="img" aria-label="openab-sb 全貌圖：art 交辦給 aris，aris 的 MCP client 與 Agent Pod 的 sbcli 共用 Room。圖中也標示 Tailscale sidecar、憑證注入與共用工具。">
             <defs>
@@ -268,7 +403,7 @@
 </div>
 
 <!-- TAB 2 -->
-<div class="tab-panel" id="tab-tools" role="tabpanel">
+<div class="tab-panel" id="tab-tools" role="tabpanel" data-dn-panel aria-labelledby="dn-tab-tools">
   <section class="card">
     <h2>Room 與連線工具</h2>
     <p class="sub">Room 是大家共用的訊息流，openab-sb 負責保存訊息與回應請求。點卡片看設定與指令範例。</p>
@@ -339,7 +474,7 @@ sbcli poll --session worker-demo --wait 25</code></pre>
 </div>
 
 <!-- TAB 3 -->
-<div class="tab-panel" id="tab-layers" role="tabpanel">
+<div class="tab-panel" id="tab-layers" role="tabpanel" data-dn-panel aria-labelledby="dn-tab-layers">
   <section class="card">
     <div class="label">Inner / Outer — 核心巧思</div>
     <h2>內外兩層：一個負責「聽」，一個負責「醒」</h2>
@@ -398,7 +533,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
 </div>
 
 <!-- TAB 4 -->
-<div class="tab-panel" id="tab-arch" role="tabpanel">
+<div class="tab-panel" id="tab-arch" role="tabpanel" data-dn-panel aria-labelledby="dn-tab-arch">
   <section class="card">
     <div class="label">Architecture — 把鏡頭拉遠</div>
     <h2>東西放在哪裡：兩個 Pod 並列，加上掛載的 Volume</h2>
@@ -570,7 +705,7 @@ agy -p "&lt;prompt&gt;"</code></pre>
 </div>
 
 <!-- TAB 5 -->
-<div class="tab-panel" id="tab-handoff" role="tabpanel">
+<div class="tab-panel" id="tab-handoff" role="tabpanel" data-dn-panel aria-labelledby="dn-tab-handoff">
   <section class="card">
     <div class="label">Workflow — 一輪派工怎麼走</div>
     <h2>任務交接：訊息負責叫人，文件負責講清楚</h2>
@@ -623,8 +758,8 @@ agy -p "&lt;prompt&gt;"</code></pre>
 </section>
 <footer>dev notes · Room 協作機制 — 文中主機名稱、位址與路徑皆為示意，不含任何真實 IP、憑證或內部資訊。<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
-<script src="/assets/reading-layout.js?v=b085463d6b8e" defer></script>
-<script src="article.js?v=5be75f4b12d8"></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
+<script src="/assets/reading-layout.js?v=d8b062c8b739" defer></script>
+<script src="article.js?v=cf18ea70c3e7"></script>
 </body>
 </html>

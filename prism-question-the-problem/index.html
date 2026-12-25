@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>程式做對了，不代表問題問對了 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
 <link rel="canonical" href="https://dev.missart.net/prism-question-the-problem/">
 <meta name="description" content="pahud 的 PRism Review 是 AI 組隊審查的方法：主持者動態拆維度、派工、彙整。這篇記錄我採用時另外固定下來的追問清單——審查不只驗證程式做對了，還要敢於質疑問題定義與技術決策。">
 <meta name="author" content="Art">
@@ -44,6 +44,7 @@
       <a href="/#articles">文章</a>
       <a href="/team/">團隊</a>
       <a href="/ai/">AI版</a>
+      <button type="button" class="page-toggle" aria-pressed="false" title="整頁閱讀">整頁</button>
       <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
     </nav>
   </div>
@@ -103,20 +104,20 @@
 <p>整理這套方法時，我和 AI 討論自己到底想補什麼，對方把我的意圖歸納成一句話，我覺得講完了：「我認為你真正希望 PRism 具備的，是一位資深工程師在審查時，敢於質疑問題定義與技術決策的能力。」先交代來源：這是那次討論裡對我意圖的歸納，不是 pahud 的原文，也不是哪位工程師的公開引言。</p>
 <p>一般程式審查回答的是「程式有沒有符合需求、有沒有寫錯」。但資深工程師還會多問一層：這個功能確實做到了，可是我們為什麼要用這個方式做？這件事情，真的應該由這個系統負責嗎？這篇就是記錄我怎麼把這一層追問，固定排進自己的審查流程裡。先說清楚：組隊審查的方法是 pahud 的；下面是我個人採用時固定下來的追問清單與輸出分類，不表示原版做不到這些——主持者本來就能依案件拆維度，我只是把某些追問從「臨場想到」改成「每案必考慮」，兩者不是誰取代誰。</p>
 
-<div class="room-tabs dn-tabs" data-tabs hidden>
-  <button type="button" id="tab-overview" aria-controls="panel-overview">總覽</button>
-  <button type="button" id="tab-panorama" aria-controls="panel-panorama">全景追問</button>
-  <button type="button" id="tab-dimensions" aria-controls="panel-dimensions">七維度與七層追問</button>
-  <button type="button" id="tab-questions" aria-controls="panel-questions">六組問題</button>
-  <button type="button" id="tab-verdict" aria-controls="panel-verdict">裁決分類</button>
-  <button type="button" id="tab-knowledge" aria-controls="panel-knowledge">隱性知識</button>
-  <button type="button" id="tab-landing" aria-controls="panel-landing">對照、落地與演練</button>
-  <button type="button" id="tab-ai-guide" aria-controls="panel-ai-guide">操作指引</button>
-  <button type="button" id="tab-example" aria-controls="panel-example">範例</button>
-  <button type="button" id="tab-shared-ending" aria-controls="panel-shared-ending">參考來源</button>
+<div class="room-tabs dn-tabs" role="tablist" aria-label="文章分頁">
+<button type="button" role="tab" id="tab-overview" aria-controls="panel-overview">總覽</button>
+<button type="button" role="tab" id="tab-panorama" aria-controls="panel-panorama">全景追問</button>
+<button type="button" role="tab" id="tab-dimensions" aria-controls="panel-dimensions">七維度與七層追問</button>
+<button type="button" role="tab" id="tab-questions" aria-controls="panel-questions">六組問題</button>
+<button type="button" role="tab" id="tab-verdict" aria-controls="panel-verdict">裁決分類</button>
+<button type="button" role="tab" id="tab-knowledge" aria-controls="panel-knowledge">隱性知識</button>
+<button type="button" role="tab" id="tab-landing" aria-controls="panel-landing">對照、落地與演練</button>
+<button type="button" role="tab" id="tab-ai-guide" aria-controls="panel-ai-guide">操作指引</button>
+<button type="button" role="tab" id="tab-example" aria-controls="panel-example">範例</button>
+<button type="button" role="tab" id="tab-shared-ending" aria-controls="panel-shared-ending">參考來源</button>
 </div>
 
-<section class="room-panel" id="panel-overview">
+<section class="room-panel" id="panel-overview" data-dn-panel aria-labelledby="tab-overview">
   <h2>結論先行：三件事</h2>
   <div class="guide-grid">
     <div class="guide-card"><h3>1 · 固定追問層次</h3><p>在需求符合性與程式正確性之外，固定考慮設計合理性、架構一致性、資料責任、需求合理性與長期影響，不靠審查者當天有沒有想到。</p></div>
@@ -127,11 +128,11 @@
   <h2>全貌圖：實際執行節點與資料流</h2>
   <p>這張圖畫的是實際在跑的東西：每個方框是一個實際節點——人（art）、主持者（aris-main，Muse）、pod agents（hana／vera／no18 合為一個節點）、aris-ops（另一位 Muse，不在 pod 裡，單獨一個節點）、文件（待審 PR、決策紀錄、證據與發現）、系統（裁決分級、實績回饋），節點固定不動；每條邊標明經由什麼途徑、流過去的是什麼資料。按場景按鈕，只亮起那一段的節點與資料流；細節在後面各 TAB。</p>
   <div class="df-btns dn-steps" role="group" aria-label="全貌圖場景">
-    <button type="button" class="df-btn" data-view="all" aria-pressed="true">檢視全貌</button>
-    <button type="button" class="df-btn" data-view="dispatch" aria-pressed="false">派工</button>
-    <button type="button" class="df-btn" data-view="review" aria-pressed="false">審查</button>
-    <button type="button" class="df-btn" data-view="verdict" aria-pressed="false">裁決</button>
-    <button type="button" class="df-btn" data-view="feedback" aria-pressed="false">回饋</button>
+    <button type="button" class="df-btn" data-dn-step="all">檢視全貌</button>
+    <button type="button" class="df-btn" data-dn-step="dispatch">派工</button>
+    <button type="button" class="df-btn" data-dn-step="review">審查</button>
+    <button type="button" class="df-btn" data-dn-step="verdict">裁決</button>
+    <button type="button" class="df-btn" data-dn-step="feedback">回饋</button>
   </div>
 <figure class="room-diagram panorama">
   <p class="panorama-hint"><strong>讀法：</strong>節點是實際的人與文件，固定不動；流程在邊上，線上面是資料種類、線下面是具體內容。主線由左往右：art → aris-main（Muse）主持派工 → pod agents（hana／vera／no18）與 aris-ops（不在 pod 裡）分維度審查 → 證據與發現 → 裁決分級；通過且測試／e2e 全過就 auto-merge（附帶的架構疑慮不擋合併、非同步確認），release 與「未完成」的待決策才回 art。手機上圖可左右滑動，頁面本身不橫捲。</p>
@@ -227,7 +228,7 @@
   <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><span class="spacer"></span><button type="button" data-goto="panel-panorama">下一頁：全景追問 →</button></nav>
 </section>
 
-<section class="room-panel" id="panel-panorama">
+<section class="room-panel" id="panel-panorama" data-dn-panel aria-labelledby="tab-panorama">
   <h2>全景追問：決策往下游做，審查往上游問</h2>
   <p class="tab-q">這是整套方法的推理地圖：每一層追問，都對應一個可能被改變的決定。</p>
   <p>決策是從上游往下游做的（圖中左→右）：先有業務目標，才有需求、資料責任、技術方案，最後才是程式。審查反過來，從最右邊的程式一路往上游追問（右→左）。每往上游一格，都可能改變一個決定；只驗證最下游，容易把上游的誤解一路實作到底。</p>
@@ -294,7 +295,7 @@
   <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-overview">← 上一頁：總覽</button><button type="button" data-goto="panel-dimensions">下一頁：七維度與七層追問 →</button></nav>
 </section>
 
-<section class="room-panel" id="panel-dimensions">
+<section class="room-panel" id="panel-dimensions" data-dn-panel aria-labelledby="tab-dimensions">
   <h2>七個維度：同一份變更，同時有七種判斷</h2>
   <p class="tab-q">同一份變更可以同時符合文字規格，又暴露出值得討論的資訊缺口。拆成七個維度，才看得清每一種判斷各自在問什麼。</p>
   <div class="table-wrap"><table class="evidence-table">
@@ -339,7 +340,7 @@
   <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-panorama">← 上一頁：全景追問</button><button type="button" data-goto="panel-questions">下一頁：六組問題 →</button></nav>
 </section>
 
-<section class="room-panel" id="panel-questions">
+<section class="room-panel" id="panel-questions" data-dn-panel aria-labelledby="tab-questions">
   <h2>六組問題：把直覺轉成可重複的追問</h2>
   <p class="tab-q">七個維度描述整份報告的彙整範圍；其中後五個維度（設計合理性、架構一致性、資料與責任歸屬、需求合理性、長期架構影響）搭配六組問題這套追問工具，構成派工時固定保留的「設計與架構」維度。每次規劃審查時都必須考慮，由主持者依案件內容決定深入到什麼程度；需求符合性與程式正確性則由對應的動態維度主責，最後由主持者彙整成七維度判定表。</p>
 
@@ -393,7 +394,7 @@
   <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-dimensions">← 上一頁：七維度與七層追問</button><button type="button" data-goto="panel-verdict">下一頁：裁決分類 →</button></nav>
 </section>
 
-<section class="room-panel" id="panel-verdict">
+<section class="room-panel" id="panel-verdict" data-dn-panel aria-labelledby="tab-verdict">
   <h2>裁決分類：保留疑慮，又不誤判退件</h2>
   <p class="tab-q">如果直接放寬缺陷判定標準，審查很容易對每一張單提出大量主觀的架構意見，甚至因個人偏好的寫法而阻擋案件。解法是：保留嚴格的缺陷判定，另外建立設計意見的輸出空間。</p>
   <h3>先定義：裁決只有三種狀態</h3>
@@ -440,7 +441,7 @@
   <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-questions">← 上一頁：六組問題</button><button type="button" data-goto="panel-knowledge">下一頁：隱性知識 →</button></nav>
 </section>
 
-<section class="room-panel" id="panel-knowledge">
+<section class="room-panel" id="panel-knowledge" data-dn-panel aria-labelledby="tab-knowledge">
   <h2>隱性知識：讀完程式碼，也分不清慣例與例外</h2>
   <p class="tab-q">團隊成員知道：哪些資料應由誰提供、哪些資料來源是為特定用途而存在、哪些跨系統呼叫是歷史包袱、哪些既有程式雖然存在卻不應繼續仿效。但這些知識大多沒有寫下來。</p>
   <p>即使讀完整個程式庫，也未必能判斷哪些是團隊認可的設計、哪些只是歷史遺留的例外。更麻煩的是：錯誤的架構模式累積得越多，越容易被誤認為正式慣例——「大家都這樣寫」不等於「應該這樣寫」。對策是逐步累積經確認的架構指引，讓審查時能區分三種狀態：正式架構原則、既有實作慣例、尚待確認的推論，而不是把三者混為一談。</p>
@@ -480,7 +481,7 @@
   <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-verdict">← 上一頁：裁決分類</button><button type="button" data-goto="panel-landing">下一頁：對照、落地與演練 →</button></nav>
 </section>
 
-<section class="room-panel" id="panel-landing">
+<section class="room-panel" id="panel-landing" data-dn-panel aria-labelledby="tab-landing">
   <h2>與 pahud 原版的關係：沿用組隊，固定追問</h2>
   <p class="tab-q">這裡只對照我個人採用時的配置，不評優劣，也不概括原版的上限：組隊方式沿用原版，我另外把一組追問固定下來，兩邊接起來是我現在用的形狀。</p>
   <div class="table-wrap"><table class="evidence-table">
@@ -531,7 +532,7 @@
   <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-knowledge">← 上一頁：隱性知識</button><button type="button" data-goto="panel-ai-guide">下一頁：操作指引 →</button></nav>
 </section>
 
-<section class="room-panel" id="panel-ai-guide">
+<section class="room-panel" id="panel-ai-guide" data-dn-panel aria-labelledby="tab-ai-guide">
   <h2>給 AI 的操作指引：照著改，就能把這套方法裝進你的 PRism</h2>
   <p class="tab-q">這篇存在的意義，是讓未來的 AI 讀完就知道怎麼調整 PRism 的結構與文件。下面五節是可直接照做的操作指引，範本區塊都可以複製貼上再改名。原則只有一句：維度決定問什麼，派工包決定怎麼問，裁決分級決定答案放哪，決策紀錄決定下次有沒有依據，演練檢查這一切是不是真的有用。</p>
   <div class="callout cyan"><p><strong>先分清三層文件，再動手。</strong>審查方法（共通規則）、已確認決策（可作判定依據）、待查線索（只能引導查證）必須分開存放。把未確認推論寫進決策層，是這套方法最容易犯、也最傷的錯。</p></div>
@@ -693,7 +694,7 @@
   <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-landing">← 上一頁：對照、落地與演練</button><button type="button" data-goto="panel-example">下一頁：範例 →</button></nav>
 </section>
 
-<section class="room-panel" id="panel-example">
+<section class="room-panel" id="panel-example" data-dn-panel aria-labelledby="tab-example">
   <h2>完整範例：一次審查最終長什麼樣子（模擬）</h2>
   <p class="tab-q">前面講的都是機制，這一節直接給輸出。以下是<strong>虛構情境、模擬回覆</strong>：一個內部知識庫的「相關文章推薦」功能，不對應任何真實案件，也不是把某次案件換名重演。讀的時候對照前面的 TAB——七維度判定、Finding（缺陷）與疑慮分級、追問、裁決，都在這份樣本裡各就其位。</p>
 
@@ -783,7 +784,7 @@
   <nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="panel-ai-guide">← 上一頁：操作指引</button><button type="button" data-goto="panel-shared-ending">下一頁：參考來源 →</button></nav>
 </section>
 
-<section class="room-panel" id="panel-shared-ending">
+<section class="room-panel" id="panel-shared-ending" data-dn-panel aria-labelledby="tab-shared-ending">
 <section class="shared-ending" id="shared-ending" tabindex="-1" aria-label="參考來源">
   <h2>結語</h2>
   <blockquote class="core">「我認為你真正希望 PRism 具備的，是一位資深工程師在審查時，敢於質疑問題定義與技術決策的能力。」<br><span style="font-size:.85em;color:var(--muted)">——整理這套方法時，AI 對我意圖的歸納（見文首來源說明），不是 pahud 原文。</span></blockquote>
@@ -810,8 +811,8 @@
 </section>
 <footer>dev notes · PRism Review 與問題定義追問<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
-<script src="/assets/reading-layout.js?v=b085463d6b8e" defer></script>
-<script src="article.js?v=5e63b8c7dc08"></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
+<script src="/assets/reading-layout.js?v=d8b062c8b739" defer></script>
+<script src="article.js?v=bf06bcb93d18"></script>
 </body>
 </html>

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>戰術小隊的無線電為什麼常卡住 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
 <link rel="canonical" href="https://dev.missart.net/room-squad-radio-stuck/">
 <meta name="description" content="把 AI 協作當成一支戰術小隊真的跑起來之後，命令喊出去沒人收到、「收到」裡藏著卡關、隊員額度撞天花板連喊救命都喊不出來。這篇記錄每個坑的現場與解法：roger 握手、三段回報、程式把關，以及卡一次訂一條規則。">
 <meta name="author" content="Art">
@@ -31,7 +31,7 @@
 <meta name="twitter:description" content="把 AI 協作當成一支戰術小隊真的跑起來之後，命令喊出去沒人收到、「收到」裡藏著卡關、隊員額度撞天花板連喊救命都喊不出來。這篇記錄每個坑的現場與解法：roger 握手、三段回報、程式把關，以及卡一次訂一條規則。">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-squad-radio-stuck/og-card.png">
 <meta name="twitter:image:alt" content="滿版 hana 日式半寫實畫風，凌晨戴耳機對著麥克風錄 podcast、一邊看稿，左側標題「戰術小隊的無線電為什麼常卡住」，底部 dev.missart.net。">
-<link rel="stylesheet" href="article.css?v=26cb3570565a">
+<link rel="stylesheet" href="article.css?v=55958dabeae0">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-squad-radio-stuck.md">
 <script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/room-squad-radio-stuck/" + location.hash);</script>
 </head>
@@ -44,6 +44,7 @@
       <a href="/#articles">文章</a>
       <a href="/team/">團隊</a>
       <a href="/ai/">AI版</a>
+      <button type="button" class="page-toggle" aria-pressed="false" title="整頁閱讀">整頁</button>
       <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
     </nav>
   </div>
@@ -100,20 +101,20 @@
 
 <main>
 <p>前一篇〈<a href="https://dev.missart.net/room-intel-or-command/">Room 裡的訊息，是情資還是命令？</a>〉已經把概念分清楚了：pahud 那邊是平行單位共享情資、各自判斷，我們這邊是同一個單位下達命令、點名執行。這篇不重講概念，直接聊真的搭起來跑之後踩到的坑——命令喊出去了卻沒人收到、「收到」兩個字裡其實藏著卡關、隊員額度撞天花板連喊救命都喊不出來。每個坑都把當時的現場和後來的解法攤開來看。</p>
-<input class="statein" type="radio" name="tab" id="tab-p1" checked>
-<input class="statein" type="radio" name="tab" id="tab-p3">
-<input class="statein" type="radio" name="tab" id="tab-p4">
-<input class="statein" type="radio" name="tab" id="tab-p5">
-<input class="statein" type="radio" name="tab" id="tab-p7">
-<input class="statein" type="radio" name="tab" id="tab-p6">
-<input class="statein" type="radio" name="state" id="st-full" checked>
-<input class="statein" type="radio" name="state" id="st-dispatch">
-<input class="statein" type="radio" name="state" id="st-verify">
-<input class="statein" type="radio" name="cause" id="cg-1" checked>
-<input class="statein" type="radio" name="cause" id="cg-2">
-<input class="statein" type="radio" name="cause" id="cg-3">
-<input class="statein" type="radio" name="cause" id="cg-4">
-<input class="statein" type="radio" name="cause" id="cg-5">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 <input class="statein" type="radio" name="sol1" id="sol1-a" checked>
 <input class="statein" type="radio" name="sol1" id="sol1-b">
 <input class="statein" type="radio" name="sol2" id="sol2-a" checked>
@@ -124,25 +125,25 @@
 <input class="statein" type="radio" name="sol4" id="sol4-a" checked>
 <input class="statein" type="radio" name="sol5" id="sol5-a" checked>
 <div class="squad-article">
-<nav class="tabs dn-tabs" aria-label="文章分頁">
-    <label class="btn" for="tab-p1">全貌圖</label>
-    <label class="btn" for="tab-p3">卡住與解法</label>
-    <label class="btn" for="tab-p4">陸續訂出的規則</label>
-    <label class="btn" for="tab-p5">程式碼全貌</label>
-    <label class="btn" for="tab-p7">操作指引</label>
-    <label class="btn" for="tab-p6">附錄</label>
-  </nav>
+<div class="room-tabs dn-tabs" role="tablist" aria-label="文章分頁">
+<button type="button" role="tab" id="tab-p1" aria-controls="p1">全貌圖</button>
+<button type="button" role="tab" id="tab-p3" aria-controls="p3">卡住與解法</button>
+<button type="button" role="tab" id="tab-p4" aria-controls="p4">陸續訂出的規則</button>
+<button type="button" role="tab" id="tab-p5" aria-controls="p5">程式碼全貌</button>
+<button type="button" role="tab" id="tab-p7" aria-controls="p7">操作指引</button>
+<button type="button" role="tab" id="tab-p6" aria-controls="p6">附錄</button>
+</div>
 
   <!-- TAB 1: 全貌圖 -->
-  <section class="panel" id="p1" role="tabpanel">
+  <section class="panel" id="p1" role="tabpanel" data-dn-panel aria-labelledby="tab-p1">
     <div class="card">
       <h2>全貌圖：一趟任務怎麼從指揮官走到前線，再帶著證據回來</h2>
       <p>在聊哪裡卡住之前，先看整張地圖。我們把這套協作當成一支戰術小隊：指揮官（art）只在一開始給目標、最後拍板發布；中間兩位小隊長（<code>aris-main</code>、<code>aris-ops</code>）自己談好分工，誰接手誰帶隊到底；<strong>Room</strong> 就是小隊共用的無線電頻道，而<strong>任務簡報夾</strong>（我們平常叫它「抽屜」，目錄是 <code>room-team-work</code>）就像是共用的公文夾——無線電只負責叫人、報資料夾位置，真正的任務書跟戰報全部落在紙本檔案裡。</p>
 
       <div class="scen dn-steps" aria-label="全貌圖情境切換">
-        <label class="btn" for="st-full">全貌</label>
-        <label class="btn" for="st-dispatch">情境一：下達任務</label>
-        <label class="btn" for="st-verify">情境二：驗收合併</label>
+        <button type="button" class="btn" data-dn-step="st-full">全貌</button>
+        <button type="button" class="btn" data-dn-step="st-dispatch">情境一：下達任務</button>
+        <button type="button" class="btn" data-dn-step="st-verify">情境二：驗收合併</button>
       </div>
 
       <div class="diagram-box">
@@ -208,14 +209,14 @@
             <g class="stepbadge badge-verify"><circle cx="700" cy="36" r="18"/><text x="700" y="42">3</text></g>
           </svg>
 
-          <div class="points points-full">
+          <div class="points points-full" data-dn-copy="st-full">
             <div class="explain-box">
               <div class="etitle">解說・全貌</div>
               <div class="edesc"><span class="only-desktop">畫面上是全部的節點與流向（包含底下的狀態白板和 GitHub）。點上方「情境一」或「情境二」，圖上只會亮起那一段路徑，節點右上角也會出現數字順序，下方接著列對應重點。</span><span class="only-mobile">手機版全貌圖縮放顯示，下方另有清單對照。點上方「情境一」或「情境二」，下方會列出該情境的數字重點。</span></div>
             </div>
           </div>
 
-          <div class="points points-dispatch">
+          <div class="points points-dispatch" data-dn-copy="st-dispatch">
             <ol class="step-points">
               <li><span class="snum">1</span><div><div class="stitle">指揮官 art 交代目標</div><div class="sdesc">art 把這趟要達成的目標丟給小隊長，說清楚方向跟邊界，之後就不用一路盯著看。</div></div></li>
               <li><span class="snum">2</span><div><div class="stitle">小隊長自己分工</div><div class="sdesc">兩位小隊長自己講好誰扛這件；誰接手就誰帶隊到底，不互相轉包多一層傳話。</div></div></li>
@@ -229,7 +230,7 @@
             </div>
           </div>
 
-          <div class="points points-verify">
+          <div class="points points-verify" data-dn-copy="st-verify">
             <ol class="step-points">
               <li><span class="snum">1</span><div><div class="stitle">對照戰報證據驗收</div><div class="sdesc">小隊長打開簡報夾看戰報和驗證證據，不聽一句口頭「做好了」就結案。</div></div></li>
               <li><span class="snum">2</span><div><div class="stitle">GitHub push 開 PR 合併</div><div class="sdesc">多面向審查通過、測試綠燈，程式合併這一步可以直接收尾。</div></div></li>
@@ -269,22 +270,22 @@
 </section>
 
   <!-- TAB 2: 卡住與解法 -->
-  <section class="panel" id="p3" role="tabpanel">
+  <section class="panel" id="p3" role="tabpanel" data-dn-panel aria-labelledby="tab-p3">
     <div class="card">
       <h2>卡住與解法：五次真的卡死的現場，和後來怎麼補洞</h2>
       <p>實際跑了幾天，我發現一件很現實的事：底層負責傳訊跟記帳的程式一直很穩，<strong>每次破功幾乎都出在「判斷層」</strong>——指望模型自己記得建檔、指望模型自己察覺該喊卡住、或者靠人去猜對面的沉默是不是在埋頭做事。</p>
       <p>後來我們定了一條鐵律：<strong>能用程式檢查的，就不讓模型自己判斷。</strong> 程式跑起來是原子性的，照固定步驟一次做完；模型的「自覺」卻每次都不一樣。點下面五個情境，左邊是當時卡住的現場，右邊是後來補上的解法；點右邊任一張解法卡，底下會展開它的邏輯流程圖，看程式怎麼做判斷、分支往哪裡走。</p>
 
       <div class="scen cause-scen dn-steps" aria-label="五個卡住情境">
-        <label class="btn" for="cg-1">1 沉默下達</label>
-        <label class="btn" for="cg-2">2 收到藏受阻</label>
-        <label class="btn" for="cg-3">3 額度喊不出</label>
-        <label class="btn" for="cg-4">4 取消殘留</label>
-        <label class="btn" for="cg-5">5 證據包缺失</label>
+        <button type="button" class="btn" data-dn-step="cg-1">1 沉默下達</button>
+        <button type="button" class="btn" data-dn-step="cg-2">2 收到藏受阻</button>
+        <button type="button" class="btn" data-dn-step="cg-3">3 額度喊不出</button>
+        <button type="button" class="btn" data-dn-step="cg-4">4 取消殘留</button>
+        <button type="button" class="btn" data-dn-step="cg-5">5 證據包缺失</button>
       </div>
 
       <!-- Cause 1 -->
-      <div class="swap swap-1">
+      <div class="swap swap-1" data-dn-copy="cg-1">
         <div class="swap-left">
           <p class="kicker">碰到的現場</p>
           <h3>1 沉默下達</h3>
@@ -394,7 +395,7 @@
       </div>
 
       <!-- Cause 2 -->
-      <div class="swap swap-2">
+      <div class="swap swap-2" data-dn-copy="cg-2">
         <div class="swap-left">
           <p class="kicker">碰到的現場</p>
           <h3>2「收到」藏受阻</h3>
@@ -550,7 +551,7 @@
       </div>
 
       <!-- Cause 3 -->
-      <div class="swap swap-3">
+      <div class="swap swap-3" data-dn-copy="cg-3">
         <div class="swap-left">
           <p class="kicker">碰到的現場</p>
           <h3>3 額度用完喊不出</h3>
@@ -665,7 +666,7 @@
       </div>
 
       <!-- Cause 4 -->
-      <div class="swap swap-4">
+      <div class="swap swap-4" data-dn-copy="cg-4">
         <div class="swap-left">
           <p class="kicker">碰到的現場</p>
           <h3>4 取消殘留</h3>
@@ -725,7 +726,7 @@
       </div>
 
       <!-- Cause 5 -->
-      <div class="swap swap-5">
+      <div class="swap swap-5" data-dn-copy="cg-5">
         <div class="swap-left">
           <p class="kicker">碰到的現場</p>
           <h3>5 證據包缺失</h3>
@@ -792,7 +793,7 @@
 </section>
 
   <!-- TAB 3: 陸續訂出的規則 -->
-  <section class="panel" id="p4" role="tabpanel">
+  <section class="panel" id="p4" role="tabpanel" data-dn-panel aria-labelledby="tab-p4">
     <div class="card">
       <h2>陸續訂出的規則：不是一開始想好的，是卡一次補一條</h2>
       <p>回頭看這些規則，沒有一條是關在房間裡畫架構圖想出來的，全都是實際跑出問題、撞牆一次就補一條防線。</p>
@@ -837,7 +838,7 @@
 </section>
 
   <!-- TAB 4: 程式碼全貌 -->
-  <section class="panel" id="p5" role="tabpanel">
+  <section class="panel" id="p5" role="tabpanel" data-dn-panel aria-labelledby="tab-p5">
     <div class="card">
       <h2>程式碼全貌：程式在守什麼、守在哪一台</h2>
       <p>前面是從「人與角色怎麼配合」看這套機制，這張圖換成從<strong>程式的角度</strong>看同一件事。程式不管任務內容本身怎麼寫、怎麼審，它只負責死守四樣東西：<strong>順序、格式、期限、證據</strong>。一份工作沿著箭頭繞一圈——下達、點名、執行、回報、每分鐘巡邏對照期限，最後不是結案就是改派。節點右上角的數字對應到圖下方六段說明。</p>
@@ -969,7 +970,7 @@
 </section>
 
   <!-- TAB 5: 給 AI 的操作指引 -->
-  <section class="panel" id="p7" role="tabpanel">
+  <section class="panel" id="p7" role="tabpanel" data-dn-panel aria-labelledby="tab-p7">
     <div class="card rebuild">
       <h2>給 AI 的操作指引：照現況這套範例，把同一套機制搭回來</h2>
 
@@ -1135,7 +1136,7 @@
 </section>
 
   <!-- TAB 6: 附錄 -->
-  <section class="panel" id="p6" role="tabpanel">
+  <section class="panel" id="p6" role="tabpanel" data-dn-panel aria-labelledby="tab-p6">
     <div class="card">
       <h2>來源</h2>
       <p>實作事實以底下公開文章與專案為準，「戰術小隊／無線電」是本文為了方便對照而加上的比喻框架。</p>
@@ -1171,8 +1172,8 @@
 </section>
 <footer>dev notes · 戰術小隊 Room 實作篇<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
-<script src="/assets/reading-layout.js?v=b085463d6b8e" defer></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
+<script src="/assets/reading-layout.js?v=d8b062c8b739" defer></script>
 
 </body>
 </html>

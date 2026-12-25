@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>robots.txt 明明寫對了，Facebook 還是說你擋住它 — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
 <link rel="canonical" href="https://dev.missart.net/facebook-og-403-robots-cache/">
 <meta name="description" content="dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。">
 <meta name="author" content="Art">
@@ -44,6 +44,7 @@
       <a href="/#articles">文章</a>
       <a href="/team/">團隊</a>
       <a href="/ai/">AI版</a>
+      <button type="button" class="page-toggle" aria-pressed="false" title="整頁閱讀">整頁</button>
       <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
     </nav>
   </div>
@@ -101,25 +102,25 @@
 <p>這篇是 2026-12-12 一整天的除錯紀錄。本來只是幫 <code>dev.missart.net</code>（GitHub Pages 託管的純 HTML 筆記站）補好 Open Graph 預覽卡片，LINE 丟出去立刻長得漂漂亮亮，結果轉頭丟進 Facebook Sharing Debugger，畫面直接跳 <code>403</code>，理由寫著「可能是你的 <code>robots.txt</code> 擋住了 <code>facebookexternalhit</code>」。</p>
 <p>如果照著錯誤訊息一路改下去，你會跟我一樣把 <code>robots.txt</code> 改四遍、對照範本修 OG 標籤、開 Enforce HTTPS、查 DNS 跟 Pages 設定，每一次用 <code>curl</code> 帶 Facebook 爬蟲 User-Agent 去抓都回 <code>200</code>，回頭按 Scrape Again 還是 <code>403</code>。直到晚上我們做了一輪隔離測試，才把真正的卡點抓出來——問題根本不在我們站上，而是 Facebook 那邊對整個 <code>dev.missart.net</code> 子網域留著一份網域層級的 <code>robots.txt</code> 封鎖快取。</p>
 
-<div class="room-tabs dn-tabs" data-tabs hidden aria-label="文章頁籤">
-  <button type="button" id="tab-overview" aria-controls="panel-overview">全貌</button>
-  <button type="button" id="tab-elimination" aria-controls="panel-elimination">現象與排除</button>
-  <button type="button" id="tab-isolation" aria-controls="panel-isolation">隔離測試</button>
-  <button type="button" id="tab-workaround" aria-controls="panel-workaround">解法與現況</button>
-  <button type="button" id="tab-sources" aria-controls="panel-sources">來源與未驗證</button>
+<div class="room-tabs dn-tabs" role="tablist" aria-label="文章頁籤">
+<button type="button" role="tab" id="tab-overview" aria-controls="panel-overview">全貌</button>
+<button type="button" role="tab" id="tab-elimination" aria-controls="panel-elimination">現象與排除</button>
+<button type="button" role="tab" id="tab-isolation" aria-controls="panel-isolation">隔離測試</button>
+<button type="button" role="tab" id="tab-workaround" aria-controls="panel-workaround">解法與現況</button>
+<button type="button" role="tab" id="tab-sources" aria-controls="panel-sources">來源與未驗證</button>
 </div>
 
 <!-- TAB 1: 全貌 -->
-<section class="room-panel" id="panel-overview">
+<section class="room-panel" id="panel-overview" data-dn-panel aria-labelledby="tab-overview">
   <h2>三條路徑，決定 Facebook 看得到還是回 403</h2>
   <p class="tab-q">本頁籤回答的問題：為什麼同一個網站、同一份 HTML，Facebook 直接抓就 403，換條路走卻能 206？</p>
 
   <div class="diagram-controls dn-steps" data-controls hidden>
       <div class="scenario-buttons" role="group" aria-label="選擇全貌圖的路徑情境">
-        <button type="button" data-view="all" aria-pressed="true">檢視全貌</button>
-        <button type="button" data-view="direct" aria-pressed="false">直接抓取（403）</button>
-        <button type="button" data-view="githubio" aria-pressed="false">經 github.io（206）</button>
-        <button type="button" data-view="raw" aria-pressed="false">圖片走 raw（206）</button>
+        <button type="button" class="" data-dn-step="all">檢視全貌</button>
+        <button type="button" class="" data-dn-step="direct">直接抓取（403）</button>
+        <button type="button" class="" data-dn-step="githubio">經 github.io（206）</button>
+        <button type="button" class="" data-dn-step="raw">圖片走 raw（206）</button>
       </div>
       <button type="button" data-zoom>全螢幕檢視</button>
     </div>
@@ -246,7 +247,7 @@
 </section>
 
 <!-- TAB 2: 現象與排除 -->
-<section class="room-panel" id="panel-elimination">
+<section class="room-panel" id="panel-elimination" data-dn-panel aria-labelledby="tab-elimination">
   <h2>現象與 11 輪排除：為什麼站上越改越像見鬼</h2>
   <p class="tab-q">本頁籤回答的問題：一開始看到什麼畫面？我們改了哪些東西、怎麼驗證，為什麼全部無效？</p>
 
@@ -340,7 +341,7 @@
 </section>
 
 <!-- TAB 3: 隔離測試 -->
-<section class="room-panel" id="panel-isolation">
+<section class="room-panel" id="panel-isolation" data-dn-panel aria-labelledby="tab-isolation">
   <h2>隔離測試：12 分鐘內把卡點鎖死在網域級快取</h2>
   <p class="tab-q">本頁籤回答的問題：怎麼證明不是網址問題、不是圖片損壞、也不是整個 missart.net 被封，而是 dev.missart.net 的網域級快取？</p>
 
@@ -451,7 +452,7 @@
 </section>
 
 <!-- TAB 4: 解法與現況 -->
-<section class="room-panel" id="panel-workaround">
+<section class="room-panel" id="panel-workaround" data-dn-panel aria-labelledby="tab-workaround">
   <h2>解法與現況：繞開卡住的網域，22:32 驗收通過</h2>
   <p class="tab-q">本頁籤回答的問題：在 Facebook 快取自己過期之前，我們怎麼讓兩篇文章的分享預覽先正常出圖？</p>
 
@@ -522,7 +523,7 @@
 </section>
 
 <!-- TAB 5: 來源與未驗證 -->
-<section class="room-panel" id="panel-sources">
+<section class="room-panel" id="panel-sources" data-dn-panel aria-labelledby="tab-sources">
   <h2>來源與未驗證事項</h2>
   <p class="tab-q">本頁籤回答的問題：這篇參考了哪些外部資料？哪些只是目前還沒證實的假設？</p>
 
@@ -567,8 +568,8 @@
 </section>
 <footer>dev notes · Open Graph 與爬蟲排查<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
-<script src="/assets/reading-layout.js?v=b085463d6b8e" defer></script>
-<script src="article.js?v=670b1b8ce489"></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
+<script src="/assets/reading-layout.js?v=d8b062c8b739" defer></script>
+
 </body>
 </html>

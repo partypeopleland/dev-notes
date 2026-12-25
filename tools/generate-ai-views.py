@@ -1,7 +1,6 @@
 """Generate the public AI reading views from the published HTML. Uses Python 3 only."""
 
 import argparse
-from ast import literal_eval
 from dataclasses import dataclass, field
 from hashlib import sha256
 from html import escape
@@ -192,45 +191,6 @@ def html_node(node):
     return opening + "".join(map(html_node, node.children)) + f"</{node.tag}>"
 
 
-JS_STRING = r"'(?:\\.|[^'\\])*'|\x22(?:\\.|[^\x22\\])*\x22"
-
-
-def scenario_content(path, source_url):
-    # Read the data literals used by Room's interactive map without running its script.
-    script = path.with_name("article.js").read_text(encoding="utf-8")
-    nodes = re.search(r"var MAP_NODES=\{(.*?)\n\};", script, re.S)[1]
-    edges = re.search(r"var MAP_EDGES=\[(.*?)\n\];", script, re.S)[1]
-    annotations = re.search(r"var MAP_ANNOS=\[(.*?)\n\];", script, re.S)[1]
-    scenarios = re.search(r"var SCEN=\{(.*?)\n\};", script, re.S)[1]
-
-    def labels(source, keys):
-        fields = "|".join(keys)
-        return re.findall(rf"\b(?:{fields}):({JS_STRING})", source)
-
-    node_items = []
-    for line in nodes.strip().splitlines():
-        title, subtitle, kind = map(literal_eval, labels(line, ("t", "s", "tag")))
-        node_items.append(element("li", f"{title} · {subtitle} · {kind}"))
-    edge_fields = list(map(literal_eval, labels(edges, ("type", "name"))))
-    edge_items = [element("li", f"{kind} · {name}") for kind, name in zip(edge_fields[::2], edge_fields[1::2])]
-    edge_items.extend(element("li", literal_eval(label)) for label in labels(annotations, ("text",)))
-
-    content = [element("p", element("a", "互動式 SVG 全貌圖", href=source_url + "#scenario-view")),
-               element("p", "圖中節點"), element("ul", *node_items),
-               element("p", "圖中連線與註記"), element("ul", *edge_items)]
-    for scenario in re.split(r"\n\s*\w+:\{nodes:", scenarios.strip()):
-        arrow = literal_eval(labels(scenario, ("arrow",))[0])
-        title = literal_eval(labels(scenario, ("title",))[0])
-        body = literal_eval(labels(scenario, ("body",))[0])
-        step_data = re.search(r"\bsteps:\[(.*?)\btitle:", scenario, re.S)[1]
-        steps = re.findall(rf"\[({JS_STRING}),\s*({JS_STRING})\]", step_data)
-        content.extend([element("h4", title), element("p", arrow),
-                        element("ol", *(element("li", element("strong", literal_eval(step)), " ",
-                                                literal_eval(detail)) for step, detail in steps)),
-                        element("p", body)])
-    return content
-
-
 class Article:
     def __init__(self, path, source, document):
         self.path = path
@@ -263,9 +223,7 @@ class Article:
         self.tool_summaries = {}
         for button in main.find("button"):
             target = button.attrs.get("aria-controls")
-            if button.attrs.get("data-tab"):
-                target = "tab-" + button.attrs["data-tab"]
-            if target and target.startswith(("panel-", "tab-")):
+            if target and button.attrs.get("role") == "tab":
                 self.tabs[target] = compact(button.text())
             if target and "tool-card" in button.classes():
                 self.tool_summaries[target] = [element("p", *item.children) for item in button.find("span")]
@@ -274,7 +232,7 @@ class Article:
 
     def expand(self, node, heading_shift):
         classes = set(node.classes())
-        if node.tag in SKIP or classes & CONTROLS:
+        if node.tag in SKIP or classes & CONTROLS or node.attrs.get("id") == "mapMobile":
             return []
         if node.tag == "svg":
             return self.diagram(node)
@@ -284,8 +242,8 @@ class Article:
         for attr in ("src", "href"):
             if attrs.get(attr):
                 attrs[attr] = urljoin(self.url, attrs[attr])
-        if classes & {"room-panel", "tab-panel"}:
-            other_classes = classes - {"room-panel", "tab-panel", "active"}
+        if "data-dn-panel" in node.attrs:
+            other_classes = classes - {"room-panel", "tab-panel", "active", "panel"}
             attrs.pop("class", None)
             if other_classes:
                 attrs["class"] = " ".join(sorted(other_classes))
@@ -299,9 +257,6 @@ class Article:
                 children.extend(self.expand(item, heading_shift + bool(tab)))
             else:
                 children.append(item)
-        if attrs.get("id") == "scenario-view" and any(
-                child.attrs.get("id") == "mapDesktop" for child in node.find("div")):
-            children.extend(scenario_content(self.path, self.url))
         tag = node.tag
         if tag in HEADINGS:
             if not compact(node.text()):
@@ -394,6 +349,8 @@ body {{ background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); m
 .ai-page table {{ width: 100%; border-collapse: collapse; }}
 .ai-page :is(th, td) {{ border: 1px solid var(--line); padding: .35rem .6rem; text-align: start; }}
 .ai-page figure {{ margin-inline: 0; }}
+.ai-page :is(.points, .mud, #mapDesktop) {{ display: block; }}
+.ai-page .swap {{ display: block; }}
 .ai-page dt {{ font-weight: bold; }}
 .ai-page dd {{ margin: 0 0 .5rem; }}
 </style>

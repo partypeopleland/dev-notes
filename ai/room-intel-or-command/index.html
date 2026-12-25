@@ -7,9 +7,9 @@
 <title>Room 裡的訊息，是情資還是命令？ · dev notes AI 版</title>
 <link rel="canonical" href="https://dev.missart.net/room-intel-or-command/">
 <link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-intel-or-command.md">
-<link rel="stylesheet" href="/assets/theme.css?v=5b5e66553641">
-<link rel="stylesheet" href="/assets/navbar.css?v=b3c3093b6a4a">
-<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b3c3093b6a4a">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
+<link rel="stylesheet" href="https://dev.missart.net/assets/navbar.css?v=b81d9668a98e">
 <link rel="stylesheet" href="https://dev.missart.net/room-intel-or-command/article.css?v=cbf8e7cbf969">
 <style>
 body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); margin: 0; }
@@ -22,6 +22,8 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 .ai-page table { width: 100%; border-collapse: collapse; }
 .ai-page :is(th, td) { border: 1px solid var(--line); padding: .35rem .6rem; text-align: start; }
 .ai-page figure { margin-inline: 0; }
+.ai-page :is(.points, .mud, #mapDesktop) { display: block; }
+.ai-page .swap { display: block; }
 .ai-page dt { font-weight: bold; }
 .ai-page dd { margin: 0 0 .5rem; }
 </style>
@@ -47,7 +49,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 
 
-<section id="panel-overview"><h2>全貌</h2>
+<section id="panel-overview" aria-labelledby="tab-overview"><h2>全貌</h2>
   <h3>同一條 Room，兩種用法差在哪裡？</h3>
   <p class="tab-q">本頁籤回答的問題：同一條 Room，為什麼在兩邊會變成兩種完全不同的東西？</p>
 
@@ -138,7 +140,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </section>
 
 
-<section id="panel-pahud"><h2>pahud 的模式</h2>
+<section id="panel-pahud" aria-labelledby="tab-pahud"><h2>pahud 的模式</h2>
   <h3>pahud 的模式：平行單位，共享情資</h3>
   <p class="tab-q">本頁籤回答的問題：pahud 那邊為什麼把 Room 當情資在用？</p>
 
@@ -220,7 +222,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </section>
 
 
-<section id="panel-ours"><h2>我們的模式</h2>
+<section id="panel-ours" aria-labelledby="tab-ours"><h2>我們的模式</h2>
   <h3>我們的模式：同一個單位，下達命令</h3>
   <p class="tab-q">本頁籤回答的問題：我們這邊為什麼把 Room 當命令在用？</p>
 
@@ -332,7 +334,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </section>
 
 
-<section id="panel-scenario"><h2>情境不同，作法不同</h2>
+<section id="panel-scenario" aria-labelledby="tab-scenario"><h2>情境不同，作法不同</h2>
   <h3>情境不同，作法不同</h3>
   <p class="tab-q">本頁籤回答的問題：兩種模式差在哪裡？如果互換會發生什麼事？</p>
 
@@ -437,7 +439,7 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 </section>
 
 
-<section id="panel-sources"><h2>來源</h2>
+<section id="panel-sources" aria-labelledby="tab-sources"><h2>來源</h2>
   <h3>來源</h3>
   <p class="tab-q">本頁籤回答的問題：這篇的判斷依據是什麼？哪些是原文事實，哪些是我加的比喻？</p>
 
@@ -487,6 +489,6 @@ body { background: var(--bg); color: var(--ink); font: 1rem/1.75 var(--sans); ma
 
 </main>
 </div>
-<script src="/assets/navbar.js?v=b3c3093b6a4a" defer></script>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
 </body>
 </html>
