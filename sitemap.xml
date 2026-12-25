@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://dev.missart.net/</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://dev.missart.net/facebook-og-403-robots-cache/</loc>
@@ -27,6 +27,10 @@
   <url>
     <loc>https://dev.missart.net/publish-gate-lesson/</loc>
     <lastmod>2026-12-19</lastmod>
+  </url>
+  <url>
+    <loc>https://dev.missart.net/easy-auto-assistant/</loc>
+    <lastmod>2026-12-25</lastmod>
   </url>
   <url>
     <loc>https://dev.missart.net/team/</loc>

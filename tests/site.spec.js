@@ -10,6 +10,7 @@ const playerGreetings = {
   '/room-squad-radio-stuck/': 'aris：無線電又卡住了嗎？來，我陪你查線～',
   '/prism-question-the-problem/': 'aris：程式做對了嗎？來，我陪你往上追問～',
   '/publish-gate-lesson/': 'aris：那晚我搞砸了，來，我老實講給你聽～',
+  '/easy-auto-assistant/': 'aris：來，我講我們怎麼輕鬆自動產圖～',
 };
 const cardSelector = '#articles article';
 const titleWords = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
