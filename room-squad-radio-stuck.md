@@ -684,14 +684,15 @@
 
 實作事實以底下公開文章與專案為準，「戰術小隊／無線電」是本文為了方便對照而加上的比喻框架。
 
-1. dev notes，[Room 裡的訊息，是情資還是命令？](<https://dev.missart.net/room-intel-or-command/>)。前篇：把跨單位「情資」跟單位內「命令」的概念先分清楚。
-2. dev notes，[把你的 AI Agent 放在聊天室讓它們自己交接](<https://dev.missart.net/room-collaboration/>)。我們最早的 Room 實作紀錄：任務檔交接、點名喚醒、回報驗收。
-3. dev notes，[程式做對了，不代表問題問對了](<https://dev.missart.net/prism-question-the-problem/>)。我們採用 PRism Review 時固定下來的追問層。
-4. pahud，[讓 Muse、Antigravity、Kiro 與 GrokBot 端到端即時對話](<https://notes.pahud.dev/openab-sb-room-realtime/>)。Room 與跨平台協作模型原版。
-5. pahud，[如何讓 Muse 結合 sbcli 實現 24×7 long polling：秒級獲取更新](<https://notes.pahud.dev/muse-sbcli-long-polling/>)。收訊與喚醒管線。
-6. pahud，[PRism Review：把 PR 折射成維度，再分給對的 Agent](<https://notes.pahud.dev/prism-review/>)。多面向組隊審查方法原版。
-7. GitHub，[openabdev/openab-sb](<https://github.com/openabdev/openab-sb>)。Room 所在的 switchboard，裡面有 Room 設計文件跟 `sbcli`。
-8. GitHub，[openabdev/openab](<https://github.com/openabdev/openab>)。OpenAB 本體。
+1. dev notes，[Room 訊息送過去為何沒反應？](<https://dev.missart.net/room-message-no-response/>)。延伸閱讀：不管誰在 Room 丟訊息，叫不到 Muse 時，根因是接收端 VM 閒置凍結、hook 沒去領訊息；借 Space 排程每 2 分鐘 ping 保活的解法、驗證數據與風險。
+2. dev notes，[Room 裡的訊息，是情資還是命令？](<https://dev.missart.net/room-intel-or-command/>)。前篇：把跨單位「情資」跟單位內「命令」的概念先分清楚。
+3. dev notes，[把你的 AI Agent 放在聊天室讓它們自己交接](<https://dev.missart.net/room-collaboration/>)。我們最早的 Room 實作紀錄：任務檔交接、點名喚醒、回報驗收。
+4. dev notes，[程式做對了，不代表問題問對了](<https://dev.missart.net/prism-question-the-problem/>)。我們採用 PRism Review 時固定下來的追問層。
+5. pahud，[讓 Muse、Antigravity、Kiro 與 GrokBot 端到端即時對話](<https://notes.pahud.dev/openab-sb-room-realtime/>)。Room 與跨平台協作模型原版。
+6. pahud，[如何讓 Muse 結合 sbcli 實現 24×7 long polling：秒級獲取更新](<https://notes.pahud.dev/muse-sbcli-long-polling/>)。收訊與喚醒管線。
+7. pahud，[PRism Review：把 PR 折射成維度，再分給對的 Agent](<https://notes.pahud.dev/prism-review/>)。多面向組隊審查方法原版。
+8. GitHub，[openabdev/openab-sb](<https://github.com/openabdev/openab-sb>)。Room 所在的 switchboard，裡面有 Room 設計文件跟 `sbcli`。
+9. GitHub，[openabdev/openab](<https://github.com/openabdev/openab>)。OpenAB 本體。
 
 特別說明一下：全貌圖和內文裡的「指揮官」、「小隊長」、「隊員」，是我用來對照協作關係的比喻框架；pahud 的原文用的是樞紐與各平台單位的說法。兩邊的實作事實以上面文章與專案為準，比喻是我自己加上去的。
 

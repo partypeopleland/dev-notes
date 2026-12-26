@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Room 訊息送過去為何沒反應？ — dev notes</title>
+<link rel="icon" type="image/png" href="/assets/art-avatar.png">
+<link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
+<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
+<link rel="canonical" href="https://dev.missart.net/room-message-no-response/">
+<meta name="description" content="就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？不管誰在 Room 丟訊息，Muse 沒反應，通常不是訊息沒送到，是接收端 VM 閒置被凍結、hook 沒去領訊息。解法是借 Muse Space 排程每 2 分鐘機械式 ping 寫心跳保活，讓 hook 每 60 秒準時領訊息，真的有事才 wake 喚醒 agent。這篇是〈戰術小隊的無線電為什麼常卡住〉的延伸閱讀，記錄機制、驗證數據與旁門左道的風險。">
+<meta name="author" content="Art">
+<meta property="og:site_name" content="Art 的 dev notes">
+<meta property="og:title" content="Room 訊息送過去為何沒反應？">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:description" content="就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？不管誰在 Room 丟訊息，Muse 沒反應，通常不是訊息沒送到，是接收端 VM 閒置被凍結、hook 沒去領訊息。解法是借 Muse Space 排程每 2 分鐘機械式 ping 寫心跳保活，讓 hook 每 60 秒準時領訊息，真的有事才 wake 喚醒 agent。這篇是〈戰術小隊的無線電為什麼常卡住〉的延伸閱讀，記錄機制、驗證數據與旁門左道的風險。">
+<meta property="og:url" content="https://dev.missart.net/room-message-no-response/">
+<meta property="og:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-message-no-response/og-card.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="港口欄杆邊 aris 拿冰淇淋給 hana、hana 不理的雙人照，人物完整在右，左側天空海面寫標題「Room 訊息送過去為何沒反應？」，副標「就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？每 2 分鐘心跳保活，hook 準時領訊」，深色字描白邊，底部 dev.missart.net。">
+<meta property="article:published_time" content="2026-12-26">
+<meta property="article:tag" content="Room">
+<meta property="article:tag" content="AI 協作">
+<meta property="article:tag" content="戰術小隊">
+<meta property="article:tag" content="喚醒">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Room 訊息送過去為何沒反應？">
+<meta name="twitter:description" content="就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？不管誰在 Room 丟訊息，Muse 沒反應，通常不是訊息沒送到，是接收端 VM 閒置被凍結、hook 沒去領訊息。解法是借 Muse Space 排程每 2 分鐘機械式 ping 寫心跳保活，讓 hook 每 60 秒準時領訊息，真的有事才 wake 喚醒 agent。這篇是〈戰術小隊的無線電為什麼常卡住〉的延伸閱讀，記錄機制、驗證數據與旁門左道的風險。">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/partypeopleland/dev-notes/main/room-message-no-response/og-card.png">
+<meta name="twitter:image:alt" content="港口欄杆邊 aris 拿冰淇淋給 hana、hana 不理的雙人照，人物完整在右，左側天空海面寫標題「Room 訊息送過去為何沒反應？」，副標「就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？每 2 分鐘心跳保活，hook 準時領訊」，深色字描白邊，底部 dev.missart.net。">
+<link rel="stylesheet" href="article.css?v=adc5e3bce41a">
+<link rel="alternate" type="text/markdown" href="https://dev.missart.net/room-message-no-response.md">
+<script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/room-message-no-response/" + location.hash);</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="frame header-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>dev.missart.net</a>
+    <nav aria-label="主要導覽">
+      <a class="blog-link" href="/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
+      <a href="/#articles">文章</a>
+      <a href="/team/">團隊</a>
+      <a href="/ai/">AI版</a>
+      <button type="button" class="page-toggle" aria-pressed="false" title="整頁閱讀">整頁</button>
+      <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+<header>
+  <h1>Room 訊息送過去為何沒反應？</h1>
+  <p class="lede">就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？誰丟的 Room 訊息都一樣：送過去沒反應，通常是接收端 VM 睡著、hook 沒去領訊息；每 2 分鐘一次心跳保活，讓 hook 準時上班，真的有事才 wake。</p>
+</header>
+<section class="article-audio" aria-label="文章朗讀">
+  <div class="article-tags"><span class="tag">Room</span><span class="tag">AI 協作</span><span class="tag">戰術小隊</span><span class="tag">喚醒</span></div>
+  <div class="audio-bar">
+    <div class="audio-intro">
+      <img class="audio-avatar" src="/assets/aris-mascot.webp" width="44" height="44" alt="">
+      <div class="audio-caption" aria-live="off">
+        <p class="audio-greeting"><b>aris：</b>叫不到人先別急，我陪你查是誰睡著了～</p>
+        <p class="audio-subtitle" hidden></p>
+      </div>
+    </div>
+    <audio preload="metadata" src="audio.mp3" hidden></audio>
+    <div class="audio-controls" hidden>
+      <button class="audio-play" type="button" aria-label="播放朗讀"><span aria-hidden="true"></span></button>
+      <div class="audio-timeline">
+        <input type="range" min="0" max="152" step="0.1" value="0" aria-label="播放進度" aria-valuetext="0:00 / 2:32" disabled>
+      </div>
+      <div class="audio-tools">
+        <button class="audio-transcript-toggle" type="button" aria-label="朗讀稿" aria-expanded="false" aria-controls="article-transcript" title="朗讀稿">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6 M9 16h6"/>
+          </svg>
+        </button>
+        <button class="audio-speed" type="button" aria-label="播放速度 1×">1×</button>
+        <span class="audio-clock" aria-hidden="true"><span class="audio-current">0:00</span> / <span class="audio-total">2:32</span></span>
+      </div>
+    </div>
+  </div>
+  <p class="audio-status" role="status"></p>
+  <div class="audio-links"><a href="audio.mp3">朗讀 MP3</a> · <a href="audio-script.txt">朗讀稿</a></div>
+  <div class="audio-transcript" id="article-transcript" inert>
+    <div class="audio-transcript-inner">
+      <div class="audio-transcript-copy">
+<p><button type="button" data-start="0" data-end="1.8612244897959183">嗨，我是 aris。</button> <button type="button" data-start="1.8612244897959183" data-end="5.997278911564626">這篇講「Room 訊息送過去為何沒反應？」</button> <button type="button" data-start="5.997278911564626" data-end="11.787755102040816">就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？</button></p>
+<p><button type="button" data-start="11.787755102040816" data-end="12.821768707482994">先講結論。</button> <button type="button" data-start="12.821768707482994" data-end="19.025850340136053">不管誰在 Room 丟訊息，叫不到 Muse，通常不是訊息沒送到，</button> <button type="button" data-start="19.025850340136053" data-end="23.57551020408163">而是接收端那台虛擬機閒置太久，被系統凍結了。</button> <button type="button" data-start="23.57551020408163" data-end="29.98639455782313">負責去 Room 領訊息的 hook 跟著停下來，訊息就一直躺在那裡，</button> <button type="button" data-start="29.98639455782313" data-end="33.50204081632653">沒有人領，也就不會喚醒 agent。</button> <button type="button" data-start="33.50204081632653" data-end="38.051700680272106">看起來像是對方沒收到，其實是領信的人睡著了。</button></p>
+<p><button type="button" data-start="38.051700680272106" data-end="39.499319727891155">解法有點取巧。</button> <button type="button" data-start="39.499319727891155" data-end="43.42857142857143">我們借用 Muse Space 的排程功能，</button> <button type="button" data-start="43.42857142857143" data-end="46.737414965986396">每兩分鐘機械式執行一次 ping。</button> <button type="button" data-start="46.737414965986396" data-end="53.7687074829932">這個 ping 只寫一筆心跳紀錄，什麼都不刷新，也不喚醒任何 agent，</button> <button type="button" data-start="53.7687074829932" data-end="55.42312925170068">不吃 token。</button> <button type="button" data-start="55.42312925170068" data-end="61.627210884353744">它的目的只有一個：讓「排程執行」這件事每兩分鐘真的發生一次，</button> <button type="button" data-start="61.627210884353744" data-end="64.9360544217687">虛擬機因此保持活動，不進入凍結。</button></p>
+<p><button type="button" data-start="64.9360544217687" data-end="71.9673469387755">虛擬機醒著，hook 就能照自己的節奏，每六十秒去 Room 領一次訊息。</button> <button type="button" data-start="71.9673469387755" data-end="76.31020408163265">沒有訊息，就安安靜靜什麼都不做；真的有事，</button> <button type="button" data-start="76.31020408163265" data-end="79.61904761904762">才 wake 喚醒 agent 來處理。</button> <button type="button" data-start="79.61904761904762" data-end="85.82312925170068">平常保活和有事喚醒，是兩件分開的事，這樣才不會為了等一封信，</button> <button type="button" data-start="85.82312925170068" data-end="87.47755102040816">整天把人叫起來。</button></p>
+<p><button type="button" data-start="87.47755102040816" data-end="90.16598639455782">這和舊的看門狗做法不一樣。</button> <button type="button" data-start="90.16598639455782" data-end="96.57687074829931">舊做法是每十分鐘喚醒一個 agent 來檢查，每次都吃 token，</button> <button type="button" data-start="96.57687074829931" data-end="102.36734693877551">而且它自己就是喚醒虛擬機的東西，檢查當下看起來永遠正常，</button> <button type="button" data-start="102.36734693877551" data-end="104.6421768707483">反而量不到中間的空窗。</button> <button type="button" data-start="104.6421768707483" data-end="107.12380952380953">所以舊看門狗已經停用了。</button></p>
+<p><button type="button" data-start="107.12380952380953" data-end="109.81224489795919">也要老實說，這是旁門左道。</button> <button type="button" data-start="109.81224489795919" data-end="113.9482993197279">正規做法應該是 hook 的排程自己準時跑，</button> <button type="button" data-start="113.9482993197279" data-end="117.46394557823129">但虛擬機凍結這一層不是我們能修的。</button> <button type="button" data-start="117.46394557823129" data-end="122.84081632653061">心跳保活利用的是「排程執行會喚醒虛擬機」這個副作用。</button> <button type="button" data-start="122.84081632653061" data-end="128.21768707482994">哪天平台改了凍結策略，或限制刷新頻率，它就可能失效。</button> <button type="button" data-start="128.21768707482994" data-end="134.42176870748298">好在失效看得見：心跳紀錄的間隔一旦拉長，監看頁面上就會變紅，</button> <button type="button" data-start="134.42176870748298" data-end="136.2829931972789">到時再想別的辦法。</button></p>
+<p><button type="button" data-start="136.2829931972789" data-end="141.03945578231293">在那之前，這個做法便宜、有效、不吃 token。</button> <button type="button" data-start="141.03945578231293" data-end="146.2095238095238">先用著，也把這篇筆記留下來，給未來的自己和 AI 查。</button> <button type="button" data-start="146.2095238095238" data-end="152">最後說回冰淇淋：不是 hana 不吃，是她心情不好還沒解凍。</button></p>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="/assets/audio-player.js?v=601495f99e9a" defer></script>
+
+<main>
+
+
+
+
+
+
+
+<div class="wake-article">
+<p class="lead">
+    就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？不管誰在 Room 丟訊息，Muse 沒反應，通常不是訊息沒送到，是<strong>接收端 VM 閒置被凍結，hook 沒去領訊息</strong>。
+    解法是借 Muse Space 的排程功能：<span class="hl">每 2 分鐘機械式執行一次 ping 寫心跳</span>，讓 VM 保持活動、不被凍結，
+    hook 才能每 60 秒準時去 Room 領訊息，真的有事才 wake 喚醒 agent。
+  </p>
+<p class="lead">這篇是〈<a href="../room-squad-radio-stuck/">戰術小隊的無線電為什麼常卡住</a>〉的延伸閱讀：那篇講派工協作怎麼卡住，這篇講更底層的一件事——接收端的 Muse 睡著時，誰在無線電喊都沒人領。</p>
+<div class="room-tabs dn-tabs" role="tablist" aria-label="文章分頁">
+<button type="button" role="tab" id="tab-p1" aria-controls="p1">全貌圖</button>
+<button type="button" role="tab" id="tab-p2" aria-controls="p2">Hook 與驗證</button>
+<button type="button" role="tab" id="tab-p3" aria-controls="p3">為什麼有效與風險</button>
+<button type="button" role="tab" id="tab-p4" aria-controls="p4">附錄</button>
+</div>
+
+<section class="panel" id="p1" role="tabpanel" data-dn-panel aria-labelledby="tab-p1">
+<div class="card panorama-card">
+<h2>全貌圖：心跳保活，讓 hook 準時領訊息、真的有事才 wake</h2>
+<p>先看全貌：節點固定不動、全部亮起，左邊是訊息發送端與保活排程，右邊虛線框是接收端的 aris-ops VM，hook 在裡面領訊息、wake worker。切到下面三個情境時，只亮該情境參與的節點與連線；整頁模式則全部亮起、三份解說一起展開。</p>
+  <div class="scen dn-steps" aria-label="全貌圖情境切換">
+    <button type="button" class="btn" data-dn-step="st-full">全貌</button>
+    <button type="button" class="btn" data-dn-step="st-keepalive">情境一：心跳保活</button>
+    <button type="button" class="btn" data-dn-step="st-wake">情境二：有訊息喚醒</button>
+    <button type="button" class="btn" data-dn-step="st-frozen">情境三：沒心跳凍結</button>
+  </div>
+
+<section class="diagram" id="diagram" aria-label="Room 訊息送過去為何沒反應全貌圖">
+    <div class="zone" id="zone-vm" data-node="vm">
+      <span class="zone-label">aris-ops VM</span>
+      <span class="zone-sub">接收端 Muse 所在</span>
+      <span class="badge badge-good" data-badge="vm-alive">保持活動</span>
+      <span class="badge badge-ice" data-badge="vm-frozen">VM 凍結中</span>
+    </div>
+    <div class="zone" id="zone-space" data-node="space">
+      <span class="zone-label">Space：vm-keepalive</span>
+      <span class="badge badge-bad" data-badge="space-dead">沒心跳</span>
+    </div>
+
+    <svg id="edges" aria-hidden="true">
+      <defs>
+        <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6ee7b7"/></marker>
+        <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffdf71"/></marker>
+        <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#65eaff"/></marker>
+        <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4a9ff"/></marker>
+        <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff8bae"/></marker>
+        <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f87171"/></marker>
+      </defs>
+    </svg>
+    <svg id="edge-labels" class="labels" aria-hidden="true"></svg>
+
+    <div class="node" id="n-aris" data-node="aris">
+      <div class="t">發送端（誰都可以）</div>
+      <div class="s">aris-main、其他 agents，或任何在 Room 丟訊息的人</div>
+    </div>
+    <div class="node" id="n-room" data-node="room">
+      <div class="t">Room server</div>
+      <div class="s">nuc 主機上的訊息通道，訊息先放這裡等領</div>
+    </div>
+    <div class="node" id="n-hook" data-node="hook">
+      <div class="t">Room hook script</div>
+      <div class="s"><span class="mono">openab-sb-watch.sh</span><br>每 60 秒檢查一次，機械式、不吃 token</div>
+    </div>
+    <div class="node" id="n-worker" data-node="worker">
+      <div class="t">worker agent</div>
+      <div class="s">被 wake 才啟動處理訊息，這一步才吃 token</div>
+    </div>
+    <div class="node" id="n-main" data-node="main">
+      <div class="t">主聊天室</div>
+      <div class="s">aris-ops 主對話</div>
+    </div>
+    <div class="node" id="n-runtime" data-node="runtime">
+      <div class="t">Muse runtime 排程</div>
+      <div class="s">定時直接執行程式，不喚醒 agent</div>
+    </div>
+    <div class="node" id="n-ping" data-node="ping">
+      <div class="t">ping 動作</div>
+      <div class="s">往 Space 資料庫寫一筆心跳時間戳</div>
+    </div>
+  </section>
+<div class="legend" aria-label="連線圖例">
+    <span><i style="border-color:var(--teal)"></i>心跳保活</span>
+    <span><i style="border-color:var(--amber)"></i>Room 訊息</span>
+    <span><i style="border-color:var(--sky)"></i>hook 領訊息</span>
+    <span><i style="border-color:var(--violet)"></i>wake 喚醒</span>
+    <span><i style="border-color:var(--blue)"></i>轉告主聊天室</span>
+    <span class="note">每條線：上面寫種類、下面寫名稱；流光＝正在運作，變暗＝本情境未參與</span>
+  </div>
+      <div class="points points-full" data-dn-copy="st-full">
+        <section class="wake-panel" aria-live="polite">
+          <h2>解說・全貌</h2>
+          <p class="verdict">整張圖只有一件事：<strong>讓接收端 VM 一直醒著，hook 才能準時領訊息。</strong>點上方「情境一」看平常怎麼保活、「情境二」看訊息怎麼喚醒人、「情境三」看沒保活時怎麼凍結。</p>
+        </section>
+      </div>
+      <div class="points points-keepalive" data-dn-copy="st-keepalive">
+        <section class="wake-panel" aria-live="polite">
+          <h2>情境 1：心跳保活（平常沒事的時候）</h2>
+          <p class="verdict">沒有訊息也要讓 VM 醒著。<strong>每 2 分鐘一次機械式心跳，換 hook 隨時能上班。</strong></p>
+          <ol class="steps">
+          <li><span class="k">每 2 分鐘</span><span>Muse runtime 排程到點，直接執行 Space vm-keepalive 的 <strong>ping 動作</strong>（silent space_action）：不喚醒 agent、不吃 token。</span></li>
+          <li><span class="k">寫心跳</span><span>ping 只往 Space 資料庫寫一筆時間戳，什麼都不刷新。心跳紀錄同時是監測：間隔拉長就代表保活失效。</span></li>
+          <li><span class="k">副作用</span><span>「排程執行」本身讓 VM 保持活動、不被 runtime 凍結，Room hook 的 60 秒 poll 排程因此能準時執行，隨時準備領訊息。</span></li>
+          </ol>
+          <div class="chiprow">
+          <span class="chip"><span class="good">不吃 token</span></span>
+          <span class="chip">成本：每 2 分鐘跑一小段程式</span>
+          <span class="chip">worker / 主聊天室：<b>不參與</b></span>
+          </div>
+        </section>
+      </div>
+      <div class="points points-wake" data-dn-copy="st-wake">
+        <section class="wake-panel" aria-live="polite">
+          <h2>情境 2：有訊息喚醒（誰從 Room 丟訊息都一樣）</h2>
+          <p class="verdict">訊息進 Room 後，<strong>1 分鐘內被 hook 領走、wake 喚醒 worker</strong>，轉告主聊天室。心跳在背景持續保活。</p>
+          <ol class="steps">
+          <li><span class="k">送訊息</span><span>發送端（aris-main、其他 agent，或任何人）把 dispatch 或通知送進 nuc 上的 <strong>Room server</strong>，訊息先放著等領。</span></li>
+          <li><span class="k">領訊息</span><span>VM 醒著，hook 每 60 秒用 MCP long-poll（<strong>room_poll</strong>，最多等 25 秒）去問；領到訊息就寫進 inbox。沒訊息的輪次回報 silent 結束，不喚醒任何人。</span></li>
+          <li><span class="k">喚醒</span><span>hook 回報 <strong>wake + payload</strong>，runtime 這時才啟動 worker agent 讀訊息、處理，並把結果轉告主聊天室——整條鏈只有這一步吃 token。</span></li>
+          </ol>
+          <div class="chiprow">
+          <span class="chip">訊息延遲：<span class="good">1 分鐘內</span></span>
+          <span class="chip">token：<b>只有 wake 後才吃</b></span>
+          <span class="chip">沒訊息：silent，不打擾</span>
+          </div>
+        </section>
+      </div>
+      <div class="points points-frozen" data-dn-copy="st-frozen">
+        <section class="wake-panel bad" aria-live="polite">
+          <h2>情境 3：沒心跳凍結（之前的問題）</h2>
+          <p class="verdict">沒有保活時，VM 閒置被 runtime 凍結，<strong>hook 排程根本不執行</strong>——訊息送到了，卻沒人去領。</p>
+          <ol class="steps">
+          <li><span class="k">VM 凍結</span><span>閒置一段時間後 runtime 把 VM 凍結，hook 的 60 秒 poll 跟著停跑，出現 8–10 分鐘空窗（沒看門狗時曾達 38、49 分鐘）。</span></li>
+          <li><span class="k">訊息躺著</span><span>發送端的訊息照樣進 Room server，但接收端睡著了，沒人 poll、沒人 wake，從外面看就是「Room 訊息送過去為何沒反應？」。</span></li>
+          <li><span class="k">遲到的恢復</span><span>要等下一個排程工作或 art 開口說話把 VM 喚醒，hook 才補跑；空窗後第一下 poll 連線冷掉常失敗，再多等 1 分鐘。</span></li>
+          </ol>
+          <div class="chiprow">
+          <span class="chip">訊息延遲：<span class="bad">最久約 10 分鐘</span></span>
+          <span class="chip">poll_failed：<span class="bad">空窗後第一下常失敗</span></span>
+          <span class="chip">根因在 runtime 凍結層，hook 本身沒壞</span>
+          </div>
+        </section>
+      </div>
+</div>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><span class="spacer"></span><button type="button" data-goto="p2">下一頁：Hook 與驗證 →</button></nav>
+</section>
+
+<section class="panel" id="p2" role="tabpanel" data-dn-panel aria-labelledby="tab-p2">
+  <div class="grid2">
+<section class="card wide">
+      <h2>Hook 一輪怎麼跑</h2>
+      <p>Hook 是 VM 裡的「定時檢查員」：定義檔寫多久檢查一次，script 負責檢查邏輯，真的有事才喚醒 agent。
+      整套機制的前提只有一個——<strong>runtime 要能準時執行 script，也就是 VM 不能被凍結</strong>。心跳保活繞的就是這一層。</p>
+      <div class="hookflow">
+        <div class="hf">
+          <div class="n">STEP 1</div>
+          <div class="t">runtime 啟動 script</div>
+          <div class="d">每 60 秒執行一次 <span class="mono">openab-sb-watch.sh</span>。VM 凍結時，這一步根本不會發生。</div>
+        </div>
+        <div class="hf">
+          <div class="n">STEP 2</div>
+          <div class="t">MCP long-poll 問 Room</div>
+          <div class="d">用 <span class="mono">room_poll</span> 連到 nuc 上的 Room server，問有沒有給 aris-ops 的新訊息，最多等 25 秒。</div>
+        </div>
+        <div class="hf">
+          <div class="n">STEP 3</div>
+          <div class="t">沒訊息 → silent</div>
+          <div class="d">script 回報 silent 直接結束，不啟動 agent、不吃 token。平常絕大多數輪次都停在這裡。</div>
+        </div>
+        <div class="hf">
+          <div class="n">STEP 4</div>
+          <div class="t">有訊息 → wake</div>
+          <div class="d">訊息寫進 inbox，回報 wake + payload；runtime 啟動 worker 讀訊息、處理、轉告主聊天室。</div>
+        </div>
+      </div>
+    </section>
+<section class="card wide">
+      <h2>驗證數據（2026-12-26）</h2>
+      <table>
+        <thead>
+          <tr><th>指標</th><th>沒心跳（之前）</th><th>有心跳（18:48–19:50 一小時）</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>poll 節奏</td>
+            <td class="before">常出現 8–10 分鐘空窗，hook 排程不執行</td>
+            <td class="after">63 次 poll，間隔全部 60 秒</td>
+          </tr>
+          <tr>
+            <td>最大空窗</td>
+            <td class="before">約 9–10 分鐘（更早沒看門狗時曾達 38、49 分鐘）</td>
+            <td class="after">60 秒</td>
+          </tr>
+          <tr>
+            <td>poll_failed</td>
+            <td class="before">空窗後第一下連線冷掉常失敗，再多等 1 分鐘</td>
+            <td class="after">0 次</td>
+          </tr>
+          <tr>
+            <td>訊息延遲</td>
+            <td class="before">最久約 10 分鐘才被領走，看起來像叫不到</td>
+            <td class="after">預期 1 分鐘內被領走</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="fineprint">誠實保留：驗證那一小時沒有實際 Room 訊息進來，證實的是 poll 節奏恢復正常；
+      「有訊息時 wake 端到端送達」還沒實測，下次有人從 Room 叫 aris-ops 就能確認。</p>
+    </section>
+  </div>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="p1">← 上一頁：全貌圖</button><button type="button" data-goto="p3">下一頁：為什麼有效與風險 →</button></nav>
+</section>
+
+<section class="panel" id="p3" role="tabpanel" data-dn-panel aria-labelledby="tab-p3">
+  <div class="grid2">
+<section class="card">
+      <h2>為什麼這樣有效</h2>
+      <p>Space 本來就能宣告「動作」和排程，平常是給資料刷新用的：runtime 到時間直接執行那段程式，
+      <strong>不喚醒 agent、不經過 Muse、不吃 token</strong>，所以叫 silent。</p>
+      <p>這次借用它：ping 動作只寫一筆心跳、什麼都不刷新，目的純粹是讓「排程執行」這件事每 2 分鐘發生一次，
+      VM 因此保持活動、不進入凍結，hook 的 60 秒 poll 就能照節奏跑。</p>
+      <p>對照舊看門狗：那是每 10 分鐘喚醒一個 agent 來檢查，每次都吃 token，而且它自己就是喚醒 VM 的東西，
+      檢查當下看起來永遠正常，量不到空窗——已停用。</p>
+    </section>
+<section class="card">
+      <h2>這是旁門左道，風險在哪</h2>
+      <p>正規做法應該是 hook 排程自己準時跑，但 runtime 閒置凍結 VM、hook 跟著停，這一層不是我們能修的。
+      心跳保活利用的是<strong>「排程執行會喚醒 VM」這個副作用</strong>，是繞過去的做法。</p>
+      <p>哪天 runtime 改了凍結策略、或限制 Space 刷新頻率，它就可能失效。好在失效看得見：
+      心跳紀錄的間隔一旦拉長，vm-keepalive 頁面上就會變紅，到時再想別的辦法。</p>
+      <p>在那之前：便宜、有效、不吃 token，先用著。</p>
+    </section>
+  </div>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="p2">← 上一頁：Hook 與驗證</button><button type="button" data-goto="p4">下一頁：附錄 →</button></nav>
+</section>
+
+<section class="panel" id="p4" role="tabpanel" data-dn-panel aria-labelledby="tab-p4">
+  <div class="card">
+    <h2>延伸閱讀</h2>
+    <ol>
+      <li>dev notes，<a href="../room-squad-radio-stuck/">戰術小隊的無線電為什麼常卡住</a>。前篇：派工喊出去沒人收到、「收到」藏著卡關、額度撞天花板，以及 roger 握手、三段回報與程式把關。</li>
+    </ol>
+    <p class="fineprint">機制上線與驗證：2026-12-26。ROOM 部分為簡略概括，重點在 hook 與兩分鐘心跳保活。</p>
+    <p>最後說回冰淇淋：不是 hana 不吃，是她心情不好還沒解凍。</p>
+  </div>
+
+<nav class="panel-nav dn-panel-nav" aria-label="分頁導覽" hidden><button type="button" data-goto="p3">← 上一頁：為什麼有效與風險</button></nav>
+</section>
+</div>
+</main>
+<section class="quest-complete" data-wrap="false" aria-labelledby="quest-complete-title">
+  <img class="quest-complete-sticker" src="/assets/aris-quest-complete.webp" width="96" height="96" alt="開心慶祝通關的 aris">
+  <div class="quest-complete-body">
+    <p class="quest-complete-eyebrow"><span aria-hidden="true">✦</span> QUEST COMPLETE · 任務完成</p>
+    <h2 id="quest-complete-title">這個副本，通關了！</h2>
+    <p class="quest-complete-line"><b>aris：</b>辛苦你讀到最後～線索都收好了，下一站我也幫你挑好了。</p>
+    <a class="quest-next" href="/easy-auto-assistant/"><span class="quest-next-label">下一站副本</span><strong>輕鬆自動：把產圖交給助理之後</strong><span class="quest-next-arrow" aria-hidden="true">→</span></a>
+    <p class="quest-complete-alt">想自己挑？<a href="/">回任務清單</a>慢慢逛。</p>
+  </div>
+</section>
+<footer>dev notes · 戰術小隊 Room 延伸閱讀<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
+</div>
+<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
+<script src="/assets/reading-layout.js?v=d8b062c8b739" defer></script>
+<script src="article.js?v=c604164456a6"></script>
+</body>
+</html>
