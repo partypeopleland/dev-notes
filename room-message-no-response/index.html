@@ -6,7 +6,7 @@
 <title>Room 訊息送過去為何沒反應？ — dev notes</title>
 <link rel="icon" type="image/png" href="/assets/art-avatar.png">
 <link rel="stylesheet" href="/assets/theme.css?v=db594a84c645">
-<link rel="stylesheet" href="/assets/navbar.css?v=b81d9668a98e">
+<link rel="stylesheet" href="/assets/navbar.css?v=cf5a6505dc18">
 <link rel="canonical" href="https://dev.missart.net/room-message-no-response/">
 <meta name="description" content="就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？不管誰在 Room 丟訊息，Muse 沒反應，通常不是訊息沒送到，是接收端 VM 閒置被凍結、hook 沒去領訊息。解法是借 Muse Space 排程每 2 分鐘機械式 ping 寫心跳保活，讓 hook 每 60 秒準時領訊息，真的有事才 wake 喚醒 agent。這篇是〈戰術小隊的無線電為什麼常卡住〉的延伸閱讀，記錄機制、驗證數據與旁門左道的風險。">
 <meta name="author" content="Art">
@@ -40,7 +40,7 @@
   <div class="frame header-inner">
     <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>dev.missart.net</a>
     <nav aria-label="主要導覽">
-      <a class="blog-link" href="/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
+      <a class="blog-link" href="https://blog.missart.net/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
       <a href="/#articles">文章</a>
       <a href="/team/">團隊</a>
       <a href="/ai/">AI版</a>
@@ -368,7 +368,7 @@
 </section>
 <footer>dev notes · 戰術小隊 Room 延伸閱讀<br><a href="/">← 回文章清單</a> · <a href="/">dev.missart.net</a></footer>
 </div>
-<script src="/assets/navbar.js?v=b81d9668a98e" defer></script>
+<script src="/assets/navbar.js?v=cf5a6505dc18" defer></script>
 <script src="/assets/reading-layout.js?v=d8b062c8b739" defer></script>
 <script src="article.js?v=c604164456a6"></script>
 </body>

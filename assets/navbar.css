@@ -1,5 +1,4 @@
-/* Unified site navbar: identical markup + styles on every page.
-   Leftmost brand and the art-desk link both go to the homepage (/). */
+/* Unified site navbar: identical markup + styles on every page. */
 .site-header{border-bottom:1px solid var(--line,#44345e);background:rgba(11,10,23,.92);
   font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink,#f6f1ff)}
 .site-header .frame{width:min(var(--content-width,1120px),calc(100% - 40px));margin-inline:auto}

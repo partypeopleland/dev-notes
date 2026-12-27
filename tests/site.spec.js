@@ -275,15 +275,18 @@ test.describe('Navigation', () => {
     }
   });
 
-  test('leftmost brand and first navigation link point home', async ({ page }) => {
-    await openPage(page, '/');
-    const brand = page.locator('.site-header .brand');
-    await expect(brand).toHaveAttribute('href', '/');
-    await expect(brand).toContainText('dev.missart.net');
-    const firstLink = mainNav(page).getByRole('link').first();
-    await expect(firstLink).toHaveAccessibleName(/art\s*的辦公桌/i);
-    await expect(firstLink).toHaveAttribute('href', '/');
-    await expectLoaded(firstLink.locator('img'));
+  test('brand links home and the first navigation link opens the blog', async ({ page, request }) => {
+    const [article] = await articlesFromIndex(request);
+    for (const path of ['/', article.path, article.path + '?view=page', ...teamPaths, '/ai/', article.aiPath]) {
+      await openPage(page, path);
+      const brand = page.locator('.site-header .brand');
+      await expect(brand).toHaveAttribute('href', '/');
+      await expect(brand).toContainText('dev.missart.net');
+      const firstLink = mainNav(page).getByRole('link').first();
+      await expect(firstLink).toHaveAccessibleName(/art\s*的辦公桌/i);
+      await expect(firstLink).toHaveAttribute('href', 'https://blog.missart.net/');
+      await expectLoaded(firstLink.locator('img'));
+    }
   });
 
   test('main navigation links to the team on the homepage, articles, and team pages', async ({ page, request }) => {
@@ -328,7 +331,6 @@ test.describe('Navigation', () => {
     }
     for (const path of ['/', ...teamPaths]) {
       await openPage(page, path);
-      await expect(mainNav(page).getByRole('link', { name: /art\s*的辦公桌/i })).toHaveAttribute('href', '/');
       await expect(mainNav(page).getByRole('link', { name: '文章', exact: true })).toBeVisible();
       await expect(mainNav(page).getByRole('link', { name: '團隊', exact: true })).toHaveAttribute('href', '/team/');
       await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveAttribute('href', '/ai/');

@@ -313,7 +313,7 @@ NAVBAR = """<header class="site-header">
   <div class="frame header-inner">
     <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span>dev.missart.net</a>
     <nav aria-label="主要導覽">
-      <a class="blog-link" href="/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
+      <a class="blog-link" href="https://blog.missart.net/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
       <a href="/#articles">文章</a>
       <a href="/team/">團隊</a>
       <a href="/ai/">AI版</a>
