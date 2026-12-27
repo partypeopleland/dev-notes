@@ -4,7 +4,6 @@
 - 日期：2026-12-12
 - 標籤：Room、OpenAB、AI 協作
 - 原文：<https://dev.missart.net/room-intel-or-command/>
-- AI HTML：<https://dev.missart.net/ai/room-intel-or-command/>
 - 摘要：同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。
 - [朗讀 MP3](<https://dev.missart.net/room-intel-or-command/audio.mp3>) · [朗讀稿](<https://dev.missart.net/room-intel-or-command/audio-script.txt>)
 
@@ -18,7 +17,7 @@
 
 本頁籤回答的問題：同一條 Room，為什麼在兩邊會變成兩種完全不同的東西？
 
-[SVG 圖](<https://dev.missart.net/ai/room-intel-or-command/#diagram-1>) · Room 的兩種訊息路徑。人把意圖交給 Muse。共享 Room 將訊息交給各平台處理。放大 Muse 所代表的指揮部，協調者用 ops Room 點名，執行者從檔案交接並送回完成通知。兩側是抽象對照。
+[SVG 圖](<https://dev.missart.net/room-intel-or-command/>) · Room 的兩種訊息路徑。人把意圖交給 Muse。共享 Room 將訊息交給各平台處理。放大 Muse 所代表的指揮部，協調者用 ops Room 點名，執行者從檔案交接並送回完成通知。兩側是抽象對照。
 
 - 意圖
 - 主對話
@@ -84,7 +83,7 @@
 
 #### 一則跨單位訊息怎麼走
 
-[SVG 圖](<https://dev.missart.net/ai/room-intel-or-command/#diagram-2>) · pahud 模式的訊息路徑與授權邊界。人透過主對話把意圖交給 Muse 樞紐，Muse 將派工意圖送進共享 Room，Antigravity 與 Kiro 或 GrokBot 各自收到情資後依自身脈絡判斷行動，並把進度與結果送回 Room 讓 Muse 彙整；合併、發版與部署的授權仍留給各單位與 Owner 確認。
+[SVG 圖](<https://dev.missart.net/room-intel-or-command/>) · pahud 模式的訊息路徑與授權邊界。人透過主對話把意圖交給 Muse 樞紐，Muse 將派工意圖送進共享 Room，Antigravity 與 Kiro 或 GrokBot 各自收到情資後依自身脈絡判斷行動，並把進度與結果送回 Room 讓 Muse 彙整；合併、發版與部署的授權仍留給各單位與 Owner 確認。
 
 - 👤 人（Owner）
 - 提出意圖・確認關鍵授權
@@ -142,7 +141,7 @@ pahud 寫過的 PRism Review 就是很具體的例子。[\[3\]](<https://dev.mis
 
 #### 我們的一輪完整派工
 
-[SVG 圖](<https://dev.missart.net/ai/room-intel-or-command/#diagram-3>) · 我們單位內的派工與回報循環。協調者先寫好 task.md，再到 ops Room 點名並附上任務路徑；執行者被喚醒後開新 CLI 工作階段讀 task.md 執行、寫回 result.md，並在 Room 回報 DONE；協調者讀 result.md 驗收後，再決定是否派發下一輪。
+[SVG 圖](<https://dev.missart.net/room-intel-or-command/>) · 我們單位內的派工與回報循環。協調者先寫好 task.md，再到 ops Room 點名並附上任務路徑；執行者被喚醒後開新 CLI 工作階段讀 task.md 執行、寫回 result.md，並在 Room 回報 DONE；協調者讀 result.md 驗收後，再決定是否派發下一輪。
 
 - 🏛️ 協調者（aris-main）
 - ① 拆任務，先寫好 task.md
@@ -247,7 +246,7 @@ result.md（執行者寫，做完再回 Room 報 DONE）
 
 #### 先看關係，再選模式
 
-[SVG 圖](<https://dev.missart.net/ai/room-intel-or-command/#diagram-4>) · 依協作關係選擇情資模式或命令模式。準備用 Room 串起多個 Agent 時，先判斷成員之間是平行單位還是同一單位：平行單位各有脈絡，適合情資模式；同一單位統一拆工，適合命令模式。
+[SVG 圖](<https://dev.missart.net/room-intel-or-command/>) · 依協作關係選擇情資模式或命令模式。準備用 Room 串起多個 Agent 時，先判斷成員之間是平行單位還是同一單位：平行單位各有脈絡，適合情資模式；同一單位統一拆工，適合命令模式。
 
 - 準備用 Room 串起多個 Agent
 - 先問：成員之間是什麼關係？
@@ -298,7 +297,7 @@ result.md（執行者寫，做完再回 Room 報 DONE）
 
 #### 來源事實與本文比喻的對應
 
-[SVG 圖](<https://dev.missart.net/ai/room-intel-or-command/#diagram-5>) · 公開來源與本文比喻框架的對應關係。左側列出 pahud 的三篇公開筆記與 dev notes 第一篇實作紀錄，右側對應到本文用來對照兩種協作關係的指揮部與作戰單位比喻框架。
+[SVG 圖](<https://dev.missart.net/room-intel-or-command/>) · 公開來源與本文比喻框架的對應關係。左側列出 pahud 的三篇公開筆記與 dev notes 第一篇實作紀錄，右側對應到本文用來對照兩種協作關係的指揮部與作戰單位比喻框架。
 
 - 📚 pahud 三篇公開筆記
 - Muse 樞紐・跨平台協作

@@ -4,7 +4,6 @@
 - 日期：2026-12-12
 - 標籤：Open Graph、Facebook、robots.txt、GitHub Pages
 - 原文：<https://dev.missart.net/facebook-og-403-robots-cache/>
-- AI HTML：<https://dev.missart.net/ai/facebook-og-403-robots-cache/>
 - 摘要：dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。
 - [朗讀 MP3](<https://dev.missart.net/facebook-og-403-robots-cache/audio.mp3>) · [朗讀稿](<https://dev.missart.net/facebook-og-403-robots-cache/audio-script.txt>)
 
@@ -18,7 +17,7 @@
 
 本頁籤回答的問題：為什麼同一個網站、同一份 HTML，Facebook 直接抓就 403，換條路走卻能 206？
 
-[SVG 圖](<https://dev.missart.net/ai/facebook-og-403-robots-cache/#diagram-1>) · Facebook 爬蟲抓取 dev.missart.net 的三條路徑全貌。圖中列出五個實體：Facebook 爬蟲與 Sharing Debugger、robots.txt 快取、partypeopleland.github.io、dev.missart.net、raw.githubusercontent.com。情境一直接抓取 dev.missart.net 會命中 robots.txt 快取並回傳 403；情境二改抓 partypeopleland.github.io 後經 301 轉址到 dev.missart.net 回傳 206 並讀到標題與描述；情境三將圖片指向 raw.githubusercontent.com 則直接回傳 206 與正常 1200x630 圖片。
+[SVG 圖](<https://dev.missart.net/facebook-og-403-robots-cache/>) · Facebook 爬蟲抓取 dev.missart.net 的三條路徑全貌。圖中列出五個實體：Facebook 爬蟲與 Sharing Debugger、robots.txt 快取、partypeopleland.github.io、dev.missart.net、raw.githubusercontent.com。情境一直接抓取 dev.missart.net 會命中 robots.txt 快取並回傳 403；情境二改抓 partypeopleland.github.io 後經 301 轉址到 dev.missart.net 回傳 206 並讀到標題與描述；情境三將圖片指向 raw.githubusercontent.com 則直接回傳 206 與正常 1200x630 圖片。
 
 - 直接抓 dev.missart.net
 - 任何路徑（含全新 /og-test/ 與圖片）
@@ -119,7 +118,7 @@
 
 #### 隔離測試怎麼一步步縮小範圍
 
-[SVG 圖](<https://dev.missart.net/ai/facebook-og-403-robots-cache/#diagram-2>) · 隔離測試縮小範圍的證據邏輯。測試一用全新的 /og-test/ 仍回 403，排除單一網址記憶；測試二用同主網域的 blog.missart.net 回 206，排除整個主網域或 GitHub Pages 問題；測試三改走 partypeopleland.github.io 經 301 回 206，證明 HTML 沒問題；測試四把圖片拆出來改走 raw.githubusercontent.com 回 206，證明圖檔沒壞，卡點就是 dev.missart.net 的網域級快取。
+[SVG 圖](<https://dev.missart.net/facebook-og-403-robots-cache/>) · 隔離測試縮小範圍的證據邏輯。測試一用全新的 /og-test/ 仍回 403，排除單一網址記憶；測試二用同主網域的 blog.missart.net 回 206，排除整個主網域或 GitHub Pages 問題；測試三改走 partypeopleland.github.io 經 301 回 206，證明 HTML 沒問題；測試四把圖片拆出來改走 raw.githubusercontent.com 回 206，證明圖檔沒壞，卡點就是 dev.missart.net 的網域級快取。
 
 - ① 全新 /og-test/ → 403
 - 排除「單一 URL 舊快取」
@@ -172,7 +171,7 @@
 
 #### 實際套用的繞過路徑
 
-[SVG 圖](<https://dev.missart.net/ai/facebook-og-403-robots-cache/#diagram-3>) · 繞過 dev.missart.net 快取的實作步驟。步驟一將文章的 og:image 與 twitter:image 改指 raw.githubusercontent.com；步驟二在 Sharing Debugger 抓取 partypeopleland.github.io 網址觸發 301 轉址並拿到 206；步驟三回頭確認 dev.missart.net 文章快取預覽同時呈現正確標題、描述與圖片。
+[SVG 圖](<https://dev.missart.net/facebook-og-403-robots-cache/>) · 繞過 dev.missart.net 快取的實作步驟。步驟一將文章的 og:image 與 twitter:image 改指 raw.githubusercontent.com；步驟二在 Sharing Debugger 抓取 partypeopleland.github.io 網址觸發 301 轉址並拿到 206；步驟三回頭確認 dev.missart.net 文章快取預覽同時呈現正確標題、描述與圖片。
 
 - ① 改圖片指向
 - og:image 改指 raw

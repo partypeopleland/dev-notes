@@ -28,6 +28,7 @@ async function openHome(page) {
   await openPage(page, '/');
   const cards = await page.locator(cardSelector).evaluateAll((elements) => elements.map((card) => ({
     id: card.id,
+    quest: card.querySelector('.quest-id').textContent,
     title: card.querySelector('h3').textContent.trim(),
     description: card.querySelector('.description').textContent.trim(),
     tags: [...card.querySelectorAll('button[data-tag]')].map((button) => button.dataset.tag),
@@ -51,6 +52,7 @@ function keywords(cards) {
 async function expectCards(page, expected) {
   const visible = page.locator(`${cardSelector}:visible`);
   await expect(visible).toHaveCount(expected.length);
+  if (expected.length) await expect(visible.locator('.quest-id')).toHaveText(expected.map((card) => card.quest));
   expect(await visible.evaluateAll((cards) => cards.map((card) => card.id)))
     .toEqual(expected.map((card) => card.id));
 }
@@ -258,26 +260,46 @@ test.describe('文章結尾結算', () => {
 });
 
 test.describe('Navigation', () => {
-  test('co-creation journal links to listed articles or the homepage', async ({ page, request }) => {
+  test('journal, QUEST cards and JSON-LD match each published page', async ({ page, request }) => {
     const articles = await articlesFromIndex(request);
-    const allowedPaths = ['/', ...articles.map((article) => article.path)];
     await openPage(page, '/');
-    const journal = page.locator('section').filter({
-      has: page.getByRole('heading', { name: '共創日誌', exact: true }),
-    });
-    const links = await journal.getByRole('link').evaluateAll((anchors) => anchors.map((anchor) => anchor.href));
-    expect(links.length, 'co-creation journal links').toBeGreaterThan(0);
-    for (const href of links) {
-      const url = new URL(href);
-      expect(url.origin, href).toBe(new URL(page.url()).origin);
-      expect(allowedPaths, href).toContain(url.pathname);
-      await getOK(request, href);
+    const rows = page.locator('.journal li');
+    await expect(rows).toHaveCount(articles.length);
+    await expect(page.locator('.launch a')).toHaveAttribute('href', '/');
+    const structured = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+    const items = structured['@graph'][1].itemListElement;
+    expect(items).toHaveLength(articles.length);
+    const cards = page.locator(cardSelector);
+    const numbers = await cards.locator('.quest-id').allTextContents();
+    expect(new Set(numbers).size).toBe(articles.length);
+    for (const [i, { title, path }] of articles.entries()) {
+      const row = rows.nth(i);
+      await expect(row.locator('a')).toHaveAttribute('href', path);
+      await expect(row.locator('span')).toHaveText(title);
+      const date = await row.locator('time').textContent();
+      await expect(row.locator('time')).toHaveAttribute('datetime', date);
+      await expect(cards.nth(i).locator('time')).toHaveText(date);
+      await expect(cards.nth(i).locator('h3 a')).toHaveAttribute('href', path);
+      expect(items[i]).toMatchObject({ position: i + 1,
+        item: { headline: title, datePublished: date, url: new URL(path, site).href } });
+    }
+    await searchBox(page).fill(articles[0].title);
+    await expect(cards.first()).toBeVisible();
+    await expect(cards.locator('.quest-id')).toHaveText(numbers);
+    await searchBox(page).fill('');
+    for (const [i, { path, title }] of articles.entries()) {
+      await rows.nth(i).locator('a').click();
+      await expect(page).toHaveURL(path);
+      await expect(page.locator('h1')).toHaveText(title);
+      await expect(page.locator('meta[property="article:published_time"]'))
+        .toHaveAttribute('content', items[i].item.datePublished);
+      await page.goBack();
     }
   });
 
   test('brand links home and the first navigation link opens the blog', async ({ page, request }) => {
     const [article] = await articlesFromIndex(request);
-    for (const path of ['/', article.path, article.path + '?view=page', ...teamPaths, '/ai/', article.aiPath]) {
+    for (const path of ['/', article.path, article.path + '?view=page', ...teamPaths]) {
       await openPage(page, path);
       const brand = page.locator('.site-header .brand');
       await expect(brand).toHaveAttribute('href', '/');
@@ -295,26 +317,24 @@ test.describe('Navigation', () => {
       await openPage(page, path);
       const link = mainNav(page).getByRole('link', { name: '團隊', exact: true });
       await expect(link).toBeVisible();
+      if (path === '/team/') await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(mainNav(page).locator('a[href^="/ai/"]')).toHaveCount(0);
       await expect(link).toHaveAttribute('href', '/team/');
     }
   });
 
-  test('main navigation links to the AI index', async ({ page }) => {
-    await openPage(page, '/');
-    await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveAttribute('href', '/ai/');
-  });
-
   test('navbar is shared, with an extra reading switch only on articles', async ({ page, request }) => {
     const articles = await articlesFromIndex(request);
-    const paths = ['/', articles[0].path, '/team/', '/team/aris/', '/ai/'];
+    const paths = ['/', articles[0].path, '/team/', '/team/aris/'];
     const seen = [];
     for (const path of paths) {
       await openPage(page, path);
-      await expect(mainNav(page).locator('a[href="/ai/"] + .page-toggle'))
+      await expect(mainNav(page).locator('.page-toggle'))
         .toHaveCount(path === articles[0].path ? 1 : 0);
       seen.push(await page.locator('.site-header').evaluate((el) => {
         const common = el.cloneNode(true);
         common.querySelector('.page-toggle')?.remove();
+        common.querySelector('[aria-current]')?.removeAttribute('aria-current');
         return { html: common.outerHTML.replace(/\s+/g, ' '), height: Math.round(el.getBoundingClientRect().height) };
       }));
     }
@@ -333,7 +353,7 @@ test.describe('Navigation', () => {
       await openPage(page, path);
       await expect(mainNav(page).getByRole('link', { name: '文章', exact: true })).toBeVisible();
       await expect(mainNav(page).getByRole('link', { name: '團隊', exact: true })).toHaveAttribute('href', '/team/');
-      await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveAttribute('href', '/ai/');
+      await expect(mainNav(page).getByRole('link', { name: /AI\s*版/i })).toHaveCount(0);
     }
     await openPage(page, '/');
     const footerNav = page.getByRole('navigation', { name: '頁尾導覽' });
@@ -372,7 +392,7 @@ test.describe('Navigation', () => {
   });
 });
 
-test.describe('AI views', () => {
+test.describe('Text downloads and old bookmarks', () => {
   test('llms.txt returns HTTP 200 and lists articles', async ({ request }) => {
     await articlesFromIndex(request);
   });
@@ -384,21 +404,58 @@ test.describe('AI views', () => {
     });
   });
 
-  test('each AI article returns HTTP 200 and displays its title', async ({ page, request }) => {
-    await forEachArticle(request, async ({ title, aiPath }) => {
-      await openPage(page, aiPath);
-      await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
-    });
+  test('legacy directory and index URLs replace history and keep non-AI parameters', async ({ page, request }) => {
+    const articles = await articlesFromIndex(request);
+    const targets = [{ path: '/', aiPath: '/ai/' }, ...articles];
+    for (const { path, aiPath, title } of targets) {
+      for (const suffix of ['', 'index.html']) {
+        const old = aiPath + suffix;
+        const response = await request.get(old, { maxRedirects: 0 });
+        expect(response.status(), old).toBe(200);
+        const html = await response.text();
+        expect(html).toContain('content="noindex"');
+        expect(html).toContain('<link rel="canonical" href="' + new URL(path, site).href + '">');
+        expect(html).not.toMatch(/<main|<nav|<article/);
+        await openPage(page, '/team/');
+        await page.goto(old + '?view=ai&x=a%20b&view=page&view=ai&view=AI&x=2#keep', { waitUntil: 'commit' });
+        await expect(page).toHaveURL(path + '?x=a%20b&view=page&view=AI&x=2#keep');
+        if (title) {
+          await expect(page.locator('h1')).toHaveText(title);
+          await expect(page.locator('.page-toggle')).toHaveAttribute('aria-pressed', 'true');
+        } else await expect(page.locator('.journal')).toBeVisible();
+        console.log('BOOKMARK', old, response.status(), page.url());
+        await page.goBack();
+        await expect(page).toHaveURL('/team/');
+      }
+    }
+    expect((await request.get('/ai/unknown-slug/')).status()).toBe(404);
   });
 
-  test('view=ai opens the AI version of the homepage and every article', async ({ page, request }) => {
-    await openPage(page, '/?view=ai');
-    await expect(page).toHaveURL('/ai/');
-    await forEachArticle(request, async ({ path, aiPath, title }) => {
-      await openPage(page, `${path}?view=ai`);
-      await expect(page).toHaveURL(aiPath);
-      await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
-    });
+  test('manual fallback links work without JavaScript', async ({ browser, request, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    try {
+      const page = await context.newPage();
+      for (const { path, aiPath } of [{ path: '/', aiPath: '/ai/' }, ...(await articlesFromIndex(request))]) {
+        await openPage(page, aiPath);
+        await expect(page.locator('a')).toHaveAttribute('href', path);
+        await page.locator('a').click();
+        await expect(page).toHaveURL(path);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('ordinary pages ignore view=ai and retain text alternates', async ({ page, request }) => {
+    for (const { path, markdownPath, title } of [{ path: '/', markdownPath: '/llms.txt' },
+      ...(await articlesFromIndex(request))]) {
+      const target = path + '?x=1&view=ai#keep';
+      await openPage(page, target);
+      await expect(page).toHaveURL(target);
+      await expect(page.locator('link[rel="alternate"]')).toHaveAttribute('href', new URL(markdownPath, site).href);
+      if (title) await expect(page.locator('h1')).toHaveText(title);
+      expect(await (await getOK(request, markdownPath)).text()).not.toMatch(/\/ai\/|view=ai/);
+    }
   });
 
   test('llms.txt links to the MP3 and script for every listed article', async ({ request }) => {
@@ -417,23 +474,6 @@ test.describe('AI views', () => {
     });
   });
 
-  test('the AI index links to the MP3 and script for every listed article', async ({ page, request }) => {
-    await openPage(page, '/ai/');
-    await forEachArticle(request, async ({ audioPath, scriptPath }) => {
-      for (const path of [audioPath, scriptPath]) {
-        await expect(page.locator(`a[href="${new URL(path, site).href}"]`)).toBeVisible();
-      }
-    });
-  });
-
-  test('each AI article links to its MP3 and script', async ({ page, request }) => {
-    await forEachArticle(request, async ({ aiPath, audioPath, scriptPath }) => {
-      await openPage(page, aiPath);
-      for (const path of [audioPath, scriptPath]) {
-        await expect(page.locator(`a[href="${new URL(path, site).href}"]`)).toBeVisible();
-      }
-    });
-  });
 });
 
 test('sitemap lists the homepage, articles, and team pages', async ({ page, request }) => {
@@ -745,7 +785,7 @@ test.describe('Article audio resources', () => {
 
 test.describe('Articles', () => {
   test('article headers omit the Art avatar and date while homepage cards show the published date', async ({ page, request }) => {
-    await forEachArticle(request, async ({ markdownPath, path, aiPath }) => {
+    await forEachArticle(request, async ({ markdownPath, path }) => {
       const markdown = await (await getOK(request, markdownPath)).text();
       const date = markdown.match(/^- 日期：(\d{4}-\d{2}-\d{2})$/m)?.[1];
       expect(date, `published date for ${path}`).toBeDefined();
@@ -761,8 +801,7 @@ test.describe('Articles', () => {
       const card = page.locator(cardSelector).filter({ has: page.locator(`h3 a[href="${path}"]`) });
       await expect(card.locator('time')).toHaveText(date);
       await expect(card.locator('time')).toHaveAttribute('datetime', date);
-      await openPage(page, aiPath);
-      await expect(page.locator('time')).toHaveText(date);
+      await expect(page.locator('.journal a[href="' + path + '"] time')).toHaveText(date);
     });
   });
 
@@ -1223,7 +1262,7 @@ test.describe('Team', () => {
     expect(animation.wave).toBe('none');
   });
 
-  test('team pages expose canonical and share metadata and are discoverable from AI indexes', async ({ page, request }) => {
+  test('team pages expose canonical and share metadata and are discoverable from llms.txt', async ({ page, request }) => {
     const llms = await (await getOK(request, '/llms.txt')).text();
     expect([...llms.matchAll(/\]\(https:\/\/dev\.missart\.net(\/team\/[^)]*)\)/g)].map(([, path]) => path).sort())
       .toEqual([...teamPaths].sort());
@@ -1240,10 +1279,6 @@ test.describe('Team', () => {
       expect(new URL(image).hostname).toBe('raw.githubusercontent.com');
       await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', image);
       await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
-    }
-    await openPage(page, '/ai/');
-    for (const path of teamPaths) {
-      await expect(page.locator(`a[href="${new URL(path, site).href}"]`)).toBeVisible();
     }
   });
 

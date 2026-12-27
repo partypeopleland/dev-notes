@@ -4,7 +4,6 @@
 - 日期：2026-12-18
 - 標籤：PRism Review、程式審查、AI 協作、架構
 - 原文：<https://dev.missart.net/prism-question-the-problem/>
-- AI HTML：<https://dev.missart.net/ai/prism-question-the-problem/>
 - 摘要：pahud 的 PRism Review 是 AI 組隊審查的方法：主持者動態拆維度、派工、彙整。這篇記錄我採用時另外固定下來的追問清單——審查不只驗證程式做對了，還要敢於質疑問題定義與技術決策。
 - [朗讀 MP3](<https://dev.missart.net/prism-question-the-problem/audio.mp3>) · [朗讀稿](<https://dev.missart.net/prism-question-the-problem/audio-script.txt>)
 
@@ -32,7 +31,7 @@
 
 這張圖畫的是實際在跑的東西：每個方框是一個實際節點——人（art）、主持者（aris-main，Muse）、pod agents（hana／vera／no18 合為一個節點）、aris-ops（另一位 Muse，不在 pod 裡，單獨一個節點）、文件（待審 PR、決策紀錄、證據與發現）、系統（裁決分級、實績回饋），節點固定不動；每條邊標明經由什麼途徑、流過去的是什麼資料。按場景按鈕，只亮起那一段的節點與資料流；細節在後面各 TAB。
 
-[SVG 圖](<https://dev.missart.net/ai/prism-question-the-problem/#diagram-1>)
+[SVG 圖](<https://dev.missart.net/prism-question-the-problem/>)
 
 - art
 - 給任務 · 做決策
@@ -147,7 +146,7 @@ PRism Review 是 pahud 提出的方法，解決的是「AI 怎麼組隊審查一
 
 決策是從上游往下游做的（圖中左→右）：先有業務目標，才有需求、資料責任、技術方案，最後才是程式。審查反過來，從最右邊的程式一路往上游追問（右→左）。每往上游一格，都可能改變一個決定；只驗證最下游，容易把上游的誤解一路實作到底。
 
-[SVG 圖](<https://dev.missart.net/ai/prism-question-the-problem/#diagram-2>)
+[SVG 圖](<https://dev.missart.net/prism-question-the-problem/>)
 
 - 決策方向：上游 ──→ 下游（左到右）
 - 上游

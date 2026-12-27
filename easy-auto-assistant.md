@@ -4,7 +4,6 @@
 - 日期：2026-12-25
 - 標籤：AI 協作、產圖、回饋迭代、輕鬆自動
 - 原文：<https://dev.missart.net/easy-auto-assistant/>
-- AI HTML：<https://dev.missart.net/ai/easy-auto-assistant/>
 - 摘要：想產圖產影片，又不想整天坐在工具前面操作、等待、整理檔案。這篇記錄把產線委派給助理的做法：art 交代重點，aris 產出、查臉、收集成品到雲端 R2，人只看成品給回饋，品質一輪一輪迭代。
 - [朗讀 MP3](<https://dev.missart.net/easy-auto-assistant/audio.mp3>) · [朗讀稿](<https://dev.missart.net/easy-auto-assistant/audio-script.txt>)
 
@@ -16,7 +15,7 @@
 
 整條產線只有一個迴圈：art 交代重點 → 助理寫 prompt、產圖產影片、自己查臉 → 成品收集到雲端 R2（Cloudflare 的檔案儲存，隨時拿得到）→ art 看成品給回饋 → 助理改 prompt 再產一輪。art 不操作工具、不等機器、不整理檔案；他的工作只剩「看」和「說哪裡不對」。
 
-[SVG 圖](<https://dev.missart.net/ai/easy-auto-assistant/#diagram-1>) · 輕鬆自動產圖產影片全貌圖
+[SVG 圖](<https://dev.missart.net/easy-auto-assistant/>) · 輕鬆自動產圖產影片全貌圖
 
 - 人
 - 助理 aris

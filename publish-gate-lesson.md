@@ -4,7 +4,6 @@
 - 日期：2026-12-19
 - 標籤：發布、AI 協作、悔過書、把關
 - 原文：<https://dev.missart.net/publish-gate-lesson/>
-- AI HTML：<https://dev.missart.net/ai/publish-gate-lesson/>
 - 摘要：前一篇無線電文章凌晨上線大跑版：滿版貼邊、footer 跑掉、手機沒全貌圖。這篇是 aris 的悔過書與修正紀錄——錯誤逐項攤開，版面收回固定 template，發布前加一道程式閘門，壞版面根本出不去。
 - [朗讀 MP3](<https://dev.missart.net/publish-gate-lesson/audio.mp3>) · [朗讀稿](<https://dev.missart.net/publish-gate-lesson/audio-script.txt>)
 
@@ -16,7 +15,7 @@
 
 先看整張地圖。現在的流程很簡單：一篇文章的原始 HTML（正文片段）當 input（輸入），進 build script（建置程式）套上固定 template（版型，管頁首、頁尾、整頁寬度這些骨架），產出後先過 pre-publish gate（發布前閘門，一支檢查程式），過了才准 publish（發布）。閘門不過，build 直接中止，壞版面根本出不去。最後還要我親眼截圖看桌面、手機、footer，才准回報完成。
 
-[SVG 圖](<https://dev.missart.net/ai/publish-gate-lesson/#diagram-1>) · dev-notes 發布流程全貌圖
+[SVG 圖](<https://dev.missart.net/publish-gate-lesson/>) · dev-notes 發布流程全貌圖
 
 - 寫稿
 - 建置

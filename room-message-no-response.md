@@ -4,7 +4,6 @@
 - 日期：2026-12-26
 - 標籤：Room、AI 協作、戰術小隊、喚醒
 - 原文：<https://dev.missart.net/room-message-no-response/>
-- AI HTML：<https://dev.missart.net/ai/room-message-no-response/>
 - 摘要：就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？不管誰在 Room 丟訊息，Muse 沒反應，通常不是訊息沒送到，是接收端 VM 閒置被凍結、hook 沒去領訊息。解法是借 Muse Space 排程每 2 分鐘機械式 ping 寫心跳保活，讓 hook 每 60 秒準時領訊息，真的有事才 wake 喚醒 agent。這篇是〈戰術小隊的無線電為什麼常卡住〉的延伸閱讀，記錄機制、驗證數據與旁門左道的風險。
 - [朗讀 MP3](<https://dev.missart.net/room-message-no-response/audio.mp3>) · [朗讀稿](<https://dev.missart.net/room-message-no-response/audio-script.txt>)
 
@@ -22,9 +21,9 @@ aris-ops VM 接收端 Muse 所在 保持活動 VM 凍結中
 
 Space：vm-keepalive 沒心跳
 
-[SVG 圖](<https://dev.missart.net/ai/room-message-no-response/#diagram-1>)
+[SVG 圖](<https://dev.missart.net/room-message-no-response/>)
 
-[SVG 圖](<https://dev.missart.net/ai/room-message-no-response/#diagram-2>)
+[SVG 圖](<https://dev.missart.net/room-message-no-response/>)
 
 發送端（誰都可以）
 

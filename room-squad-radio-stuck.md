@@ -4,7 +4,6 @@
 - 日期：2026-12-19
 - 標籤：Room、AI 協作、戰術小隊、派工
 - 原文：<https://dev.missart.net/room-squad-radio-stuck/>
-- AI HTML：<https://dev.missart.net/ai/room-squad-radio-stuck/>
 - 摘要：把 AI 協作當成一支戰術小隊真的跑起來之後，命令喊出去沒人收到、「收到」裡藏著卡關、隊員額度撞天花板連喊救命都喊不出來。這篇記錄每個坑的現場與解法：roger 握手、三段回報、程式把關，以及卡一次訂一條規則。
 - [朗讀 MP3](<https://dev.missart.net/room-squad-radio-stuck/audio.mp3>) · [朗讀稿](<https://dev.missart.net/room-squad-radio-stuck/audio-script.txt>)
 
@@ -16,7 +15,7 @@
 
 在聊哪裡卡住之前，先看整張地圖。我們把這套協作當成一支戰術小隊：指揮官（art）只在一開始給目標、最後拍板發布；中間兩位小隊長（`aris-main`、`aris-ops`）自己談好分工，誰接手誰帶隊到底；**Room** 就是小隊共用的無線電頻道，而**任務簡報夾**（我們平常叫它「抽屜」，目錄是 `room-team-work`）就像是共用的公文夾——無線電只負責叫人、報資料夾位置，真正的任務書跟戰報全部落在紙本檔案裡。
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-1>) · 戰術小隊無線電協作全貌圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 戰術小隊無線電協作全貌圖
 
 - 指 揮
 - 小 隊 指 揮
@@ -172,7 +171,7 @@
 
 邏輯流程・無線電確認 roger
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-2>) · 無線電確認 roger 邏輯流程圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 無線電確認 roger 邏輯流程圖
 
 - 有回
 - 沒回
@@ -190,7 +189,7 @@
 
 邏輯流程・程式原子化下達
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-3>) · 程式原子化下達邏輯流程圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 程式原子化下達邏輯流程圖
 
 - 成功
 - 沒落檔
@@ -244,7 +243,7 @@
 
 邏輯流程・三段回報
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-4>) · 三段回報邏輯流程圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 三段回報邏輯流程圖
 
 - 有
 - 逾時沒回報
@@ -267,7 +266,7 @@
 
 邏輯流程・自動改判
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-5>) · 自動改判邏輯流程圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 自動改判邏輯流程圖
 
 - 沒有
 - 有
@@ -285,7 +284,7 @@
 
 邏輯流程・用規則避開
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-6>) · 用規則避開授權卡點邏輯流程圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 用規則避開授權卡點邏輯流程圖
 
 - 另一位大臣
 - 指揮官下令
@@ -328,7 +327,7 @@
 
 邏輯流程・看門代喊＋額度探測
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-7>) · 看門代喊與額度探測邏輯流程圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 看門代喊與額度探測邏輯流程圖
 
 - 夠
 - 有
@@ -351,7 +350,7 @@
 
 邏輯流程・逾時改派
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-8>) · 逾時改派邏輯流程圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 逾時改派邏輯流程圖
 
 - 有
 - 沒回
@@ -389,7 +388,7 @@
 
 邏輯流程・自動作廢
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-9>) · 自動作廢邏輯流程圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 自動作廢邏輯流程圖
 
 - 成功
 - 失敗
@@ -427,7 +426,7 @@
 
 邏輯流程・證據包閘門
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-10>) · 證據包閘門邏輯流程圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 證據包閘門邏輯流程圖
 
 - 合格
 - 不合格
@@ -482,7 +481,7 @@
 
 前面是從「人與角色怎麼配合」看這套機制，這張圖換成從**程式的角度**看同一件事。程式不管任務內容本身怎麼寫、怎麼審，它只負責死守四樣東西：**順序、格式、期限、證據**。一份工作沿著箭頭繞一圈——下達、點名、執行、回報、每分鐘巡邏對照期限，最後不是結案就是改派。節點右上角的數字對應到圖下方六段說明。
 
-[SVG 圖](<https://dev.missart.net/ai/room-squad-radio-stuck/#diagram-11>) · 程式碼全貌圖
+[SVG 圖](<https://dev.missart.net/room-squad-radio-stuck/>) · 程式碼全貌圖
 
 - 下 達 與 執 行
 - 回 報 與 巡 邏

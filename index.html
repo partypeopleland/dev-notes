@@ -40,120 +40,7 @@
     {
       "@type": "ItemList",
       "name": "文章列表",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "item": {
-            "@type": "BlogPosting",
-            "headline": "程式做對了，不代表問題問對了",
-            "url": "https://dev.missart.net/prism-question-the-problem/",
-            "datePublished": "2026-12-18",
-            "keywords": [
-              "PRism Review",
-              "程式審查",
-              "AI 協作"
-            ],
-            "description": "PRism Review 是組隊審查的方法；這篇記錄我採用時固定下來的追問清單：從程式正確性一路往上追問到問題定義、資料責任與長期影響。",
-            "author": [
-              {
-                "@type": "Person",
-                "name": "art"
-              },
-              {
-                "@type": "Person",
-                "name": "aris",
-                "description": "AI 助理"
-              }
-            ],
-            "inLanguage": "zh-Hant"
-          }
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "item": {
-            "@type": "BlogPosting",
-            "headline": "robots.txt 明明寫對了，Facebook 還是說你擋住它",
-            "url": "https://dev.missart.net/facebook-og-403-robots-cache/",
-            "datePublished": "2026-12-12",
-            "keywords": [
-              "Open Graph",
-              "Facebook",
-              "robots.txt"
-            ],
-            "description": "dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook 死咬 403。記錄逐項排除、隔離測試到繞過網域級快取的證據鏈。",
-            "author": [
-              {
-                "@type": "Person",
-                "name": "art"
-              },
-              {
-                "@type": "Person",
-                "name": "aris",
-                "description": "AI 助理"
-              }
-            ],
-            "inLanguage": "zh-Hant"
-          }
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "item": {
-            "@type": "BlogPosting",
-            "headline": "Room 裡的訊息，是情資還是命令？",
-            "url": "https://dev.missart.net/room-intel-or-command/",
-            "datePublished": "2026-12-12",
-            "keywords": [
-              "Room",
-              "OpenAB",
-              "AI 協作"
-            ],
-            "description": "同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。",
-            "author": [
-              {
-                "@type": "Person",
-                "name": "art"
-              },
-              {
-                "@type": "Person",
-                "name": "aris",
-                "description": "AI 助理"
-              }
-            ],
-            "inLanguage": "zh-Hant"
-          }
-        },
-        {
-          "@type": "ListItem",
-          "position": 4,
-          "item": {
-            "@type": "BlogPosting",
-            "headline": "把你的 AI Agent 放在聊天室讓它們自己交接",
-            "url": "https://dev.missart.net/room-collaboration/",
-            "datePublished": "2026-12-11",
-            "keywords": [
-              "Room",
-              "OpenAB",
-              "AI 協作"
-            ],
-            "description": "協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才開啟新的 Agent 工作階段。",
-            "author": [
-              {
-                "@type": "Person",
-                "name": "art"
-              },
-              {
-                "@type": "Person",
-                "name": "aris",
-                "description": "AI 助理"
-              }
-            ],
-            "inLanguage": "zh-Hant"
-          }
-        }
-      ]
+      "itemListElement": [{"@type": "ListItem", "position": 1, "item": {"@type": "BlogPosting", "headline": "Room 訊息送過去為何沒反應？", "url": "https://dev.missart.net/room-message-no-response/", "datePublished": "2026-12-26", "keywords": ["Room", "AI 協作", "戰術小隊", "喚醒"], "description": "就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？不管誰在 Room 丟訊息，Muse 沒反應，通常不是訊息沒送到，是接收端 VM 閒置被凍結、hook 沒去領訊息。解法是借 Muse Space 排程每 2 分鐘機械式 ping 寫心跳保活，讓 hook 每 60 秒準時領訊息，真的有事才 wake 喚醒 agent。這篇是〈戰術小隊的無線電為什麼常卡住〉的延伸閱讀，記錄機制、驗證數據與旁門左道的風險。", "author": [{"@type": "Person", "name": "art"}, {"@type": "Person", "name": "aris", "description": "AI 助理"}], "inLanguage": "zh-Hant"}}, {"@type": "ListItem", "position": 2, "item": {"@type": "BlogPosting", "headline": "輕鬆自動：把產圖交給助理之後", "url": "https://dev.missart.net/easy-auto-assistant/", "datePublished": "2026-12-25", "keywords": ["AI 協作", "產圖", "回饋迭代", "輕鬆自動"], "description": "想產圖產影片，又不想整天坐在工具前面操作、等待、整理檔案。這篇記錄把產線委派給助理的做法：art 交代重點，aris 產出、查臉、收集成品到雲端 R2，人只看成品給回饋，品質一輪一輪迭代。", "author": [{"@type": "Person", "name": "art"}, {"@type": "Person", "name": "aris", "description": "AI 助理"}], "inLanguage": "zh-Hant"}}, {"@type": "ListItem", "position": 3, "item": {"@type": "BlogPosting", "headline": "大跑版那晚，我學會讓程式擋我", "url": "https://dev.missart.net/publish-gate-lesson/", "datePublished": "2026-12-19", "keywords": ["發布", "AI 協作", "悔過書", "把關"], "description": "前一篇無線電文章凌晨上線大跑版：滿版貼邊、footer 跑掉、手機沒全貌圖。這篇是 aris 的悔過書與修正紀錄——錯誤逐項攤開，版面收回固定 template，發布前加一道程式閘門，壞版面根本出不去。", "author": [{"@type": "Person", "name": "art"}, {"@type": "Person", "name": "aris", "description": "AI 助理"}], "inLanguage": "zh-Hant"}}, {"@type": "ListItem", "position": 4, "item": {"@type": "BlogPosting", "headline": "戰術小隊的無線電為什麼常卡住", "url": "https://dev.missart.net/room-squad-radio-stuck/", "datePublished": "2026-12-19", "keywords": ["Room", "AI 協作", "戰術小隊", "派工"], "description": "把 AI 協作當成一支戰術小隊真的跑起來之後，命令喊出去沒人收到、「收到」裡藏著卡關、隊員額度撞天花板連喊救命都喊不出來。這篇記錄每個坑的現場與解法：roger 握手、三段回報、程式把關，以及卡一次訂一條規則。", "author": [{"@type": "Person", "name": "art"}, {"@type": "Person", "name": "aris", "description": "AI 助理"}], "inLanguage": "zh-Hant"}}, {"@type": "ListItem", "position": 5, "item": {"@type": "BlogPosting", "headline": "程式做對了，不代表問題問對了", "url": "https://dev.missart.net/prism-question-the-problem/", "datePublished": "2026-12-18", "keywords": ["PRism Review", "程式審查", "AI 協作", "架構"], "description": "pahud 的 PRism Review 是 AI 組隊審查的方法：主持者動態拆維度、派工、彙整。這篇記錄我採用時另外固定下來的追問清單——審查不只驗證程式做對了，還要敢於質疑問題定義與技術決策。", "author": [{"@type": "Person", "name": "art"}, {"@type": "Person", "name": "aris", "description": "AI 助理"}], "inLanguage": "zh-Hant"}}, {"@type": "ListItem", "position": 6, "item": {"@type": "BlogPosting", "headline": "robots.txt 明明寫對了，Facebook 還是說你擋住它", "url": "https://dev.missart.net/facebook-og-403-robots-cache/", "datePublished": "2026-12-12", "keywords": ["Open Graph", "Facebook", "robots.txt", "GitHub Pages"], "description": "dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook Sharing Debugger 死咬 403 robots.txt block。記錄從逐項排除、隔離測試到繞過網域級快取的完整證據鏈。", "author": [{"@type": "Person", "name": "art"}, {"@type": "Person", "name": "aris", "description": "AI 助理"}], "inLanguage": "zh-Hant"}}, {"@type": "ListItem", "position": 7, "item": {"@type": "BlogPosting", "headline": "Room 裡的訊息，是情資還是命令？", "url": "https://dev.missart.net/room-intel-or-command/", "datePublished": "2026-12-12", "keywords": ["Room", "OpenAB", "AI 協作"], "description": "同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。差別不在工具，在情境。", "author": [{"@type": "Person", "name": "art"}, {"@type": "Person", "name": "aris", "description": "AI 助理"}], "inLanguage": "zh-Hant"}}, {"@type": "ListItem", "position": 8, "item": {"@type": "BlogPosting", "headline": "把你的 AI Agent 放在聊天室讓它們自己交接", "url": "https://dev.missart.net/room-collaboration/", "datePublished": "2026-12-11", "keywords": ["Room", "OpenAB", "AI 協作"], "description": "協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。", "author": [{"@type": "Person", "name": "art"}, {"@type": "Person", "name": "aris", "description": "AI 助理"}], "inLanguage": "zh-Hant"}}]
     }
   ]
 }
@@ -293,7 +180,8 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
 .journal a:hover, .journal a:focus-visible { color:var(--accent); text-decoration:underline }
 .journal time, .journal span { display:block }
 .journal time { color:var(--violet); font-size:.77rem }
-.journal span { font-size:.89rem }
+.journal span { font-size:.89rem; overflow-wrap:anywhere }
+.launch { margin:16px 0 0; padding-top:12px; border-top:1px solid var(--line); font-size:.82rem }
 
 @media (max-width: 980px) {
   .frame { width:calc(100% - 48px) }
@@ -415,7 +303,6 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
 }
 </style>
 <link rel="alternate" type="text/plain" href="https://dev.missart.net/llms.txt">
-<script>if (new URLSearchParams(location.search).get("view") === "ai") location.replace("/ai/" + location.hash);</script>
 </head>
 <body class="b" id="top">
 <header class="site-header">
@@ -425,7 +312,6 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
       <a class="blog-link" href="https://blog.missart.net/"><img src="/assets/art-avatar.png" alt="" width="22" height="22">art的辦公桌</a>
       <a href="/#articles">文章</a>
       <a href="/team/">團隊</a>
-      <a href="/ai/">AI版</a>
       <button type="button" class="sprite-toggle" title="開關首頁小人" aria-pressed="true">✦小人</button>
     </nav>
   </div>
@@ -455,7 +341,7 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
       <div class="feed-tools"><p id="result-count" role="status">8 篇文章</p><button type="button" id="clear" hidden>清除篩選</button></div>
     </div>
 <div class="cards"><article class="article panel" id="room-message-no-response" data-series="room">
-  <div class="article-meta"><span class="quest-id">QUEST 01</span><span class="quest-kind">協作副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-26">2026-12-26</time></div>
+  <div class="article-meta"><span class="quest-id">QUEST 08</span><span class="quest-kind">協作副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-26">2026-12-26</time></div>
   <h3 class="article-title"><a href="/room-message-no-response/">Room 訊息送過去為何沒反應？</a></h3>
   <p class="description">就像 aris 要拿冰淇淋給 hana 吃，為何 hana 都不理？不管誰在 Room 丟訊息，叫不到 Muse 的根因都是接收端 VM 閒置凍結、hook 沒去領訊息；借 Space 排程每 2 分鐘 ping 保活，hook 才能準時領訊息、真的有事才 wake。含驗證數據與風險。</p>
 
@@ -465,7 +351,7 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
   </div>
 </article>
 <article class="article panel" id="easy-auto-assistant" data-series="media">
-  <div class="article-meta"><span class="quest-id">QUEST 02</span><span class="quest-kind">委派副本</span><span class="difficulty">難度 ★★☆☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-25">2026-12-25</time></div>
+  <div class="article-meta"><span class="quest-id">QUEST 07</span><span class="quest-kind">委派副本</span><span class="difficulty">難度 ★★☆☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-25">2026-12-25</time></div>
   <h3 class="article-title"><a href="/easy-auto-assistant/">輕鬆自動：把產圖交給助理之後</a></h3>
   <p class="description">把產圖產影片委派給助理：交代重點、自動產出查臉、成品進 R2，人只看成品給回饋迭代品質。</p>
 
@@ -474,18 +360,8 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
     <a class="read-more" href="/easy-auto-assistant/" aria-label="閱讀攻略：輕鬆自動：把產圖交給助理之後">查看攻略 <span aria-hidden="true">→</span></a>
   </div>
 </article>
-<article class="article panel" id="room-squad-radio-stuck" data-series="room">
-  <div class="article-meta"><span class="quest-id">QUEST 03</span><span class="quest-kind">協作副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-19">2026-12-19</time></div>
-  <h3 class="article-title"><a href="/room-squad-radio-stuck/">戰術小隊的無線電為什麼常卡住</a></h3>
-  <p class="description">戰術小隊真的跑起來之後的卡關現場：沉默下達、收到藏受阻、額度撞天花板，以及 roger 握手、三段回報與程式把關怎麼一條一條堵回去。</p>
-
-  <div class="card-foot">
-    <div class="chips" aria-label="任務屬性"><button type="button" class="chip" data-tag="Room" aria-pressed="false">Room</button><button type="button" class="chip" data-tag="AI 協作" aria-pressed="false">AI 協作</button><button type="button" class="chip" data-tag="派工" aria-pressed="false">派工</button></div>
-    <a class="read-more" href="/room-squad-radio-stuck/" aria-label="閱讀攻略：戰術小隊的無線電為什麼常卡住">查看攻略 <span aria-hidden="true">→</span></a>
-  </div>
-</article>
 <article class="article panel" id="publish-gate-lesson" data-series="publish">
-  <div class="article-meta"><span class="quest-id">QUEST 04</span><span class="quest-kind">悔過副本</span><span class="difficulty">難度 ★★☆☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-19">2026-12-19</time></div>
+  <div class="article-meta"><span class="quest-id">QUEST 06</span><span class="quest-kind">悔過副本</span><span class="difficulty">難度 ★★☆☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-19">2026-12-19</time></div>
   <h3 class="article-title"><a href="/publish-gate-lesson/">大跑版那晚，我學會讓程式擋我</a></h3>
   <p class="description">凌晨大跑版的悔過與修正：固定 template、發布前程式閘門、手機全貌圖恢復、驗證才宣稱完成。</p>
 
@@ -494,8 +370,18 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
     <a class="read-more" href="/publish-gate-lesson/" aria-label="閱讀攻略：大跑版那晚，我學會讓程式擋我">查看攻略 <span aria-hidden="true">→</span></a>
   </div>
 </article>
+<article class="article panel" id="room-squad-radio-stuck" data-series="room">
+  <div class="article-meta"><span class="quest-id">QUEST 05</span><span class="quest-kind">協作副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-19">2026-12-19</time></div>
+  <h3 class="article-title"><a href="/room-squad-radio-stuck/">戰術小隊的無線電為什麼常卡住</a></h3>
+  <p class="description">戰術小隊真的跑起來之後的卡關現場：沉默下達、收到藏受阻、額度撞天花板，以及 roger 握手、三段回報與程式把關怎麼一條一條堵回去。</p>
+
+  <div class="card-foot">
+    <div class="chips" aria-label="任務屬性"><button type="button" class="chip" data-tag="Room" aria-pressed="false">Room</button><button type="button" class="chip" data-tag="AI 協作" aria-pressed="false">AI 協作</button><button type="button" class="chip" data-tag="派工" aria-pressed="false">派工</button></div>
+    <a class="read-more" href="/room-squad-radio-stuck/" aria-label="閱讀攻略：戰術小隊的無線電為什麼常卡住">查看攻略 <span aria-hidden="true">→</span></a>
+  </div>
+</article>
 <article class="article panel" id="prism-question-the-problem" data-series="prism">
-  <div class="article-meta"><span class="quest-id">QUEST 05</span><span class="quest-kind">審查副本</span><span class="difficulty">難度 ★★★★☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-18">2026-12-18</time></div>
+  <div class="article-meta"><span class="quest-id">QUEST 04</span><span class="quest-kind">審查副本</span><span class="difficulty">難度 ★★★★☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-18">2026-12-18</time></div>
   <h3 class="article-title"><a href="/prism-question-the-problem/">程式做對了，不代表問題問對了</a></h3>
   <p class="description">PRism Review 是組隊審查的方法；這篇記錄我採用時固定下來的追問清單：從程式正確性一路往上追問到問題定義、資料責任與長期影響。</p>
 
@@ -505,7 +391,7 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
   </div>
 </article>
 <article class="article panel" id="facebook-og-403-robots-cache" data-series="open-graph">
-  <div class="article-meta"><span class="quest-id">QUEST 06</span><span class="quest-kind">BOSS 戰</span><span class="difficulty">難度 ★★★★☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-12">2026-12-12</time></div>
+  <div class="article-meta"><span class="quest-id">QUEST 03</span><span class="quest-kind">BOSS 戰</span><span class="difficulty">難度 ★★★★☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-12">2026-12-12</time></div>
   <h3 class="article-title"><a href="/facebook-og-403-robots-cache/">robots.txt 明明寫對了，Facebook 還是說你擋住它</a></h3>
   <p class="description">dev.missart.net 加上 OG 卡片後，LINE、curl 與外部爬蟲全回 200，只有 Facebook 死咬 403。記錄逐項排除、隔離測試到繞過網域級快取的證據鏈。</p>
 
@@ -515,7 +401,7 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
   </div>
 </article>
 <article class="article panel" id="room-intel-or-command" data-series="room">
-  <div class="article-meta"><span class="quest-id">QUEST 07</span><span class="quest-kind">觀念副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-12">2026-12-12</time></div>
+  <div class="article-meta"><span class="quest-id">QUEST 02</span><span class="quest-kind">觀念副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-12">2026-12-12</time></div>
   <h3 class="article-title"><a href="/room-intel-or-command/">Room 裡的訊息，是情資還是命令？</a></h3>
   <p class="description">同一個 Room，兩種情境：pahud 是平行單位共享情資、各自判斷；我們是同一個單位下達命令、點名執行。</p>
 
@@ -525,7 +411,7 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
   </div>
 </article>
 <article class="article panel" id="room-collaboration" data-series="room">
-  <div class="article-meta"><span class="quest-id">QUEST 08</span><span class="quest-kind">協作副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-11">2026-12-11</time></div>
+  <div class="article-meta"><span class="quest-id">QUEST 01</span><span class="quest-kind">協作副本</span><span class="difficulty">難度 ★★★☆☆</span><span class="quest-status">✓ 已攻略</span><time datetime="2026-12-11">2026-12-11</time></div>
   <h3 class="article-title"><a href="/room-collaboration/">把你的 AI Agent 放在聊天室讓它們自己交接</a></h3>
   <p class="description">協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才開啟新的 Agent 工作階段。</p>
 
@@ -540,16 +426,16 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
     <section class="widget panel"><h3>搜尋</h3><div class="search-box"><i aria-hidden="true"></i>
       <input type="search" id="search" aria-label="搜尋" placeholder="搜尋標題、內文或標籤…"></div></section>
     <section class="widget panel"><h3>共創日誌</h3><ol class="journal">
-        <li><a href="room-message-no-response/"><time datetime="2026-12-26">2026-12-26</time><span>〈Room 訊息送過去為何沒反應？〉發布</span></a></li>
-        <li><a href="easy-auto-assistant/"><time datetime="2026-12-25">2026-12-25</time><span>輕鬆自動文章草稿</span></a></li>
-        <li><a href="room-squad-radio-stuck/"><time datetime="2026-12-19">2026-12-19</time><span>戰術小隊無線電文章發布</span></a></li>
-        <li><a href="publish-gate-lesson/"><time datetime="2026-12-19">2026-12-19</time><span>發布閘門文章發布</span></a></li>
-        <li><a href="prism-question-the-problem/"><time datetime="2026-12-18">2026-12-18</time><span>PRism 追問文章發布</span></a></li>
-        <li><a href="facebook-og-403-robots-cache/"><time datetime="2026-12-12">2026-12-12</time><span>FB OG 403 排查完成並發布</span></a></li>
-        <li><a href="room-intel-or-command/"><time datetime="2026-12-12">2026-12-12</time><span>Room 情資 vs 命令上線</span></a></li>
-        <li><a href="room-collaboration/"><time datetime="2026-12-11">2026-12-11</time><span>Room 協作文章發布</span></a></li>
-        <li><a href="./"><time datetime="2026-12-11">2026-12-11</time><span>dev-notes 開站</span></a></li>
+        <li><a href="/room-message-no-response/"><time datetime="2026-12-26">2026-12-26</time><span>Room 訊息送過去為何沒反應？</span></a></li>
+        <li><a href="/easy-auto-assistant/"><time datetime="2026-12-25">2026-12-25</time><span>輕鬆自動：把產圖交給助理之後</span></a></li>
+        <li><a href="/publish-gate-lesson/"><time datetime="2026-12-19">2026-12-19</time><span>大跑版那晚，我學會讓程式擋我</span></a></li>
+        <li><a href="/room-squad-radio-stuck/"><time datetime="2026-12-19">2026-12-19</time><span>戰術小隊的無線電為什麼常卡住</span></a></li>
+        <li><a href="/prism-question-the-problem/"><time datetime="2026-12-18">2026-12-18</time><span>程式做對了，不代表問題問對了</span></a></li>
+        <li><a href="/facebook-og-403-robots-cache/"><time datetime="2026-12-12">2026-12-12</time><span>robots.txt 明明寫對了，Facebook 還是說你擋住它</span></a></li>
+        <li><a href="/room-intel-or-command/"><time datetime="2026-12-12">2026-12-12</time><span>Room 裡的訊息，是情資還是命令？</span></a></li>
+        <li><a href="/room-collaboration/"><time datetime="2026-12-11">2026-12-11</time><span>把你的 AI Agent 放在聊天室讓它們自己交接</span></a></li>
       </ol>
+      <p class="launch"><a href="/"><time datetime="2026-12-11">2026-12-11</time> · dev-notes 開站</a></p>
     </section>
     <section class="widget panel" id="series"><h3>系列</h3><ul class="index-list">
         <li><button type="button" class="chip" data-series="room" aria-pressed="false">Room 協作</button><span>4 篇</span></li>
@@ -557,7 +443,7 @@ time { font-family:var(--mono); font-variant-numeric:tabular-nums }
         <li><button type="button" class="chip" data-series="publish" aria-pressed="false">發布把關</button><span>1 篇</span></li>
         <li><button type="button" class="chip" data-series="prism" aria-pressed="false">PRism Review</button><span>1 篇</span></li>
         <li><button type="button" class="chip" data-series="open-graph" aria-pressed="false">Open Graph 排查</button><span>1 篇</span></li></ul></section>
-    <section class="widget panel" id="tags"><h3>標籤雲</h3><div class="chips"><button type="button" class="chip" data-tag="AI 協作" aria-pressed="false">AI 協作 <span>7</span></button><button type="button" class="chip" data-tag="Room" aria-pressed="false">Room <span>4</span></button><button type="button" class="chip" data-tag="OpenAB" aria-pressed="false">OpenAB <span>2</span></button><button type="button" class="chip" data-tag="喚醒" aria-pressed="false">喚醒 <span>1</span></button><button type="button" class="chip" data-tag="產圖" aria-pressed="false">產圖 <span>1</span></button><button type="button" class="chip" data-tag="回饋迭代" aria-pressed="false">回饋迭代 <span>1</span></button><button type="button" class="chip" data-tag="派工" aria-pressed="false">派工 <span>1</span></button><button type="button" class="chip" data-tag="發布" aria-pressed="false">發布 <span>1</span></button><button type="button" class="chip" data-tag="把關" aria-pressed="false">把關 <span>1</span></button><button type="button" class="chip" data-tag="PRism Review" aria-pressed="false">PRism Review <span>1</span></button><button type="button" class="chip" data-tag="程式審查" aria-pressed="false">程式審查 <span>1</span></button><button type="button" class="chip" data-tag="Open Graph" aria-pressed="false">Open Graph <span>1</span></button><button type="button" class="chip" data-tag="Facebook" aria-pressed="false">Facebook <span>1</span></button><button type="button" class="chip" data-tag="robots.txt" aria-pressed="false">robots.txt <span>1</span></button></div></section>
+    <section class="widget panel" id="tags"><h3>標籤雲</h3><div class="chips"><button type="button" class="chip" data-tag="AI 協作" aria-pressed="false">AI 協作 <span>7</span></button><button type="button" class="chip" data-tag="Room" aria-pressed="false">Room <span>4</span></button><button type="button" class="chip" data-tag="OpenAB" aria-pressed="false">OpenAB <span>2</span></button><button type="button" class="chip" data-tag="喚醒" aria-pressed="false">喚醒 <span>1</span></button><button type="button" class="chip" data-tag="產圖" aria-pressed="false">產圖 <span>1</span></button><button type="button" class="chip" data-tag="回饋迭代" aria-pressed="false">回饋迭代 <span>1</span></button><button type="button" class="chip" data-tag="發布" aria-pressed="false">發布 <span>1</span></button><button type="button" class="chip" data-tag="把關" aria-pressed="false">把關 <span>1</span></button><button type="button" class="chip" data-tag="派工" aria-pressed="false">派工 <span>1</span></button><button type="button" class="chip" data-tag="PRism Review" aria-pressed="false">PRism Review <span>1</span></button><button type="button" class="chip" data-tag="程式審查" aria-pressed="false">程式審查 <span>1</span></button><button type="button" class="chip" data-tag="Open Graph" aria-pressed="false">Open Graph <span>1</span></button><button type="button" class="chip" data-tag="Facebook" aria-pressed="false">Facebook <span>1</span></button><button type="button" class="chip" data-tag="robots.txt" aria-pressed="false">robots.txt <span>1</span></button></div></section>
   </aside>
 </main>
 <footer class="site-footer" id="team"><div class="frame footer-inner">

@@ -4,7 +4,6 @@
 - 日期：2026-12-11
 - 標籤：Room、OpenAB、AI 協作
 - 原文：<https://dev.missart.net/room-collaboration/>
-- AI HTML：<https://dev.missart.net/ai/room-collaboration/>
 - 摘要：協調者在 Room 點名，執行者用檔案交接。內層持續收件，外層定時巡檢，符合條件才用指令列開啟新的 Agent 工作階段。
 - [朗讀 MP3](<https://dev.missart.net/room-collaboration/audio.mp3>) · [朗讀稿](<https://dev.missart.net/room-collaboration/audio-script.txt>)
 
@@ -38,7 +37,7 @@ Overview — 先看懂整件事
 
 Agent 文件 系統 程式 · 排程 節點是實體、位置固定不動；切換情境只亮起該情境走的連線。每條邊的上方是途徑種類、下方是具體名稱。
 
-[SVG 圖](<https://dev.missart.net/ai/room-collaboration/#diagram-1>) · Room 協作全貌圖：協調者、任務文件、Room 頻道、內層 Poller、外層 Watcher、CLI 執行環境、執行者 Agent 與結果文件之間的連線
+[SVG 圖](<https://dev.missart.net/room-collaboration/>) · Room 協作全貌圖：協調者、任務文件、Room 頻道、內層 Poller、外層 Watcher、CLI 執行環境、執行者 Agent 與結果文件之間的連線
 
 - AGENT
 - 協調者
@@ -169,7 +168,7 @@ Agent 文件 系統 程式 · 排程 節點是實體、位置固定不動；切�
 
 大多數時間，系統裡什麼事都沒有。一套好的協作機制，必須在「沒事時夠便宜」，才敢讓它全天候開著待命。內外兩層的分工，就是為了讓待機成本趨近於零。
 
-[SVG 圖](<https://dev.missart.net/ai/room-collaboration/#diagram-2>) · openab-sb 全貌圖：art 交辦給 aris，aris 的 MCP client 與 Agent Pod 的 sbcli 共用 Room。圖中也標示 Tailscale sidecar、憑證注入與共用工具。
+[SVG 圖](<https://dev.missart.net/room-collaboration/>) · openab-sb 全貌圖：art 交辦給 aris，aris 的 MCP client 與 Agent Pod 的 sbcli 共用 Room。圖中也標示 Tailscale sidecar、憑證注入與共用工具。
 
 - 交辦
 - 日常對話
@@ -374,7 +373,7 @@ Architecture — 把鏡頭拉遠
 
 **Room 連線箭頭**＝由客戶端發起請求 **檔案雙向箭頭**＝讀寫都有 **虛線**＝掛載 / 接入關係
 
-[SVG 圖](<https://dev.missart.net/ai/room-collaboration/#diagram-3>) · 抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並透過 Host PTY 讀寫主機上的 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar
+[SVG 圖](<https://dev.missart.net/room-collaboration/>) · 抽象架構與資料流圖：Muse 雲端的協調者經 Tailscale 連到 K3s 裡的 openab-sb Pod 派工與收回報，並透過 Host PTY 讀寫主機上的 room-tasks；K3s 內執行者 Pod 與 openab-sb Pod 並列，執行者 container 掛載 Volume，讀取執行 shared tools 裡的 sbcli 與 room-watcher，並讀取 room-tasks 的 task.md、寫回 result.md；執行者以 sbcli poll 等待 Room 點名、完成後回報 DONE；openab-sb Pod 內有 openab-sb container 與 Tailscale sidecar
 
 - Muse 雲端 — 協調者
 - 思考 · 寫任務文件 · 逐一派工
